@@ -9,13 +9,13 @@ Behavior lives in `docs/spec.md`, technology choices in `docs/decisions.md`.
 **Goal:** a runnable empty backend with tooling and CI, so every later slice starts from a working base.
 
 Done means:
-- [ ] Repo layout for the backend (`app/`, `tests/`) and Python 3.12 project config
-- [ ] `docker compose up -d db` starts a local Postgres
-- [ ] `uvicorn app.main:app --reload` serves a `/health` endpoint
-- [ ] `pytest`, `ruff check . && ruff format --check .` and `mypy app` all pass locally and in CI
-- [ ] Config comes from environment variables; `.env` is git-ignored; an `.env.example` exists
-- [ ] The Commands section of `CLAUDE.md` matches what actually exists
-- [ ] The placeholder handling for "no tests yet" is removed from the CI workflow
+- [x] Repo layout for the backend (`app/`, `tests/`) and Python 3.12 project config
+- [x] `docker compose up -d db` starts a local Postgres
+- [x] `uvicorn app.main:app --reload` serves a `/health` endpoint
+- [x] `pytest`, `ruff check . && ruff format --check .` and `mypy app` all pass locally and in CI
+- [x] Config comes from environment variables; `.env` is git-ignored; an `.env.example` exists
+- [x] The Commands section of `CLAUDE.md` matches what actually exists
+- [x] The placeholder handling for "no tests yet" is removed from the CI workflow
 
 ## 2. Data model
 
