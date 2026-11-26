@@ -11,22 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      # uv installs the exact versions pinned in uv.lock, so CI matches local machines.
+      - uses: astral-sh/setup-uv@v5
 
-      # Placeholder: once the scaffold slice adds pyproject.toml, install from it instead.
-      - name: Install tools
-        run: pip install ruff pytest
+      - name: Install dependencies
+        run: uv sync --locked
 
       - name: Ruff lint
-        run: ruff check .
+        run: uv run ruff check .
 
       - name: Ruff format check
-        run: ruff format --check .
+        run: uv run ruff format --check .
 
-      # pytest exits with code 5 when it finds no tests. Accept that while the repo has no code.
-      # Remove the "|| ..." part in the scaffold slice, when the first test exists.
-      # TODO (scaffold slice): add mypy and a Postgres service container.
+      - name: Type check
+        run: uv run mypy app tests
+
+      # TODO (data model slice): add a Postgres service container once code uses the database.
       - name: Tests
-        run: pytest || [ $? -eq 5 ]
+        run: uv run pytest

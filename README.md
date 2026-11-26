@@ -2,14 +2,28 @@
 
 A crew scheduling system for UAV operations: employees submit weekly constraints and preferences, the coordinator enters client demands, and the system builds a weekly roster that respects hard constraints (availability, certifications, mandatory roles) and tries to honor preferences.
 
-**Status:** design phase. The spec and a clickable UI demo exist; implementation starts with the scaffold.
+**Status:** early implementation. The backend scaffold (FastAPI, tooling, local database, CI) is in place; features follow the slices in [`docs/backlog.md`](docs/backlog.md).
 
 ## Docs
 
 - [`docs/spec.md`](docs/spec.md): product spec (Hebrew)
 - [`docs/decisions.md`](docs/decisions.md): technical decisions
+- [`docs/backlog.md`](docs/backlog.md): the project split into slices
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
 
 ## Planned stack
 
 Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT, React, PWA.
+
+## Run locally
+
+Needs Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker.
+
+```
+uv sync
+cp .env.example .env
+docker compose up -d db
+uv run uvicorn app.main:app --reload   # then open http://localhost:8000/health
+```
+
+Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`.
