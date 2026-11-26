@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+Guidance for coding agents working in this repository. Read this file first, then `docs/spec.md` and `docs/decisions.md`.
+
+## Project
+
+**Aero-Assistant**: a crew scheduling (shift rostering) system for a UAV operations department. A coordinator (Hebrew: "רכזת התפעול") enters client shift demands; employees submit weekly availability constraints and day preferences; the system generates a weekly roster that respects hard constraints and tries to honor preferences. Employees see the roster only after the coordinator publishes it.
+
+Two modes: **manager** (coordinator, sees everything, edits everything, creates users) and **employee** (sees only their own data and the published roster).
+
+The UI is Hebrew, right-to-left. Code, identifiers, comments and commit messages are in English. User-facing strings are Hebrew.
+
+## Stack (see `docs/decisions.md` for the reasoning)
+
+- Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2
+- Database: PostgreSQL in the cloud (Neon); a local Postgres via Docker Compose for development and tests
+- Scheduling: own greedy heuristic with a priority queue (heap), plus an OR-Tools CP-SAT solver for comparison
+- Frontend: React + TypeScript, designed in Google Stitch, shipped as a PWA, RTL
+- Tests: pytest (backend), a JS test runner for the frontend (to be chosen in step 1)
+
+## Commands
+
+These are the intended commands. They do not all exist yet: whoever sets up a tool adds it here in the same PR.
+
+```
+docker compose up -d db        # local Postgres
+pytest                         # backend tests
+ruff check . && ruff format --check .
+mypy app
+alembic upgrade head           # apply migrations
+uvicorn app.main:app --reload  # run the API
+```
+
+## Working rules
+
+1. **Small vertical slices.** One feature per branch, one small PR. Plan first, implement second. Do not build "the whole app" in one go.
+2. **Tests with every feature.** The scheduling logic needs tests for edge cases: shifts crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference.
+3. **No secrets in code or in git.** Config comes from environment variables. `.env` is git-ignored. Never print or log secrets.
+4. **Never touch a production database.** Development and tests use the local Docker database or a dedicated dev database.
+5. **Authorization is enforced on the server.** Every endpoint checks the caller's role and ownership. An employee must never be able to read another employee's constraints or an unpublished roster. Add a test for each such rule.
+6. **Data integrity lives in the database too.** Use constraints (unique, foreign keys, exclusion constraint on overlapping assignments), not only application code.
+7. **Concurrency.** Editable records carry a `version` column (optimistic locking); a stale write returns 409. Running the scheduler takes an advisory lock so two runs cannot overlap.
+8. **Reproducible randomness.** Tie-breaking in the scheduler is random but seeded, and the seed is stored with the run.
+9. **Migrations only through Alembic.** Never edit the schema by hand.
+10. **Keep the spec honest.** If a change alters behavior described in `docs/spec.md`, update the spec in the same PR. Unresolved questions live in section 4 of the spec.
+11. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
+
+## Domain glossary
+
+- **מפעיל (operator) / טכנאי (technician):** the two job roles.
+- **הסמכה (certification):** platform certifications (2c, 3b) with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
+- **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
+- **העדפה (preference):** a preferred day, with optional free text. Soft.
+- **סוג חוזה (contract type):** how many shifts per week the employee is expected to work.
+- **ימים פתוחים (open days):** days in the week with no constraint at all, split into weekdays (Sun to Thu) and weekend (Fri, Sat).
+- **חסר (missing):** a roster slot nobody can fill; shown in red.
+- **שלח פרסום (publish):** the action that makes the roster visible to employees.
+
+## Hard and soft rules for the scheduler
+
+- Hard: no assignment during a constraint; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each.
+- Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
+- When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.
