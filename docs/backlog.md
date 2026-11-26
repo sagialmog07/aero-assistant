@@ -1,0 +1,114 @@
+# Backlog
+
+The project split into vertical slices, in build order. Each slice has a goal and a "done means" list. A slice may take several small PRs. Tick the boxes as work lands, and update this file in the same PR.
+
+Behavior lives in `docs/spec.md`, technology choices in `docs/decisions.md`.
+
+## 1. Scaffold
+
+**Goal:** a runnable empty backend with tooling and CI, so every later slice starts from a working base.
+
+Done means:
+- [ ] Repo layout for the backend (`app/`, `tests/`) and Python 3.12 project config
+- [ ] `docker compose up -d db` starts a local Postgres
+- [ ] `uvicorn app.main:app --reload` serves a `/health` endpoint
+- [ ] `pytest`, `ruff check . && ruff format --check .` and `mypy app` all pass locally and in CI
+- [ ] Config comes from environment variables; `.env` is git-ignored; an `.env.example` exists
+- [ ] The Commands section of `CLAUDE.md` matches what actually exists
+- [ ] The placeholder handling for "no tests yet" is removed from the CI workflow
+
+## 2. Data model
+
+**Goal:** the database schema, with integrity enforced by the database and not only by application code.
+
+Done means:
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift demand, roster slot, constraint, day preference, weekly submission, assignment
+- [ ] Unique and foreign-key constraints on all relations
+- [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap)
+- [ ] Editable records carry a `version` column
+- [ ] Migrations apply cleanly on an empty database and are the only way the schema changes
+- [ ] The "open days" computed field (weekdays Sun to Thu, weekend Fri and Sat; any constraint, even partial, removes the day) has tests
+
+## 3. Auth and RBAC
+
+**Goal:** users can log in, and every endpoint enforces role and ownership on the server (D5).
+
+Done means:
+- [ ] Login with username and password; passwords hashed with Argon2; rate limit on login
+- [ ] JWT in an `httpOnly` cookie, with short expiry and refresh
+- [ ] Only the coordinator can create users
+- [ ] A reusable role and ownership check used by every endpoint
+- [ ] Tests: an employee cannot read another employee's constraints, and cannot read an unpublished roster
+- [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
+
+## 4. Constraints and demand API
+
+**Goal:** the inputs to the scheduler can be entered and read through the API.
+
+Done means:
+- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week
+- [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
+- [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
+- [ ] Stale writes return 409 Conflict through the `version` column (tested)
+- [ ] Time windows that cross midnight are validated and stored correctly (tested)
+- [ ] Open question 3 in the spec (editing after submit, non-submitters) is answered and the spec updated
+
+## 5. Greedy scheduler
+
+**Goal:** generate a weekly roster that never breaks a hard rule and honors preferences where possible.
+
+Blocked until the scheduler-related open questions in spec section 4 are answered (certification versus vehicle, rest rules, several shifts per day).
+
+Done means:
+- [ ] Heap-based greedy that fills the hardest-to-fill slots first
+- [ ] Hard rules: no assignment during a constraint; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
+- [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
+- [ ] Soft rules: desired shift count, contract type, preferred days
+- [ ] Ties are broken randomly with a seed, and the seed is stored with the run
+- [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
+
+## 6. Frontend
+
+**Goal:** the Hebrew right-to-left web app for both modes, installable as a PWA (D3).
+
+Done means:
+- [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
+- [ ] JS test runner chosen and added to `CLAUDE.md`
+- [ ] Login screen
+- [ ] Employee mode: my constraints (submission form), my profile, weekly roster (read only)
+- [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, add user, run scheduler button
+- [ ] Missing slots shown in red with the word "חסר"
+- [ ] Installable on a phone as a PWA
+
+## 7. CP-SAT
+
+**Goal:** a second solver on the same input, to compare against the greedy one (D2).
+
+Done means:
+- [ ] OR-Tools CP-SAT model with the same hard and soft rules
+- [ ] Both solvers run on the same input and are compared on: number of missing slots, number of preferences honored, run time
+- [ ] The comparison is shown as a table or chart in the README
+- [ ] Tests confirm that neither solver ever breaks a hard rule
+
+## 8. Concurrency and publish
+
+**Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5).
+
+Done means:
+- [ ] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
+- [ ] The scheduler runs as a background job and the UI shows progress
+- [ ] Manual roster edits are written to an audit log
+- [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
+- [ ] Manual edits that would create an overlapping assignment are rejected by the database
+
+## 9. Deployment
+
+**Goal:** the app runs in the cloud with a real database, and nothing secret is in git.
+
+Done means:
+- [ ] Neon database for production, separate from development and test databases
+- [ ] Production config only through environment variables
+- [ ] Backend and frontend hosted over HTTPS
+- [ ] Migrations run as part of the release step
+- [ ] A smoke test passes against the deployed app
+- [ ] README explains how to run locally and how to deploy
