@@ -2,14 +2,22 @@
 
 Every change receives the employee who is acting. Employees may change only their own
 entries; general managers may change anyone's. Functions flush but do not commit.
+
+Manager entries are never overwritten by the owner (see `app/models/availability.py`):
+
+- Owner submitted: their view counts, including changes to a manager's entry.
+- Owner did not submit: only the manager's entries count, as the manager left them.
 """
 
+from collections.abc import Iterable
 from datetime import date, datetime
+from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.local_time import has_time_zone
-from app.models import DayPreference, Employee, EmployeeConstraint
+from app.models import DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services.permissions import require_owner_or_manager
 
 
@@ -17,9 +25,72 @@ class InvalidConstraintError(Exception):
     """The constraint's times cannot be used."""
 
 
+class ReplacedEntryError(Exception):
+    """The owner already replaced or deleted this entry."""
+
+
+def counted_entries[Entry: (EmployeeConstraint, DayPreference)](
+    entries: Iterable[Entry], *, submitted: bool
+) -> list[Entry]:
+    """The entries that apply to an employee, depending on whether they submitted.
+
+    With `submitted=True` this is also what the employee sees on screen.
+    """
+    if submitted:
+        return [entry for entry in entries if not entry.replaced_by_owner]
+    return [entry for entry in entries if entry.set_by_manager]
+
+
 def _require_time_zones(*moments: datetime) -> None:
     if not all(has_time_zone(moment) for moment in moments):
         raise InvalidConstraintError("times must include a time zone")
+
+
+def _is_manager(employee: Employee) -> bool:
+    return employee.permission_role == PermissionRole.MANAGER
+
+
+def _linked_entries[Entry: (EmployeeConstraint, DayPreference)](
+    session: Session, entry: Entry
+) -> list[Entry]:
+    """The other half of a replacement: what this entry replaced, or what replaced it."""
+    model = type(entry)
+    linked = list(session.scalars(select(model).where(model.replaces_id == entry.id)))
+    if entry.replaces_id is not None:
+        linked.append(session.get_one(model, entry.replaces_id))
+    return linked
+
+
+def _change[Entry: (EmployeeConstraint, DayPreference)](
+    session: Session, actor: Employee, entry: Entry, values: dict[str, Any]
+) -> Entry:
+    """Apply an edit and return the row that now holds it."""
+    require_owner_or_manager(actor, entry.employee_id)
+
+    if _is_manager(actor):
+        # The manager's edit settles the matter, so the other version is removed.
+        linked = _linked_entries(session, entry)
+        entry.replaces_id = None
+        entry.replaced_by_owner = False
+        session.flush()
+        for other in linked:
+            session.delete(other)
+        session.flush()
+        entry.set_by_manager = True
+    elif entry.replaced_by_owner:
+        raise ReplacedEntryError
+    elif entry.set_by_manager:
+        # Keep the manager's row and write the owner's version next to it.
+        entry.replaced_by_owner = True
+        session.flush()  # frees the day for the new preference row
+        entry = type(entry)(employee_id=entry.employee_id, replaces_id=entry.id)
+        session.add(entry)
+
+    for name, value in values.items():
+        setattr(entry, name, value)
+    entry.last_edited_by_id = actor.id
+    session.flush()
+    return entry
 
 
 def add_constraint(
@@ -41,6 +112,7 @@ def add_constraint(
         reason=reason.strip(),
         details=details,
         last_edited_by_id=actor.id,
+        set_by_manager=_is_manager(actor),
     )
     session.add(constraint)
     session.flush()
@@ -56,16 +128,15 @@ def update_constraint(
     end_at: datetime,
     reason: str,
     details: str | None,
-) -> None:
-    """Replace everything the form shows. The owner of a constraint never changes."""
-    require_owner_or_manager(actor, constraint.employee_id)
+) -> EmployeeConstraint:
+    """Replace everything the form shows. The owner of a constraint never changes.
+
+    Returns the row holding the new values, which is a new row when the owner changes a
+    manager's constraint.
+    """
     _require_time_zones(start_at, end_at)
-    constraint.start_at = start_at
-    constraint.end_at = end_at
-    constraint.reason = reason.strip()
-    constraint.details = details
-    constraint.last_edited_by_id = actor.id
-    session.flush()
+    values = {"start_at": start_at, "end_at": end_at, "reason": reason.strip(), "details": details}
+    return _change(session, actor, constraint, values)
 
 
 def add_preference(
@@ -78,7 +149,11 @@ def add_preference(
 ) -> DayPreference:
     require_owner_or_manager(actor, employee_id)
     preference = DayPreference(
-        employee_id=employee_id, day=day, note=note, last_edited_by_id=actor.id
+        employee_id=employee_id,
+        day=day,
+        note=note,
+        last_edited_by_id=actor.id,
+        set_by_manager=_is_manager(actor),
     )
     session.add(preference)
     session.flush()
@@ -92,17 +167,25 @@ def update_preference(
     *,
     day: date,
     note: str | None,
-) -> None:
-    require_owner_or_manager(actor, preference.employee_id)
-    preference.day = day
-    preference.note = note
-    preference.last_edited_by_id = actor.id
-    session.flush()
+) -> DayPreference:
+    """Like `update_constraint`, the returned row may be a new one."""
+    return _change(session, actor, preference, {"day": day, "note": note})
 
 
-def delete_entry(
-    session: Session, actor: Employee, entry: EmployeeConstraint | DayPreference
+def delete_entry[Entry: (EmployeeConstraint, DayPreference)](
+    session: Session, actor: Employee, entry: Entry
 ) -> None:
     require_owner_or_manager(actor, entry.employee_id)
-    session.delete(entry)
+
+    if _is_manager(actor):
+        # Remove both versions, so that neither comes back later.
+        for other in _linked_entries(session, entry):
+            session.delete(other)
+        session.delete(entry)
+    elif entry.replaced_by_owner:
+        raise ReplacedEntryError
+    elif entry.set_by_manager:
+        entry.replaced_by_owner = True  # hidden from the owner; counts if not submitted
+    else:
+        session.delete(entry)
     session.flush()

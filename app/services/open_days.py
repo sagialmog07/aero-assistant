@@ -21,7 +21,8 @@ class OpenDays:
 def open_days(week_start: date, constraints: Iterable[EmployeeConstraint]) -> OpenDays:
     """Count the days of the week starting on `week_start` (a Sunday) left fully free.
 
-    `constraints` are one employee's. Those outside the week are ignored.
+    `constraints` are one employee's that count (see `counted_entries`). Those outside
+    the week are ignored.
     """
     if week_start.weekday() != SUNDAY:
         raise ValueError("a week starts on Sunday")
