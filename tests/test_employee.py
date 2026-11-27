@@ -34,6 +34,12 @@ def test_saves_an_employee_with_both_job_roles(session: Session) -> None:
     assert employee.version == 1
 
 
+def test_one_person_can_be_both_a_general_manager_and_a_shift_manager(session: Session) -> None:
+    session.add(make_employee(permission_role=PermissionRole.MANAGER, is_shift_manager=True))
+
+    session.commit()
+
+
 def test_manager_may_have_no_job_role(session: Session) -> None:
     session.add(make_employee(permission_role=PermissionRole.MANAGER, is_operator=False))
 
