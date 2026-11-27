@@ -5,7 +5,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
-from app.models.common import text_enum
+from app.models.common import ApprovalStatus, text_enum
 
 
 class VehicleLicense(StrEnum):
@@ -13,12 +13,6 @@ class VehicleLicense(StrEnum):
 
     REGULAR = "regular"
     C1 = "c1"
-
-
-class KmUpdateStatus(StrEnum):
-    PENDING = "pending"
-    APPROVED = "approved"
-    REJECTED = "rejected"
 
 
 class Vehicle(Base):
@@ -57,7 +51,7 @@ class VehicleKmUpdate(Base):
     km: Mapped[int]
     submitted_by_id: Mapped[int] = mapped_column(ForeignKey("employee.id"))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    status: Mapped[KmUpdateStatus] = mapped_column(text_enum(KmUpdateStatus, "status"))
+    status: Mapped[ApprovalStatus] = mapped_column(text_enum(ApprovalStatus, "status"))
     decided_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Stops two managers from deciding the same update at the same moment.

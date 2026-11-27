@@ -1,15 +1,25 @@
-"""The "open days" figure: days of a week with no constraint at all."""
+"""The "open days" figure: days of a week with no constraint or absence at all."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from typing import Protocol
 
 from app.local_time import start_of_day
-from app.models import EmployeeConstraint
 
 # Python numbers Monday as 0, so Friday is 4, Saturday 5 and Sunday 6.
 SUNDAY = 6
 WEEKEND = {4, 5}
+
+
+class Period(Protocol):
+    """A constraint or an absence: anything with a start and an end."""
+
+    @property
+    def start_at(self) -> datetime: ...
+
+    @property
+    def end_at(self) -> datetime: ...
 
 
 @dataclass(frozen=True)
@@ -18,15 +28,15 @@ class OpenDays:
     weekend: int  # Friday and Saturday
 
 
-def open_days(week_start: date, constraints: Iterable[EmployeeConstraint]) -> OpenDays:
+def open_days(week_start: date, busy: Iterable[Period]) -> OpenDays:
     """Count the days of the week starting on `week_start` (a Sunday) left fully free.
 
-    `constraints` are one employee's that count (see `counted_entries`). Those outside
-    the week are ignored.
+    `busy` holds one employee's constraints that count (see `counted_entries`) and
+    approved absences. Those outside the week are ignored.
     """
     if week_start.weekday() != SUNDAY:
         raise ValueError("a week starts on Sunday")
-    periods = [(c.start_at, c.end_at) for c in constraints]
+    periods = [(period.start_at, period.end_at) for period in busy]
 
     weekdays = weekend = 0
     for offset in range(7):

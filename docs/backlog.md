@@ -22,7 +22,7 @@ Done means:
 **Goal:** the database schema, with integrity enforced by the database and not only by application code.
 
 Done means:
-- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, week deadline, weekly submission, assignment
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, week deadline, weekly submission, calendar event, absence, assignment
 - [ ] Unique and foreign-key constraints on all relations
 - [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column
@@ -51,6 +51,7 @@ Done means:
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
 - [ ] Coordinator endpoints: manage shift types, and create a shift from a type
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
+- [ ] Calendar endpoints: events, absence requests and approvals (visibility and permissions tested)
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
 - [ ] Time windows that cross midnight are validated and stored correctly (tested)
@@ -62,7 +63,7 @@ Done means:
 
 Done means:
 - [ ] Heap-based greedy that fills the hardest-to-fill slots first
-- [ ] Hard rules: no assignment during a constraint; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
+- [ ] Hard rules: no assignment during a constraint or an approved absence; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
 - [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
 - [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
 - [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
@@ -89,6 +90,8 @@ Done means:
 - [ ] Notifications appear in the app, and as phone push notifications for users who allow them
 - [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
 - [ ] Managers are notified of a km reading lower than the previous one
+- [ ] Calendar screen in both modes: events, absence requests, and approving them for managers
+- [ ] Calendar notifications: events to everyone, absence requests and cancellations to managers, decisions to the requester
 - [ ] Installable on a phone as a PWA
 
 ## 7. CP-SAT

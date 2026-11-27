@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import (
+    Absence,
     DayPreference,
     Employee,
     EmployeeConstraint,
@@ -18,6 +19,7 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
+from app.services.calendar import approved_absences
 from app.services.constraints import counted_entries
 from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
 from app.services.weeks import find_deadline, require_open_weeks
@@ -40,6 +42,7 @@ class WeekEntries:
     """What the scheduler should take into account for one employee and week."""
 
     constraints: list[EmployeeConstraint]
+    absences: list[Absence]  # approved ones only; they count even without "send"
     preferences: list[DayPreference]
     desired_shifts: int
 
@@ -187,6 +190,12 @@ def week_entries(session: Session, employee: Employee, week_start: date) -> Week
 
     return WeekEntries(
         constraints=counted_entries(constraints, submitted=submitted),
+        absences=approved_absences(
+            session,
+            employee.id,
+            local_time.start_of_day(week_start),
+            local_time.start_of_day(next_week),
+        ),
         preferences=counted_entries(preferences, submitted=submitted),
         desired_shifts=employee.shifts_per_week if desired is None else desired,
     )

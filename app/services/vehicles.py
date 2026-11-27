@@ -5,19 +5,20 @@ permission here, on the server. Functions flush but do not commit: the caller de
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import local_time
 from app.models import (
+    ApprovalStatus,
     Employee,
-    KmUpdateStatus,
     PermissionRole,
     Vehicle,
     VehicleKmUpdate,
     VehicleLicense,
 )
+from app.services.approvals import decide
 from app.services.permissions import require_manager
 
 # The shape shared by approve_km and reject_km.
@@ -28,10 +29,6 @@ class LowerReadingError(Exception):
     """A worker sent a reading below the current one without confirming it."""
 
 
-class AlreadyDecidedError(Exception):
-    """The update was already approved or rejected."""
-
-
 def current_km(
     session: Session, vehicle_id: int, *, excluding_id: int | None = None
 ) -> VehicleKmUpdate | None:
@@ -40,7 +37,7 @@ def current_km(
         select(VehicleKmUpdate)
         .where(
             VehicleKmUpdate.vehicle_id == vehicle_id,
-            VehicleKmUpdate.status == KmUpdateStatus.APPROVED,
+            VehicleKmUpdate.status == ApprovalStatus.APPROVED,
         )
         .order_by(VehicleKmUpdate.decided_at.desc(), VehicleKmUpdate.id.desc())
         .limit(1)
@@ -94,16 +91,16 @@ def submit_km(
     A worker sending a lower reading must pass `confirm_lower=True`, which the screen
     does after asking "are you sure?".
     """
-    now = datetime.now(UTC)
+    now = local_time.now()
     update = VehicleKmUpdate(
         vehicle_id=vehicle_id,
         km=km,
         submitted_by_id=employee.id,
         submitted_at=now,
-        status=KmUpdateStatus.PENDING,
+        status=ApprovalStatus.PENDING,
     )
     if employee.permission_role == PermissionRole.MANAGER:
-        update.status = KmUpdateStatus.APPROVED
+        update.status = ApprovalStatus.APPROVED
         update.decided_by_id = employee.id
         update.decided_at = now
     elif not confirm_lower and is_lower_than_current(session, update):
@@ -114,21 +111,11 @@ def submit_km(
     return update
 
 
-def _decide(
-    session: Session, manager: Employee, update: VehicleKmUpdate, status: KmUpdateStatus
-) -> None:
-    require_manager(manager)
-    if update.status != KmUpdateStatus.PENDING:
-        raise AlreadyDecidedError
-    update.status = status
-    update.decided_by_id = manager.id
-    update.decided_at = datetime.now(UTC)
+def approve_km(session: Session, manager: Employee, update: VehicleKmUpdate) -> None:
+    decide(manager, update, ApprovalStatus.APPROVED)
     session.flush()
 
 
-def approve_km(session: Session, manager: Employee, update: VehicleKmUpdate) -> None:
-    _decide(session, manager, update, KmUpdateStatus.APPROVED)
-
-
 def reject_km(session: Session, manager: Employee, update: VehicleKmUpdate) -> None:
-    _decide(session, manager, update, KmUpdateStatus.REJECTED)
+    decide(manager, update, ApprovalStatus.REJECTED)
+    session.flush()

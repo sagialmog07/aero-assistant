@@ -3,9 +3,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db import get_engine
-from app.models import Employee, KmUpdateStatus, PermissionRole, Vehicle, VehicleKmUpdate
+from app.models import ApprovalStatus, Employee, PermissionRole, Vehicle, VehicleKmUpdate
 from app.models import VehicleLicense as License
 from app.services import vehicles
+from app.services.approvals import AlreadyDecidedError
 from app.services.permissions import NotAManagerError
 from tests.factories import make_employee
 
@@ -75,7 +76,7 @@ def test_worker_update_waits_for_approval(
 ) -> None:
     update = vehicles.submit_km(session, worker, vehicle.id, 1200)
 
-    assert update.status == KmUpdateStatus.PENDING
+    assert update.status == ApprovalStatus.PENDING
     assert official(session, vehicle) == (1000, manager.id)
 
 
@@ -110,7 +111,7 @@ def test_worker_cannot_decide_an_update(
     with pytest.raises(NotAManagerError):
         decide(session, worker, update)
 
-    assert update.status == KmUpdateStatus.PENDING
+    assert update.status == ApprovalStatus.PENDING
 
 
 def test_a_decided_update_cannot_be_decided_again(
@@ -119,7 +120,7 @@ def test_a_decided_update_cannot_be_decided_again(
     update = vehicles.submit_km(session, worker, vehicle.id, 1200)
     vehicles.reject_km(session, manager, update)
 
-    with pytest.raises(vehicles.AlreadyDecidedError):
+    with pytest.raises(AlreadyDecidedError):
         vehicles.approve_km(session, manager, update)
 
 
@@ -146,7 +147,7 @@ def test_manager_update_applies_at_once(
     update = vehicles.submit_km(session, manager, vehicle.id, 900)
 
     # A lower reading is allowed for a manager, who is not asked to confirm.
-    assert update.status == KmUpdateStatus.APPROVED
+    assert update.status == ApprovalStatus.APPROVED
     assert official(session, vehicle) == (900, manager.id)
     assert vehicles.is_lower_than_current(session, update)
 
@@ -165,7 +166,7 @@ def test_confirmed_lower_reading_is_pending_and_flagged(
 ) -> None:
     update = vehicles.submit_km(session, worker, vehicle.id, 900, confirm_lower=True)
 
-    assert update.status == KmUpdateStatus.PENDING
+    assert update.status == ApprovalStatus.PENDING
     assert vehicles.is_lower_than_current(session, update)
     assert official(session, vehicle) == (1000, manager.id)
 
