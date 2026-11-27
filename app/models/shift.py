@@ -11,6 +11,14 @@ from app.models.vehicle import VehicleLicense
 LEAD_POSITION = 1
 
 
+class JointMission(Base):
+    """A mission with two platforms, entered as one shift per platform."""
+
+    __tablename__ = "joint_mission"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+
 class ShiftDemand(Base):
     """One shift a client asked for. Its crew size is the number of roster slots."""
 
@@ -23,6 +31,9 @@ class ShiftDemand(Base):
         ForeignKey("shift_type.id", ondelete="SET NULL")
     )
     platform: Mapped[Platform] = mapped_column(text_enum(Platform, "platform"))
+    joint_mission_id: Mapped[int | None] = mapped_column(
+        ForeignKey("joint_mission.id", ondelete="SET NULL")
+    )
     location: Mapped[str]
     # Stored with a time zone, as full dates, so a shift may cross midnight.
     report_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -43,6 +54,8 @@ class ShiftDemand(Base):
     __mapper_args__ = {"version_id_col": version}
 
     __table_args__ = (
+        # One shift per platform, so a mission has at most two shifts.
+        UniqueConstraint("joint_mission_id", "platform"),
         # Lets an assignment's copy of the times be a foreign key (see assignment.py).
         UniqueConstraint("id", "report_at", "end_at"),
         CheckConstraint("trim(location) <> ''", name="location_not_blank"),
@@ -85,7 +98,7 @@ class RosterSlot(Base):
 
     __table_args__ = (
         UniqueConstraint("shift_demand_id", "job_role", "position"),
-        # Lets an assignment's shift be checked against its slot's shift.
-        UniqueConstraint("id", "shift_demand_id"),
+        # Lets an assignment's copy of the slot be a foreign key.
+        UniqueConstraint("id", "shift_demand_id", "job_role", "position"),
         CheckConstraint("position >= 1", name="position_at_least_one"),
     )

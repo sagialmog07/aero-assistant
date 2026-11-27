@@ -5,7 +5,13 @@ from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
 from app.models.common import ApprovalStatus, JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
-from app.models.shift import LEAD_POSITION, RosterSlot, ShiftDemand, ShiftVehicle
+from app.models.shift import (
+    LEAD_POSITION,
+    JointMission,
+    RosterSlot,
+    ShiftDemand,
+    ShiftVehicle,
+)
 from app.models.shift_type import ShiftType
 from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
@@ -22,6 +28,7 @@ __all__ = [
     "Employee",
     "EmployeeConstraint",
     "JobRole",
+    "JointMission",
     "PermissionRole",
     "Platform",
     "RosterSlot",
