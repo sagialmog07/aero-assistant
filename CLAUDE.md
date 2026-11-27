@@ -56,6 +56,8 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
+- **היעדרות (absence):** a future personal absence such as a vacation. Requires a manager's approval; only approved ones block scheduling. Separate from the weekly constraints.
+- **אירוע (calendar event):** a manager's general announcement in the calendar. Information only.
 - **העדפה (preference):** a preferred day, with optional free text. Soft.
 - **סוג חוזה (contract type):** how many shifts per week the employee is expected to work.
 - **ימים פתוחים (open days):** days in the week with no constraint at all, split into weekdays (Sun to Thu) and weekend (Fri, Sat).
@@ -64,7 +66,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 
 ## Hard and soft rules for the scheduler
 
-- Hard: no assignment during a constraint; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-platform mission.
+- Hard: no assignment during a constraint or an approved absence; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-platform mission.
 - Warnings that do not block assignment (see `docs/spec.md`): drivers, too few leads, short breaks between shifts, one vehicle on two overlapping shifts.
 - Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
 - When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.

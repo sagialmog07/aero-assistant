@@ -10,6 +10,14 @@ class Platform(StrEnum):
     P3B = "3b"
 
 
+class ApprovalStatus(StrEnum):
+    """For requests that a general manager decides, such as a km update or an absence."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class JobRole(StrEnum):
     OPERATOR = "operator"
     TECHNICIAN = "technician"

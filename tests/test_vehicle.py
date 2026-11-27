@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db import get_engine
-from app.models import KmUpdateStatus, Vehicle, VehicleKmUpdate, VehicleLicense
+from app.models import ApprovalStatus, Vehicle, VehicleKmUpdate, VehicleLicense
 from tests.factories import make_employee
 
 
@@ -32,7 +32,7 @@ def saved_update(session: Session) -> VehicleKmUpdate:
         km=1000,
         submitted_by_id=employee.id,
         submitted_at=datetime.now(UTC),
-        status=KmUpdateStatus.PENDING,
+        status=ApprovalStatus.PENDING,
     )
     session.add(update)
     session.commit()
