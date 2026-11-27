@@ -23,7 +23,10 @@ Needs Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker.
 uv sync
 cp .env.example .env
 docker compose up -d db
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload   # then open http://localhost:8000/health
 ```
+
+Tests need the database container running; they use a separate `aero_test` database and erase it on every run.
 
 Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`.

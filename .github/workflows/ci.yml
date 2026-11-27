@@ -8,7 +8,28 @@ on:
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
+    # A throwaway Postgres that exists only during this job. Same major version as
+    # docker-compose.yml. The password is not a secret: nothing outside the job can use it.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aero
+          POSTGRES_PASSWORD: aero
+          POSTGRES_DB: aero
+        ports:
+          - 5432:5432
+        # Steps start only after the database accepts connections.
+        options: >-
+          --health-cmd "pg_isready -U aero -d aero"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero
+      TEST_DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero_test
     steps:
+      # Downloads the repo's code onto the runner. Without it the machine would be empty.
       - uses: actions/checkout@v4
 
       # uv installs the exact versions pinned in uv.lock, so CI matches local machines.
@@ -26,6 +47,5 @@ jobs:
       - name: Type check
         run: uv run mypy app tests
 
-      # TODO (data model slice): add a Postgres service container once code uses the database.
       - name: Tests
         run: uv run pytest

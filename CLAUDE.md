@@ -26,11 +26,12 @@ Python runs through `uv` (it manages the virtual environment and the lock file).
 uv sync                                    # install dependencies from uv.lock
 cp .env.example .env                       # local config (first time only)
 docker compose up -d db                    # local Postgres
-uv run pytest                              # backend tests
+uv run pytest                              # backend tests (needs the db container running)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy app tests
 uv run uvicorn app.main:app --reload       # run the API (http://localhost:8000/health)
-# alembic upgrade head                     # apply migrations (not yet: data model slice)
+uv run alembic upgrade head                # apply migrations to DATABASE_URL
+uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
 ```
 
 ## Working rules
