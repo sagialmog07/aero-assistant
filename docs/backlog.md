@@ -46,13 +46,14 @@ Done means:
 **Goal:** the inputs to the scheduler can be entered and read through the API.
 
 Done means:
-- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week
+- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week; up to 2 weeks ahead
+- [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
 - [ ] Coordinator endpoints: manage shift types, and create a shift from a type
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
 - [ ] Time windows that cross midnight are validated and stored correctly (tested)
-- [ ] Open question 1 in the spec (editing after submit, non-submitters) is answered and the spec updated
+- [ ] Open questions 1 and 4 in the spec (non-submitters, coordinator edits after the deadline) are answered and the spec updated
 
 ## 5. Greedy scheduler
 
@@ -80,6 +81,7 @@ Done means:
 - [ ] Missing slots shown in red with the word "חסר"
 - [ ] Manager screen for shift types, and picking a type when adding a shift
 - [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead
+- [ ] Employees are shown and notified of the constraint editing deadline
 - [ ] Installable on a phone as a PWA
 
 ## 7. CP-SAT
