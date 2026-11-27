@@ -43,6 +43,8 @@ class ShiftDemand(Base):
     __mapper_args__ = {"version_id_col": version}
 
     __table_args__ = (
+        # Lets an assignment's copy of the times be a foreign key (see assignment.py).
+        UniqueConstraint("id", "report_at", "end_at"),
         CheckConstraint("trim(location) <> ''", name="location_not_blank"),
         CheckConstraint(
             "report_at <= takeoff_at AND takeoff_at <= landing_at "
@@ -83,5 +85,7 @@ class RosterSlot(Base):
 
     __table_args__ = (
         UniqueConstraint("shift_demand_id", "job_role", "position"),
+        # Lets an assignment's shift be checked against its slot's shift.
+        UniqueConstraint("id", "shift_demand_id"),
         CheckConstraint("position >= 1", name="position_at_least_one"),
     )

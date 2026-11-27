@@ -112,6 +112,7 @@ Done means:
 - [ ] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
 - [ ] The scheduler runs as a background job and the UI shows progress
 - [ ] Manual roster edits are written to an audit log
+- [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)
 - [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
 - [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
 - [ ] Manual edits that would create an overlapping assignment are rejected by the database

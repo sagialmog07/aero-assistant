@@ -1,0 +1,126 @@
+"""Putting people into roster slots by hand. General managers only.
+
+- Blocked: wrong job role, missing platform certification, or not flagged for a lead
+  position. Also a person already on an overlapping shift (the database rejects it).
+- Warned, and allowed after confirmation: a constraint or approved absence.
+
+Functions flush but do not commit.
+"""
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.local_time import weeks_touched
+from app.models import (
+    LEAD_POSITION,
+    NO_OVERLAP_CONSTRAINT,
+    Absence,
+    Assignment,
+    Employee,
+    EmployeeConstraint,
+    JobRole,
+    Platform,
+    RosterSlot,
+    ShiftDemand,
+)
+from app.services.permissions import require_manager
+from app.services.submissions import week_entries
+
+
+class NotQualifiedError(Exception):
+    """The person may not fill this position."""
+
+
+class OverlapError(Exception):
+    """The person is already on a shift at that time."""
+
+
+class UnavailableError(Exception):
+    """The person has constraints or absences then. The manager may confirm anyway."""
+
+    def __init__(self, conflicts: list[EmployeeConstraint | Absence]) -> None:
+        super().__init__("the employee is not available")
+        self.conflicts = conflicts
+
+
+def is_qualified(employee: Employee, slot: RosterSlot, platform: Platform) -> bool:
+    """Job role, platform certification and, for position 1, the lead flag."""
+    if slot.job_role == JobRole.OPERATOR:
+        has_role, is_lead = employee.is_operator, employee.is_shift_manager
+        certified = {Platform.P2C: employee.operator_2c, Platform.P3B: employee.operator_3b}
+    else:
+        has_role, is_lead = employee.is_technician, employee.is_technical_lead
+        certified = {Platform.P2C: employee.technician_2c, Platform.P3B: employee.technician_3b}
+    may_take_position = is_lead or slot.position != LEAD_POSITION
+    return has_role and certified[platform] and may_take_position
+
+
+def find_conflicts(
+    session: Session, employee: Employee, shift: ShiftDemand
+) -> list[EmployeeConstraint | Absence]:
+    """The constraints and approved absences that overlap the shift.
+
+    Constraints follow the submission rules of the week (see `week_entries`).
+    """
+    conflicts: dict[tuple[type, int], EmployeeConstraint | Absence] = {}
+    for week_start in weeks_touched(shift.report_at, shift.end_at):
+        entries = week_entries(session, employee, week_start)
+        blocking: list[EmployeeConstraint | Absence] = [*entries.constraints, *entries.absences]
+        for entry in blocking:
+            if entry.start_at < shift.end_at and entry.end_at > shift.report_at:
+                # A long entry appears in two weeks, so it is keyed to be listed once.
+                conflicts[type(entry), entry.id] = entry
+    return list(conflicts.values())
+
+
+def assign(
+    session: Session,
+    manager: Employee,
+    slot: RosterSlot,
+    employee: Employee,
+    *,
+    confirm_unavailable: bool = False,
+) -> Assignment:
+    require_manager(manager)
+    shift = session.get_one(ShiftDemand, slot.shift_demand_id)
+    if not is_qualified(employee, slot, shift.platform):
+        raise NotQualifiedError
+    if not confirm_unavailable:
+        conflicts = find_conflicts(session, employee, shift)
+        if conflicts:
+            raise UnavailableError(conflicts)
+
+    assignment = Assignment(
+        roster_slot_id=slot.id,
+        shift_demand_id=shift.id,
+        employee_id=employee.id,
+        start_at=shift.report_at,
+        end_at=shift.end_at,
+    )
+    try:
+        # A nested transaction, so that a rejected insert leaves the session usable.
+        with session.begin_nested():
+            session.add(assignment)
+    except IntegrityError as error:
+        if NO_OVERLAP_CONSTRAINT in str(error.orig):
+            raise OverlapError from error
+        raise
+    return assignment
+
+
+def unassign(session: Session, manager: Employee, assignment: Assignment) -> None:
+    require_manager(manager)
+    session.delete(assignment)
+    session.flush()
+
+
+def missing_slots(session: Session, shift: ShiftDemand) -> list[RosterSlot]:
+    """The positions nobody fills, shown in red as "חסר"."""
+    query = (
+        select(RosterSlot)
+        .outerjoin(Assignment, Assignment.roster_slot_id == RosterSlot.id)
+        .where(RosterSlot.shift_demand_id == shift.id, Assignment.id.is_(None))
+        .order_by(RosterSlot.job_role, RosterSlot.position)
+    )
+    return list(session.scalars(query))
