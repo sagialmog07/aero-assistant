@@ -54,4 +54,4 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 ## Open questions
 
-Tracked in section 4 of `docs/spec.md`. The ones that affect the scheduler (certification versus vehicle, rest rules, several shifts per day) should be answered before the scheduler slice starts.
+Tracked in section 4 of `docs/spec.md`.

@@ -22,9 +22,9 @@ Done means:
 **Goal:** the database schema, with integrity enforced by the database and not only by application code.
 
 Done means:
-- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift demand, roster slot, constraint, day preference, weekly submission, assignment
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, roster slot, constraint, day preference, weekly submission, assignment
 - [ ] Unique and foreign-key constraints on all relations
-- [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap)
+- [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column
 - [ ] Migrations apply cleanly on an empty database and are the only way the schema changes
 - [ ] The "open days" computed field (weekdays Sun to Thu, weekend Fri and Sat; any constraint, even partial, removes the day) has tests
@@ -46,24 +46,26 @@ Done means:
 **Goal:** the inputs to the scheduler can be entered and read through the API.
 
 Done means:
-- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week
+- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week; up to 2 weeks ahead
+- [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
+- [ ] Coordinator endpoints: manage shift types, and create a shift from a type
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
 - [ ] Time windows that cross midnight are validated and stored correctly (tested)
-- [ ] Open question 3 in the spec (editing after submit, non-submitters) is answered and the spec updated
+- [ ] Coordinators can change any employee's constraints before and after the deadline (tested)
 
 ## 5. Greedy scheduler
 
 **Goal:** generate a weekly roster that never breaks a hard rule and honors preferences where possible.
 
-Blocked until the scheduler-related open questions in spec section 4 are answered (certification versus vehicle, rest rules, several shifts per day).
-
 Done means:
 - [ ] Heap-based greedy that fills the hardest-to-fill slots first
 - [ ] Hard rules: no assignment during a constraint; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
 - [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
-- [ ] Soft rules: desired shift count, contract type, preferred days
+- [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
+- [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red)
+- [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored), and the manager is warned about each of their assignments
 - [ ] Ties are broken randomly with a seed, and the seed is stored with the run
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
@@ -78,6 +80,11 @@ Done means:
 - [ ] Employee mode: my constraints (submission form), my profile, weekly roster (read only)
 - [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, add user, run scheduler button
 - [ ] Missing slots shown in red with the word "חסר"
+- [ ] Manager screen for shift types, and picking a type when adding a shift
+- [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead
+- [ ] Employees are shown and notified of the constraint editing deadline
+- [ ] Managers are notified 2 hours before the deadline if someone has not submitted
+- [ ] Notifications appear in the app, and as phone push notifications for users who allow them
 - [ ] Installable on a phone as a PWA
 
 ## 7. CP-SAT
@@ -99,6 +106,7 @@ Done means:
 - [ ] The scheduler runs as a background job and the UI shows progress
 - [ ] Manual roster edits are written to an audit log
 - [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
+- [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
 - [ ] Manual edits that would create an overlapping assignment are rejected by the database
 
 ## 9. Deployment

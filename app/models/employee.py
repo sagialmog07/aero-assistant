@@ -1,9 +1,10 @@
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Enum, Index, false, func
+from sqlalchemy import CheckConstraint, Index, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
+from app.models.common import text_enum
 
 
 class PermissionRole(StrEnum):
@@ -15,21 +16,6 @@ class DriverLicense(StrEnum):
     REGULAR = "regular"
     C1 = "c1"
     NONE = "none"
-
-
-def _text_enum(enum_class: type[StrEnum], name: str) -> Enum:
-    """Store an enum as text guarded by a CHECK constraint.
-
-    A native Postgres enum type is harder to change in a later migration.
-    """
-    return Enum(
-        enum_class,
-        name=name,
-        native_enum=False,
-        create_constraint=True,
-        # Store the values ("manager"), not the Python member names ("MANAGER").
-        values_callable=lambda members: [member.value for member in members],
-    )
 
 
 def _flag() -> Mapped[bool]:
@@ -57,10 +43,10 @@ class Employee(Base):
     last_name: Mapped[str]
     work_email: Mapped[str] = mapped_column()
     permission_role: Mapped[PermissionRole] = mapped_column(
-        _text_enum(PermissionRole, "permission_role")
+        text_enum(PermissionRole, "permission_role")
     )
     driver_license: Mapped[DriverLicense] = mapped_column(
-        _text_enum(DriverLicense, "driver_license")
+        text_enum(DriverLicense, "driver_license")
     )
     # Contract type: how many shifts per week the employee is expected to work.
     shifts_per_week: Mapped[int]
