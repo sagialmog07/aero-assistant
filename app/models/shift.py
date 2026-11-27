@@ -1,0 +1,87 @@
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+from app.models.common import JobRole, Platform, text_enum
+from app.models.vehicle import VehicleLicense
+
+# The lead is always the first position: shift manager or technical lead.
+LEAD_POSITION = 1
+
+
+class ShiftDemand(Base):
+    """One shift a client asked for. Its crew size is the number of roster slots."""
+
+    __tablename__ = "shift_demand"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Only records which type filled in the shift. The values below are the shift's own
+    # copy, and deleting the type keeps the shift.
+    shift_type_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shift_type.id", ondelete="SET NULL")
+    )
+    platform: Mapped[Platform] = mapped_column(text_enum(Platform, "platform"))
+    location: Mapped[str]
+    # Stored with a time zone, as full dates, so a shift may cross midnight.
+    report_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    takeoff_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    landing_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    version: Mapped[int] = mapped_column()
+
+    vehicles: Mapped[list["ShiftVehicle"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="ShiftVehicle.id"
+    )
+    slots: Mapped[list["RosterSlot"]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(RosterSlot.job_role, RosterSlot.position)",
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    __table_args__ = (
+        CheckConstraint("trim(location) <> ''", name="location_not_blank"),
+        CheckConstraint(
+            "report_at <= takeoff_at AND takeoff_at <= landing_at "
+            "AND landing_at <= end_at AND report_at < end_at",
+            name="times_in_order",
+        ),
+    )
+
+
+class ShiftVehicle(Base):
+    """A vehicle a shift needs. Which saved vehicle it is can be chosen later."""
+
+    __tablename__ = "shift_vehicle"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shift_demand_id: Mapped[int] = mapped_column(ForeignKey("shift_demand.id", ondelete="CASCADE"))
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicle.id"))
+    license_required: Mapped[VehicleLicense] = mapped_column(
+        text_enum(VehicleLicense, "license_required")
+    )
+    version: Mapped[int] = mapped_column()
+
+    __mapper_args__ = {"version_id_col": version}
+
+    # Rows with no vehicle chosen yet are not counted as duplicates of each other.
+    __table_args__ = (UniqueConstraint("shift_demand_id", "vehicle_id"),)
+
+
+class RosterSlot(Base):
+    """One position in a shift's crew, such as "technician 2". Filled by an assignment."""
+
+    __tablename__ = "roster_slot"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shift_demand_id: Mapped[int] = mapped_column(ForeignKey("shift_demand.id", ondelete="CASCADE"))
+    job_role: Mapped[JobRole] = mapped_column(text_enum(JobRole, "job_role"))
+    position: Mapped[int]
+
+    __table_args__ = (
+        UniqueConstraint("shift_demand_id", "job_role", "position"),
+        CheckConstraint("position >= 1", name="position_at_least_one"),
+    )

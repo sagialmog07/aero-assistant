@@ -10,6 +10,11 @@ class Platform(StrEnum):
     P3B = "3b"
 
 
+class JobRole(StrEnum):
+    OPERATOR = "operator"
+    TECHNICIAN = "technician"
+
+
 def text_enum(enum_class: type[StrEnum], name: str) -> Enum:
     """Store an enum as text guarded by a CHECK constraint.
 

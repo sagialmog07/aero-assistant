@@ -6,6 +6,7 @@ from app.db import get_engine
 from app.models import Employee, KmUpdateStatus, PermissionRole, Vehicle, VehicleKmUpdate
 from app.models import VehicleLicense as License
 from app.services import vehicles
+from app.services.permissions import NotAManagerError
 from tests.factories import make_employee
 
 
@@ -56,7 +57,7 @@ def test_new_vehicle_starts_with_the_managers_reading(
 
 
 def test_worker_cannot_add_a_vehicle(session: Session, worker: Employee) -> None:
-    with pytest.raises(vehicles.NotAManagerError):
+    with pytest.raises(NotAManagerError):
         vehicles.create_vehicle(
             session,
             worker,
@@ -106,7 +107,7 @@ def test_worker_cannot_decide_an_update(
 ) -> None:
     update = vehicles.submit_km(session, worker, vehicle.id, 1200)
 
-    with pytest.raises(vehicles.NotAManagerError):
+    with pytest.raises(NotAManagerError):
         decide(session, worker, update)
 
     assert update.status == KmUpdateStatus.PENDING

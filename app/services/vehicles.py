@@ -18,13 +18,10 @@ from app.models import (
     VehicleKmUpdate,
     VehicleLicense,
 )
+from app.services.permissions import require_manager
 
 # The shape shared by approve_km and reject_km.
 Decision = Callable[[Session, Employee, VehicleKmUpdate], None]
-
-
-class NotAManagerError(Exception):
-    """The action is allowed to managers only."""
 
 
 class LowerReadingError(Exception):
@@ -33,11 +30,6 @@ class LowerReadingError(Exception):
 
 class AlreadyDecidedError(Exception):
     """The update was already approved or rejected."""
-
-
-def _require_manager(employee: Employee) -> None:
-    if employee.permission_role != PermissionRole.MANAGER:
-        raise NotAManagerError
 
 
 def current_km(
@@ -77,7 +69,7 @@ def create_vehicle(
     license_required: VehicleLicense,
     km: int,
 ) -> Vehicle:
-    _require_manager(manager)
+    require_manager(manager)
     vehicle = Vehicle(
         name=name.strip(),
         plate_number=plate_number.strip(),
@@ -125,7 +117,7 @@ def submit_km(
 def _decide(
     session: Session, manager: Employee, update: VehicleKmUpdate, status: KmUpdateStatus
 ) -> None:
-    _require_manager(manager)
+    require_manager(manager)
     if update.status != KmUpdateStatus.PENDING:
         raise AlreadyDecidedError
     update.status = status
