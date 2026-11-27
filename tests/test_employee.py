@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -9,12 +8,6 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.db import get_engine
 from app.models import DriverLicense, Employee, PermissionRole
-
-
-@pytest.fixture
-def session(migrated_database: str) -> Iterator[Session]:
-    with Session(get_engine()) as session:
-        yield session
 
 
 def make_employee(**overrides: Any) -> Employee:

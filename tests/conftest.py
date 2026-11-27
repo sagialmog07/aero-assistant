@@ -4,6 +4,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
@@ -47,3 +48,9 @@ def migrated_database(empty_database: str) -> str:
     """A test database built by the real migrations, the same way production is built."""
     command.upgrade(Config("alembic.ini"), "head")
     return empty_database
+
+
+@pytest.fixture
+def session(migrated_database: str) -> Iterator[Session]:
+    with Session(get_engine()) as session:
+        yield session

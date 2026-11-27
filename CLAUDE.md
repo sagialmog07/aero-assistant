@@ -52,6 +52,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 
 - **מפעיל (operator) / טכנאי (technician):** the two job roles.
 - **הסמכה (certification):** platform certifications (2c, 3b) with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
+- **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **העדפה (preference):** a preferred day, with optional free text. Soft.
 - **סוג חוזה (contract type):** how many shifts per week the employee is expected to work.
@@ -61,6 +62,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 
 ## Hard and soft rules for the scheduler
 
-- Hard: no assignment during a constraint; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each.
+- Hard: no assignment during a constraint; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-platform mission.
+- Warnings that do not block assignment (see `docs/spec.md`): drivers, too few leads, short breaks between shifts.
 - Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
 - When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.
