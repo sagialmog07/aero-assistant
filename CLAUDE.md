@@ -53,6 +53,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - **מפעיל (operator) / טכנאי (technician):** the two job roles.
 - **הסמכה (certification):** platform certifications (2c, 3b) with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
 - **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
+- **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **העדפה (preference):** a preferred day, with optional free text. Soft.
 - **סוג חוזה (contract type):** how many shifts per week the employee is expected to work.
