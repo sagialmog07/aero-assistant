@@ -251,6 +251,8 @@ def test_the_database_itself_rejects_an_overlap(
             employee_id=assignment.employee_id,
             start_at=other_shift.report_at,
             end_at=other_shift.end_at,
+            job_role=slot.job_role,
+            position=slot.position,
         )
     )
 

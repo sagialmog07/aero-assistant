@@ -4,6 +4,8 @@
   position. Also a person already on an overlapping shift (the database rejects it).
 - Warned, and allowed after confirmation: a constraint or approved absence.
 
+A shared lead on a two-platform mission is in `app/services/missions.py`.
+
 Functions flush but do not commit.
 """
 
@@ -74,6 +76,35 @@ def find_conflicts(
     return list(conflicts.values())
 
 
+def check_person(
+    session: Session,
+    employee: Employee,
+    slot: RosterSlot,
+    shift: ShiftDemand,
+    *,
+    confirm_unavailable: bool,
+) -> None:
+    """Raise if the person may not take the slot, or is unavailable and unconfirmed."""
+    if not is_qualified(employee, slot, shift.platform):
+        raise NotQualifiedError
+    if not confirm_unavailable:
+        conflicts = find_conflicts(session, employee, shift)
+        if conflicts:
+            raise UnavailableError(conflicts)
+
+
+def new_assignment(slot: RosterSlot, shift: ShiftDemand, employee_id: int) -> Assignment:
+    return Assignment(
+        roster_slot_id=slot.id,
+        shift_demand_id=shift.id,
+        employee_id=employee_id,
+        start_at=shift.report_at,
+        end_at=shift.end_at,
+        job_role=slot.job_role,
+        position=slot.position,
+    )
+
+
 def assign(
     session: Session,
     manager: Employee,
@@ -84,20 +115,8 @@ def assign(
 ) -> Assignment:
     require_manager(manager)
     shift = session.get_one(ShiftDemand, slot.shift_demand_id)
-    if not is_qualified(employee, slot, shift.platform):
-        raise NotQualifiedError
-    if not confirm_unavailable:
-        conflicts = find_conflicts(session, employee, shift)
-        if conflicts:
-            raise UnavailableError(conflicts)
-
-    assignment = Assignment(
-        roster_slot_id=slot.id,
-        shift_demand_id=shift.id,
-        employee_id=employee.id,
-        start_at=shift.report_at,
-        end_at=shift.end_at,
-    )
+    check_person(session, employee, slot, shift, confirm_unavailable=confirm_unavailable)
+    assignment = new_assignment(slot, shift, employee.id)
     try:
         # A nested transaction, so that a rejected insert leaves the session usable.
         with session.begin_nested():
