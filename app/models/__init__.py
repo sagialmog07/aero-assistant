@@ -5,6 +5,7 @@ from app.models.common import JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
 from app.models.shift import LEAD_POSITION, RosterSlot, ShiftDemand, ShiftVehicle
 from app.models.shift_type import ShiftType
+from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import KmUpdateStatus, Vehicle, VehicleKmUpdate, VehicleLicense
 
 __all__ = [
@@ -24,4 +25,6 @@ __all__ = [
     "Vehicle",
     "VehicleKmUpdate",
     "VehicleLicense",
+    "WeekDeadline",
+    "WeeklySubmission",
 ]

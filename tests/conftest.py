@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from datetime import datetime
 
 import pytest
 from alembic import command
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_engine
+from app.local_time import LOCAL_ZONE
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
@@ -54,3 +56,15 @@ def migrated_database(empty_database: str) -> str:
 def session(migrated_database: str) -> Iterator[Session]:
     with Session(get_engine()) as session:
         yield session
+
+
+@pytest.fixture
+def set_now(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
+    """Fix what the app believes the current moment is."""
+
+    def apply(moment: datetime) -> None:
+        monkeypatch.setattr("app.local_time.now", lambda: moment)
+
+    # Monday 28 December 2026: the weeks of 3 and 10 January are open to employees.
+    apply(datetime(2026, 12, 28, 12, 0, tzinfo=LOCAL_ZONE))
+    return apply

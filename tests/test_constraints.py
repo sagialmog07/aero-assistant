@@ -17,6 +17,9 @@ from tests.factories import make_employee
 START = datetime(2027, 1, 3, 12, 0, tzinfo=LOCAL_ZONE)
 DAY = date(2027, 1, 5)
 
+# The entries below are in a week that employees can still edit.
+pytestmark = pytest.mark.usefixtures("set_now")
+
 
 def _saved_employee(session: Session, email: str, **overrides: Any) -> Employee:
     employee = make_employee(work_email=email, **overrides)

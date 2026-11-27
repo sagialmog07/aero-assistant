@@ -1,0 +1,178 @@
+"""Weekly submission: deadlines, "send", and what counts for each employee.
+
+Functions that change data flush but do not commit.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import local_time
+from app.models import (
+    DayPreference,
+    Employee,
+    EmployeeConstraint,
+    PermissionRole,
+    WeekDeadline,
+    WeeklySubmission,
+)
+from app.services.constraints import counted_entries
+from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
+from app.services.weeks import find_deadline, require_open_weeks
+
+
+@dataclass(frozen=True)
+class SubmissionStatus:
+    """For the manager's "submitted 11/12" line and the reminder."""
+
+    submitted: list[Employee]
+    missing: list[Employee]
+
+
+@dataclass(frozen=True)
+class WeekEntries:
+    """What the scheduler should take into account for one employee and week."""
+
+    constraints: list[EmployeeConstraint]
+    preferences: list[DayPreference]
+    desired_shifts: int
+
+
+def _require_sunday(week_start: date) -> None:
+    if local_time.week_start_of(week_start) != week_start:
+        raise ValueError("a week starts on Sunday")
+
+
+def set_deadline(
+    session: Session, manager: Employee, week_start: date, edit_deadline: datetime
+) -> WeekDeadline:
+    """Set or move a week's deadline. Moving it later opens the week again."""
+    require_manager(manager)
+    _require_sunday(week_start)
+    if not local_time.has_time_zone(edit_deadline):
+        raise ValueError("the deadline must include a time zone")
+    deadline = find_deadline(session, week_start)
+    if deadline is None:
+        deadline = WeekDeadline(week_start=week_start)
+        session.add(deadline)
+    deadline.edit_deadline = edit_deadline
+    session.flush()
+    return deadline
+
+
+def _find_submission(
+    session: Session, employee_id: int, week_start: date
+) -> WeeklySubmission | None:
+    query = select(WeeklySubmission).where(
+        WeeklySubmission.employee_id == employee_id,
+        WeeklySubmission.week_start == week_start,
+    )
+    return session.scalars(query).first()
+
+
+def _get_or_add_submission(
+    session: Session, employee_id: int, week_start: date
+) -> WeeklySubmission:
+    submission = _find_submission(session, employee_id, week_start)
+    if submission is None:
+        submission = WeeklySubmission(employee_id=employee_id, week_start=week_start)
+        session.add(submission)
+    return submission
+
+
+def set_desired_shifts(
+    session: Session, actor: Employee, employee_id: int, week_start: date, count: int
+) -> WeeklySubmission:
+    require_owner_or_manager(actor, employee_id)
+    _require_sunday(week_start)
+    require_open_weeks(session, actor, [week_start])
+    submission = _get_or_add_submission(session, employee_id, week_start)
+    if actor.permission_role == PermissionRole.MANAGER:
+        # The manager's number replaces both.
+        submission.manager_desired_shifts = count
+        submission.desired_shifts = None
+    else:
+        submission.desired_shifts = count
+    session.flush()
+    return submission
+
+
+def submit_week(
+    session: Session, actor: Employee, employee_id: int, week_start: date
+) -> WeeklySubmission:
+    """The "send" button. Only the employee presses it, because it vouches for their entries."""
+    if actor.id != employee_id:
+        raise NotOwnerError
+    _require_sunday(week_start)
+    require_open_weeks(session, actor, [week_start])
+    submission = _get_or_add_submission(session, employee_id, week_start)
+    submission.submitted_at = local_time.now()
+    session.flush()
+    return submission
+
+
+def submission_status(session: Session, week_start: date) -> SubmissionStatus:
+    """Who has submitted. General managers are not expected to, so they are left out."""
+    expected = session.scalars(
+        select(Employee)
+        .where(Employee.permission_role != PermissionRole.MANAGER)
+        .order_by(Employee.id)
+    ).all()
+    sent = set(
+        session.scalars(
+            select(WeeklySubmission.employee_id).where(
+                WeeklySubmission.week_start == week_start,
+                WeeklySubmission.submitted_at.is_not(None),
+            )
+        )
+    )
+    return SubmissionStatus(
+        submitted=[e for e in expected if e.id in sent],
+        missing=[e for e in expected if e.id not in sent],
+    )
+
+
+def week_entries(session: Session, employee: Employee, week_start: date) -> WeekEntries:
+    """Apply the submission rules to one employee's week.
+
+    Submitted: the employee's view counts. Not submitted: only what managers entered,
+    and the shift count from the contract unless a manager set one.
+    """
+    _require_sunday(week_start)
+    next_week = week_start + timedelta(days=7)
+    submission = _find_submission(session, employee.id, week_start)
+    submitted = submission is not None and submission.submitted_at is not None
+
+    constraints = session.scalars(
+        select(EmployeeConstraint)
+        .where(
+            EmployeeConstraint.employee_id == employee.id,
+            EmployeeConstraint.start_at < local_time.start_of_day(next_week),
+            EmployeeConstraint.end_at > local_time.start_of_day(week_start),
+        )
+        .order_by(EmployeeConstraint.start_at, EmployeeConstraint.id)
+    )
+    preferences = session.scalars(
+        select(DayPreference)
+        .where(
+            DayPreference.employee_id == employee.id,
+            DayPreference.day >= week_start,
+            DayPreference.day < next_week,
+        )
+        .order_by(DayPreference.day, DayPreference.id)
+    )
+
+    desired = None
+    if submission is not None:
+        if submitted:
+            desired = submission.desired_shifts
+        if desired is None:
+            desired = submission.manager_desired_shifts
+
+    return WeekEntries(
+        constraints=counted_entries(constraints, submitted=submitted),
+        preferences=counted_entries(preferences, submitted=submitted),
+        desired_shifts=employee.shifts_per_week if desired is None else desired,
+    )

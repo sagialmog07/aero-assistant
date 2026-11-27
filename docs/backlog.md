@@ -22,7 +22,7 @@ Done means:
 **Goal:** the database schema, with integrity enforced by the database and not only by application code.
 
 Done means:
-- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, weekly submission, assignment
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, week deadline, weekly submission, assignment
 - [ ] Unique and foreign-key constraints on all relations
 - [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column

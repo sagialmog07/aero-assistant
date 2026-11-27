@@ -1,7 +1,8 @@
 """Rules for constraints and day preferences.
 
 Every change receives the employee who is acting. Employees may change only their own
-entries; general managers may change anyone's. Functions flush but do not commit.
+entries, in weeks that are still open to them; general managers may change anyone's at
+any time. Functions flush but do not commit.
 
 Manager entries are never overwritten by the owner (see `app/models/availability.py`):
 
@@ -16,9 +17,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.local_time import has_time_zone
+from app.local_time import has_time_zone, week_start_of, weeks_touched
 from app.models import DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services.permissions import require_owner_or_manager
+from app.services.weeks import require_open_weeks
 
 
 class InvalidConstraintError(Exception):
@@ -50,6 +52,12 @@ def _is_manager(employee: Employee) -> bool:
     return employee.permission_role == PermissionRole.MANAGER
 
 
+def _weeks_of(entry: EmployeeConstraint | DayPreference) -> list[date]:
+    if isinstance(entry, EmployeeConstraint):
+        return weeks_touched(entry.start_at, entry.end_at)
+    return [week_start_of(entry.day)]
+
+
 def _linked_entries[Entry: (EmployeeConstraint, DayPreference)](
     session: Session, entry: Entry
 ) -> list[Entry]:
@@ -62,10 +70,16 @@ def _linked_entries[Entry: (EmployeeConstraint, DayPreference)](
 
 
 def _change[Entry: (EmployeeConstraint, DayPreference)](
-    session: Session, actor: Employee, entry: Entry, values: dict[str, Any]
+    session: Session,
+    actor: Employee,
+    entry: Entry,
+    values: dict[str, Any],
+    new_weeks: list[date],
 ) -> Entry:
     """Apply an edit and return the row that now holds it."""
     require_owner_or_manager(actor, entry.employee_id)
+    # Both where the entry was and where it is moving to must be open.
+    require_open_weeks(session, actor, [*_weeks_of(entry), *new_weeks])
 
     if _is_manager(actor):
         # The manager's edit settles the matter, so the other version is removed.
@@ -105,6 +119,7 @@ def add_constraint(
 ) -> EmployeeConstraint:
     require_owner_or_manager(actor, employee_id)
     _require_time_zones(start_at, end_at)
+    require_open_weeks(session, actor, weeks_touched(start_at, end_at))
     constraint = EmployeeConstraint(
         employee_id=employee_id,
         start_at=start_at,
@@ -136,7 +151,7 @@ def update_constraint(
     """
     _require_time_zones(start_at, end_at)
     values = {"start_at": start_at, "end_at": end_at, "reason": reason.strip(), "details": details}
-    return _change(session, actor, constraint, values)
+    return _change(session, actor, constraint, values, weeks_touched(start_at, end_at))
 
 
 def add_preference(
@@ -148,6 +163,7 @@ def add_preference(
     note: str | None = None,
 ) -> DayPreference:
     require_owner_or_manager(actor, employee_id)
+    require_open_weeks(session, actor, [week_start_of(day)])
     preference = DayPreference(
         employee_id=employee_id,
         day=day,
@@ -169,13 +185,15 @@ def update_preference(
     note: str | None,
 ) -> DayPreference:
     """Like `update_constraint`, the returned row may be a new one."""
-    return _change(session, actor, preference, {"day": day, "note": note})
+    values = {"day": day, "note": note}
+    return _change(session, actor, preference, values, [week_start_of(day)])
 
 
 def delete_entry[Entry: (EmployeeConstraint, DayPreference)](
     session: Session, actor: Employee, entry: Entry
 ) -> None:
     require_owner_or_manager(actor, entry.employee_id)
+    require_open_weeks(session, actor, _weeks_of(entry))
 
     if _is_manager(actor):
         # Remove both versions, so that neither comes back later.
