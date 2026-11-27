@@ -19,7 +19,21 @@ def test_migrations_apply_on_an_empty_database(empty_database: str) -> None:
 
     command.upgrade(Config("alembic.ini"), "head")
 
-    assert "alembic_version" in inspect(get_engine()).get_table_names()
+    assert "employee" in inspect(get_engine()).get_table_names()
+
+
+def test_migrations_can_be_reversed_and_applied_again(migrated_database: str) -> None:
+    command.downgrade(Config("alembic.ini"), "base")
+    assert inspect(get_engine()).get_table_names() == ["alembic_version"]
+
+    command.upgrade(Config("alembic.ini"), "head")
+    assert "employee" in inspect(get_engine()).get_table_names()
+
+
+def test_models_and_migrations_match(migrated_database: str) -> None:
+    # Fails if a table, column or index changed in a model without a migration.
+    # Alembic does not compare CHECK constraints; test_employee.py covers those.
+    command.check(Config("alembic.ini"))
 
 
 @pytest.mark.parametrize(

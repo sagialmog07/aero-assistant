@@ -1,6 +1,8 @@
 from collections.abc import Iterator
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 
 from app.config import get_settings
@@ -38,3 +40,10 @@ def empty_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     yield url
     get_engine().dispose()
     get_engine.cache_clear()
+
+
+@pytest.fixture
+def migrated_database(empty_database: str) -> str:
+    """A test database built by the real migrations, the same way production is built."""
+    command.upgrade(Config("alembic.ini"), "head")
+    return empty_database

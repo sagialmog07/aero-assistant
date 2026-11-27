@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401  (registers the tables on Base.metadata)
 from app.config import get_settings
 from app.db import Base
 
@@ -16,7 +17,6 @@ def run_migrations() -> None:
     engine = create_engine(get_settings().database_url, poolclass=pool.NullPool)
 
     with engine.connect() as connection:
-        # Models must be imported before this point for autogenerate to see their tables.
         context.configure(connection=connection, target_metadata=Base.metadata)
 
         with context.begin_transaction():
