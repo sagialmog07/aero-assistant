@@ -52,6 +52,17 @@ Both run on the same input and are compared on: number of missing slots, how man
 - Secrets only in environment variables; HTTPS everywhere.
 - Reasons for constraints (for example "wedding") are personal data: visible only to the coordinator and the employee who wrote them.
 
+## D6. Accounts and sessions
+
+**Decided:** 2026-11-27. Supersedes the "short expiry plus refresh" line in D5.
+
+- People sign up themselves; a general manager approves or rejects. A pending account can see nothing.
+- Passwords: at least 10 characters, one capital letter (A-Z) and one symbol. Stored as Argon2id hashes.
+- A session **does not expire**, but the server can cancel it. Logging out, changing or resetting the password, and a manager blocking the user end it immediately. The token stays in an `httpOnly` cookie.
+- **Why:** the owner wants nobody to have to log in again. Cancellation on the server limits the harm of a lost phone.
+- **Rules out:** a token that is trusted without checking the server, because it could not be cancelled.
+- Limits: 5 wrong passwords block login for 15 minutes; 50 sign-ups a day, which a manager can raise by 10 at a time.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

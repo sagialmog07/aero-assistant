@@ -6,7 +6,7 @@ Guidance for coding agents working in this repository. Read this file first, the
 
 **Aero-Assistant**: a crew scheduling (shift rostering) system for a UAV operations department. A coordinator (Hebrew: "רכזת התפעול") enters client shift demands; employees submit weekly availability constraints and day preferences; the system generates a weekly roster that respects hard constraints and tries to honor preferences. Employees see the roster only after the coordinator publishes it.
 
-Two modes: **manager** (coordinator, sees everything, edits everything, creates users) and **employee** (sees only their own data and the published roster).
+Two modes: **manager** (coordinator, sees everything, edits everything, approves new users) and **employee** (sees only their own data and the published roster).
 
 The UI is Hebrew, right-to-left. Code, identifiers, comments and commit messages are in English. User-facing strings are Hebrew.
 
@@ -31,6 +31,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy app tests
 uv run uvicorn app.main:app --reload       # run the API (http://localhost:8000/health)
 uv run alembic upgrade head                # apply migrations to DATABASE_URL
+uv run python -m app.cli create-manager    # create the first general manager
 uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
 ```
 
@@ -54,6 +55,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - **הסמכה (certification):** platform certifications (2c, 3b) with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
 - **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
+- **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.
 - **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **היעדרות (absence):** a future personal absence such as a vacation. Requires a manager's approval; only approved ones block scheduling. Separate from the weekly constraints.

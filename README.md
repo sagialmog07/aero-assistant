@@ -24,6 +24,7 @@ uv sync
 cp .env.example .env
 docker compose up -d db
 uv run alembic upgrade head
+uv run python -m app.cli create-manager   # once, to create the first manager
 uv run uvicorn app.main:app --reload   # then open http://localhost:8000/health
 ```
 
