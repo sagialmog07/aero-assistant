@@ -273,6 +273,25 @@ def test_managers_shift_count(
     assert submissions.week_entries(session, worker, NEXT_WEEK).desired_shifts == 2
 
 
+@pytest.mark.parametrize("count", [0, 3, 4])
+def test_manager_may_set_up_to_the_contract(
+    session: Session, worker: Employee, manager: Employee, count: int
+) -> None:
+    submissions.set_desired_shifts(session, manager, worker.id, NEXT_WEEK, count)
+
+    assert submissions.week_entries(session, worker, NEXT_WEEK).desired_shifts == count
+
+
+@pytest.mark.parametrize("count", [-1, 5])
+def test_manager_cannot_go_outside_the_contract(
+    session: Session, worker: Employee, manager: Employee, count: int
+) -> None:
+    with pytest.raises(submissions.TooManyShiftsError):
+        submissions.set_desired_shifts(session, manager, worker.id, NEXT_WEEK, count)
+
+    assert session.query(WeeklySubmission).count() == 0
+
+
 @pytest.mark.parametrize(("submitted", "expected"), [(True, 5), (False, 2)])
 def test_employee_changes_the_managers_shift_count(
     session: Session, worker: Employee, manager: Employee, submitted: bool, expected: int

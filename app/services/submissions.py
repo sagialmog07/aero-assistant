@@ -23,6 +23,10 @@ from app.services.permissions import NotOwnerError, require_manager, require_own
 from app.services.weeks import find_deadline, require_open_weeks
 
 
+class TooManyShiftsError(Exception):
+    """A manager's number must be between zero and the worker's contract."""
+
+
 @dataclass(frozen=True)
 class SubmissionStatus:
     """For the manager's "submitted 11/12" line and the reminder."""
@@ -85,11 +89,21 @@ def _get_or_add_submission(
 def set_desired_shifts(
     session: Session, actor: Employee, employee_id: int, week_start: date, count: int
 ) -> WeeklySubmission:
+    """How many shifts the week should have. A manager enters it for a worker who did
+    not submit, and may not go above that worker's contract.
+    """
     require_owner_or_manager(actor, employee_id)
     _require_sunday(week_start)
     require_open_weeks(session, actor, [week_start])
+    by_manager = actor.permission_role == PermissionRole.MANAGER
+    if by_manager:
+        # Checked here, because a database constraint cannot compare two tables.
+        contract = session.get_one(Employee, employee_id).shifts_per_week
+        if not 0 <= count <= contract:
+            raise TooManyShiftsError
+
     submission = _get_or_add_submission(session, employee_id, week_start)
-    if actor.permission_role == PermissionRole.MANAGER:
+    if by_manager:
         # The manager's number replaces both.
         submission.manager_desired_shifts = count
         submission.desired_shifts = None
