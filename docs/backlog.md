@@ -27,7 +27,7 @@ Done means:
 - [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column
 - [ ] Migrations apply cleanly on an empty database and are the only way the schema changes
-- [ ] The "open days" computed field (weekdays Sun to Thu, weekend Fri and Sat; any constraint, even partial, removes the day) has tests
+- [x] The "open days" computed field (weekdays Sun to Thu, weekend Fri and Sat; any constraint, even partial, removes the day) has tests
 
 ## 3. Auth and RBAC
 
@@ -66,7 +66,7 @@ Done means:
 - [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
 - [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
 - [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
-- [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored), and the manager is warned about each of their assignments
+- [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited), and the manager is warned about each of their assignments
 - [ ] Ties are broken randomly with a seed, and the seed is stored with the run
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 

@@ -1,5 +1,6 @@
 """All database models. Importing this package registers every table on Base.metadata."""
 
+from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.common import JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
 from app.models.shift import LEAD_POSITION, RosterSlot, ShiftDemand, ShiftVehicle
@@ -8,8 +9,10 @@ from app.models.vehicle import KmUpdateStatus, Vehicle, VehicleKmUpdate, Vehicle
 
 __all__ = [
     "LEAD_POSITION",
+    "DayPreference",
     "DriverLicense",
     "Employee",
+    "EmployeeConstraint",
     "JobRole",
     "KmUpdateStatus",
     "PermissionRole",
