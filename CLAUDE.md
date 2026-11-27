@@ -68,5 +68,6 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 
 - Hard: no assignment during a constraint or an approved absence; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-platform mission.
 - Warnings that do not block assignment (see `docs/spec.md`): drivers, too few leads, short breaks between shifts, one vehicle on two overlapping shifts.
+- A manager's manual assignment is also blocked for role, certification, lead flag and overlap; a constraint or approved absence only warns and can be confirmed.
 - Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
 - When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.
