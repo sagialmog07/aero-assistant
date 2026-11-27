@@ -22,7 +22,7 @@ Done means:
 **Goal:** the database schema, with integrity enforced by the database and not only by application code.
 
 Done means:
-- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, weekly submission, assignment
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, week deadline, weekly submission, assignment
 - [ ] Unique and foreign-key constraints on all relations
 - [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column
@@ -67,6 +67,7 @@ Done means:
 - [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
 - [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
 - [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited, which stand as the manager left them), and the manager is warned about each of their assignments
+- [ ] The manager is prompted about a non-submitter and may set their shift count, up to the contract
 - [ ] Ties are broken randomly with a seed, and the seed is stored with the run
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
