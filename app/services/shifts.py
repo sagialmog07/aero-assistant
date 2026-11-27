@@ -8,6 +8,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from app.local_time import has_time_zone
 from app.models import (
     LEAD_POSITION,
     Employee,
@@ -68,8 +69,7 @@ def create_shift(
     # The database cannot easily require that a lead slot exists, so it is checked here.
     if operators < 1 or technicians < 1:
         raise InvalidShiftError("a shift needs a shift manager and a technical lead")
-    # Without a time zone the database would have to guess which moment was meant.
-    if any(time.utcoffset() is None for time in (report_at, takeoff_at, landing_at, end_at)):
+    if not all(has_time_zone(moment) for moment in (report_at, takeoff_at, landing_at, end_at)):
         raise InvalidShiftError("times must include a time zone")
 
     crew = ((JobRole.OPERATOR, operators), (JobRole.TECHNICIAN, technicians))
