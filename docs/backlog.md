@@ -22,7 +22,7 @@ Done means:
 **Goal:** the database schema, with integrity enforced by the database and not only by application code.
 
 Done means:
-- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, roster slot, constraint, day preference, weekly submission, assignment
+- [ ] SQLAlchemy models and Alembic migrations for: employee, certifications, shift type, shift demand, vehicle, vehicle km update, shift vehicle, roster slot, constraint, day preference, weekly submission, assignment
 - [ ] Unique and foreign-key constraints on all relations
 - [ ] An exclusion constraint rejects overlapping assignments for the same employee (covered by a test that tries to insert an overlap), except a manager-approved shared lead on a two-platform mission
 - [ ] Editable records carry a `version` column
@@ -50,6 +50,7 @@ Done means:
 - [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
 - [ ] Coordinator endpoints: manage shift types, and create a shift from a type
+- [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
 - [ ] Time windows that cross midnight are validated and stored correctly (tested)
@@ -85,6 +86,8 @@ Done means:
 - [ ] Employees are shown and notified of the constraint editing deadline
 - [ ] Managers are notified 2 hours before the deadline if someone has not submitted
 - [ ] Notifications appear in the app, and as phone push notifications for users who allow them
+- [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
+- [ ] Managers are notified of a km reading lower than the previous one
 - [ ] Installable on a phone as a PWA
 
 ## 7. CP-SAT

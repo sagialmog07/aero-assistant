@@ -1,5 +1,3 @@
-from typing import Any
-
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -7,21 +5,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db import get_engine
-from app.models import DriverLicense, Employee, PermissionRole
-
-
-def make_employee(**overrides: Any) -> Employee:
-    """A valid operator. Each test changes only the fields it is about."""
-    fields: dict[str, Any] = {
-        "first_name": "Dana",
-        "last_name": "Levi",
-        "work_email": "dana@example.com",
-        "permission_role": PermissionRole.EMPLOYEE,
-        "driver_license": DriverLicense.REGULAR,
-        "shifts_per_week": 4,
-        "is_operator": True,
-    }
-    return Employee(**(fields | overrides))
+from app.models import Employee, PermissionRole
+from tests.factories import make_employee
 
 
 def assert_rejected(session: Session, employee: Employee, constraint: str) -> None:
