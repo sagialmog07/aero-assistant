@@ -9,8 +9,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Used from the data model slice onward. Defaults to the local Docker database.
-    database_url: str = "postgresql://aero:aero@localhost:5432/aero"
+    # Defaults point at the local Docker database. "+psycopg" selects the psycopg 3 driver.
+    database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero"
+    # A separate database that the tests erase and recreate. Its name must end in "_test".
+    test_database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero_test"
 
 
 def get_settings() -> Settings:
