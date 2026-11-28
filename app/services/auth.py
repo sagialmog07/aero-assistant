@@ -1,4 +1,4 @@
-"""Logging in. Functions flush but do not commit."""
+"""Logging in."""
 
 from functools import lru_cache
 
@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import UserAccount
+from app.services.login_limit import clear_attempts, count_attempt
 from app.services.passwords import hash_password, verify_password
 from app.services.sessions import create_session
 
@@ -24,7 +25,11 @@ def _decoy_hash() -> str:
 
 
 def login(session: Session, username: str, password: str) -> tuple[UserAccount, str]:
-    """Return the account and a new session token."""
+    """Return the account and a new session token.
+
+    Commits the attempt count (see `login_limit`). The new session is only flushed.
+    """
+    count_attempt(session, username)
     query = select(UserAccount).where(
         func.lower(UserAccount.username) == func.lower(username.strip())
     )
@@ -36,6 +41,7 @@ def login(session: Session, username: str, password: str) -> tuple[UserAccount, 
         raise InvalidCredentialsError
     if not verify_password(account.password_hash, password):
         raise InvalidCredentialsError
+    clear_attempts(session, username)
     # Checked after the password, so only its owner learns that it is pending.
     if account.employee_id is None:
         raise PendingAccountError

@@ -1,6 +1,6 @@
 """Sign-up, approval by a general manager, and passwords.
 
-Functions flush but do not commit.
+Functions flush but do not commit, except where noted.
 """
 
 from dataclasses import asdict, dataclass
@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
+from app.services.login_limit import clear_attempts, count_attempt
 from app.services.passwords import hash_password, verify_password
 from app.services.permissions import require_manager
 from app.services.sessions import revoke_all
+from app.services.signup_limit import take_place
 
 
 class UsernameTakenError(Exception):
@@ -61,7 +63,34 @@ def sign_up(
     username: str,
     password: str,
 ) -> UserAccount:
-    """Anyone may call this. The account can do nothing until it is approved."""
+    """Anyone may call this. The account can do nothing until it is approved.
+
+    Takes one of today's places; a refused sign-up takes none.
+    """
+    account = _new_pending_account(
+        session,
+        first_name=first_name,
+        last_name=last_name,
+        work_email=work_email,
+        username=username,
+        password=password,
+    )
+    take_place(session)
+    session.add(account)
+    session.flush()
+    return account
+
+
+def _new_pending_account(
+    session: Session,
+    *,
+    first_name: str,
+    last_name: str,
+    work_email: str,
+    username: str,
+    password: str,
+) -> UserAccount:
+    """Check the details and build the account, without saving it."""
     username, work_email = username.strip(), work_email.strip()
     if _exists(session, func.lower(UserAccount.username) == func.lower(username)):
         raise UsernameTakenError
@@ -70,16 +99,13 @@ def sign_up(
     ) or _exists(session, func.lower(Employee.work_email) == func.lower(work_email)):
         raise EmailTakenError
 
-    account = UserAccount(
+    return UserAccount(
         username=username,
         password_hash=hash_password(password),
         requested_first_name=first_name.strip(),
         requested_last_name=last_name.strip(),
         requested_email=work_email,
     )
-    session.add(account)
-    session.flush()
-    return account
 
 
 def _exists(session: Session, condition: ColumnElement[bool]) -> bool:
@@ -138,9 +164,13 @@ def change_password(
     """For the account's own user. Knowing the current password proves who they are.
 
     Logs out every device except `keep_session_id`, the one making the change.
+    A wrong current password counts toward the login lock, and that count is committed.
     """
+    username = account.username
+    count_attempt(session, username)
     if not verify_password(account.password_hash, current_password):
         raise WrongPasswordError
+    clear_attempts(session, username)
     account.password_hash = hash_password(new_password)
     account.must_change_password = False
     session.flush()
@@ -181,7 +211,8 @@ def create_first_manager(
     )
     if has_manager:
         raise ManagerExistsError
-    account = sign_up(
+    # Not a public sign-up, so it does not use one of the daily places.
+    account = _new_pending_account(
         session,
         first_name=first_name,
         last_name=last_name,
@@ -189,6 +220,7 @@ def create_first_manager(
         username=username,
         password=password,
     )
+    session.add(account)
     employee = Employee(
         first_name=account.requested_first_name,
         last_name=account.requested_last_name,
