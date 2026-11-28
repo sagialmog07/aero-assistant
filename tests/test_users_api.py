@@ -1,0 +1,412 @@
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx import Response
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db import get_engine
+from app.local_time import LOCAL_ZONE
+from app.main import app
+from app.models import Employee, PermissionRole, Platform, UserAccount, UserSession
+from app.services import accounts, assignments, shifts
+from tests.factories import make_employee
+
+PASSWORD = "Correct-horse"
+NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)
+APPROVAL: dict[str, Any] = {
+    "permission_role": "employee",
+    "driver_license": "c1",
+    "shifts_per_week": 4,
+    "is_operator": True,
+    "operator_2c": True,
+}
+
+
+@pytest.fixture(autouse=True)
+def clock(set_now: Callable[[datetime], None]) -> None:
+    set_now(NOW)
+
+
+def new_user(session: Session, username: str, **employee: Any) -> UserAccount:
+    """An approved account with this username and the password PASSWORD."""
+    person = make_employee(first_name=username, work_email=f"{username}@example.com", **employee)
+    session.add(person)
+    session.flush()
+    account = accounts._new_pending_account(
+        session,
+        first_name="A",
+        last_name="B",
+        work_email=f"{username}.request@example.com",
+        username=username,
+        password=PASSWORD,
+    )
+    session.add(account)
+    accounts._link(account, person, approved_by_id=None)
+    session.commit()
+    return account
+
+
+@pytest.fixture
+def boss(session: Session) -> UserAccount:
+    return new_user(session, "boss", permission_role=PermissionRole.MANAGER)
+
+
+@pytest.fixture
+def worker(session: Session) -> UserAccount:
+    # A shift manager, who has no general manager permission.
+    return new_user(session, "dana", operator_2c=True, is_shift_manager=True)
+
+
+@pytest.fixture
+def pending(session: Session) -> UserAccount:
+    account = accounts.sign_up(
+        session,
+        first_name="New",
+        last_name="Person",
+        work_email="new@example.com",
+        username="new",
+        password=PASSWORD,
+    )
+    session.commit()
+    return account
+
+
+def new_client() -> TestClient:
+    return TestClient(app, base_url="https://testserver")
+
+
+def log_in(client: TestClient, username: str, password: str = PASSWORD) -> Response:
+    body = {"username": username, "password": password}
+    response: Response = client.post("/auth/login", json=body)
+    return response
+
+
+@pytest.fixture
+def anonymous(migrated_database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    with new_client() as client:
+        yield client
+
+
+@pytest.fixture
+def office(anonymous: TestClient, boss: UserAccount) -> Iterator[TestClient]:
+    """A client logged in as the general manager."""
+    with new_client() as client:
+        assert log_in(client, "boss").status_code == 200
+        yield client
+
+
+MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("GET", "/signups", None),
+    ("POST", "/signups/{pending}/approve", APPROVAL),
+    ("POST", "/signups/{pending}/reject", None),
+    ("GET", "/users", None),
+    ("POST", "/users/{user}/reset-password", {"temporary_password": "Temporary-1!"}),
+    ("POST", "/users/{user}/block", None),
+    ("POST", "/users/{user}/unblock", None),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), MANAGER_REQUESTS)
+def test_only_a_general_manager_may_use_these_requests(
+    session: Session,
+    anonymous: TestClient,
+    boss: UserAccount,
+    worker: UserAccount,
+    pending: UserAccount,
+    method: str,
+    path: str,
+    body: dict[str, Any] | None,
+) -> None:
+    url = path.format(pending=pending.id, user=boss.id)
+
+    assert anonymous.request(method, url, json=body).status_code == 401
+
+    log_in(anonymous, "dana")  # a shift manager
+    response = anonymous.request(method, url, json=body)
+
+    assert (response.status_code, response.json()["detail"]) == (403, "not_a_manager")
+    session.expire_all()
+    assert pending.employee_id is None
+    assert boss.blocked_at is None
+    assert not boss.must_change_password
+
+
+def test_every_manager_request_is_covered_above() -> None:
+    """A new request in the managers' file must be added to MANAGER_REQUESTS."""
+    paths = {
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method, operation in operations.items()
+        if "managers" in operation.get("tags", [])
+    }
+    covered = {
+        (method, path.format(pending="{account_id}", user="{account_id}"))
+        for method, path, _ in MANAGER_REQUESTS
+    }
+
+    assert paths == covered
+
+
+def test_lists_pending_signups(office: TestClient, pending: UserAccount) -> None:
+    response = office.get("/signups")
+
+    assert response.json() == [
+        {
+            "account_id": pending.id,
+            "username": "new",
+            "first_name": "New",
+            "last_name": "Person",
+            "work_email": "new@example.com",
+        }
+    ]
+
+
+def test_approval_lets_the_new_user_log_in(
+    session: Session, office: TestClient, anonymous: TestClient, pending: UserAccount
+) -> None:
+    response = office.post(f"/signups/{pending.id}/approve", json=APPROVAL)
+
+    assert response.status_code == 200
+    employee = session.get_one(Employee, response.json()["employee_id"])
+    assert (employee.work_email, employee.operator_2c) == ("new@example.com", True)
+    assert office.get("/signups").json() == []
+    assert log_in(anonymous, "new").status_code == 200
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_a_request_is_decided_once(office: TestClient, pending: UserAccount, action: str) -> None:
+    office.post(f"/signups/{pending.id}/approve", json=APPROVAL)
+
+    response = office.post(f"/signups/{pending.id}/{action}", json=APPROVAL)
+
+    assert (response.status_code, response.json()["detail"]) == (409, "already_approved")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"is_operator": False},  # an employee needs a job role
+        {"technician_2c": True},  # a certification without its job role
+        {"shifts_per_week": -1},
+        {"driver_license": "truck"},
+    ],
+)
+def test_approval_refuses_invalid_details(
+    session: Session, office: TestClient, pending: UserAccount, changes: dict[str, Any]
+) -> None:
+    response = office.post(f"/signups/{pending.id}/approve", json=APPROVAL | changes)
+
+    assert response.status_code == 422
+    session.expire_all()
+    assert pending.employee_id is None
+
+
+def test_approval_reports_a_taken_email(
+    session: Session, office: TestClient, pending: UserAccount
+) -> None:
+    # The email was given to an employee after this request was sent.
+    session.add(make_employee(work_email="new@example.com"))
+    session.commit()
+
+    response = office.post(f"/signups/{pending.id}/approve", json=APPROVAL)
+
+    assert (response.status_code, response.json()["detail"]) == (409, "email_taken")
+
+
+def test_rejection_deletes_the_request(
+    session: Session, office: TestClient, pending: UserAccount
+) -> None:
+    assert office.post(f"/signups/{pending.id}/reject").status_code == 204
+
+    assert session.query(UserAccount).filter_by(username="new").count() == 0
+
+
+def test_lists_users_without_secrets(
+    office: TestClient, worker: UserAccount, pending: UserAccount
+) -> None:
+    users = office.get("/users").json()
+
+    assert [user["username"] for user in users] == ["boss", "dana"]
+    assert set(users[0]) == {
+        "account_id",
+        "employee_id",
+        "username",
+        "first_name",
+        "last_name",
+        "permission_role",
+        "blocked",
+    }
+
+
+def test_manager_resets_a_password(
+    office: TestClient, anonymous: TestClient, worker: UserAccount
+) -> None:
+    log_in(anonymous, "dana")
+    body = {"temporary_password": "Temporary-1!"}
+
+    assert office.post(f"/users/{worker.id}/reset-password", json=body).status_code == 204
+
+    assert anonymous.get("/auth/me").status_code == 401
+    assert log_in(anonymous, "dana", "Temporary-1!").json() == {"must_change_password": True}
+
+
+def test_a_weak_temporary_password_is_refused(office: TestClient, worker: UserAccount) -> None:
+    body = {"temporary_password": "1234"}
+
+    response = office.post(f"/users/{worker.id}/reset-password", json=body)
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "weak_password"
+
+
+def test_blocking_logs_out_immediately_and_stops_login(
+    session: Session,
+    office: TestClient,
+    anonymous: TestClient,
+    boss: UserAccount,
+    worker: UserAccount,
+) -> None:
+    log_in(anonymous, "dana")
+
+    response = office.post(f"/users/{worker.id}/block")
+
+    assert (response.status_code, response.json()) == (200, {"upcoming_shifts": []})
+    assert anonymous.get("/auth/me").status_code == 401
+    refused = log_in(anonymous, "dana")
+    assert (refused.status_code, refused.json()["detail"]) == (403, "account_blocked")
+    # Only the owner of the password learns that the user is blocked.
+    assert log_in(anonymous, "dana", "Wrong-password").json()["detail"] == "invalid_credentials"
+    session.expire_all()
+    assert worker.blocked_by_id == boss.employee_id
+    assert worker.blocked_at is not None
+    assert [u["blocked"] for u in office.get("/users").json()] == [False, True]
+
+
+def test_a_blocked_account_is_refused_even_with_a_live_session(
+    session: Session, anonymous: TestClient, boss: UserAccount, worker: UserAccount
+) -> None:
+    log_in(anonymous, "dana")
+    # As if the session appeared at the very moment of blocking.
+    worker.blocked_at, worker.blocked_by_id = NOW, boss.employee_id
+    session.commit()
+
+    assert anonymous.get("/auth/me").status_code == 401
+
+
+def test_unblocking_allows_login_but_keeps_old_sessions_cancelled(
+    session: Session, office: TestClient, anonymous: TestClient, worker: UserAccount
+) -> None:
+    log_in(anonymous, "dana")
+    office.post(f"/users/{worker.id}/block")
+
+    assert office.post(f"/users/{worker.id}/unblock").status_code == 204
+
+    assert anonymous.get("/auth/me").status_code == 401
+    assert log_in(anonymous, "dana").status_code == 200
+    assert session.query(UserSession).filter_by(account_id=worker.id).count() == 2
+
+
+def test_blocking_keeps_shifts_and_warns_about_upcoming_ones(
+    session: Session, office: TestClient, boss: UserAccount, worker: UserAccount
+) -> None:
+    manager = session.get_one(Employee, boss.employee_id)
+    person = session.get_one(Employee, worker.employee_id)
+    upcoming = []
+    for start in (NOW - timedelta(days=2), NOW + timedelta(days=2)):
+        shift = shifts.create_shift(
+            session,
+            manager,
+            location="base",
+            report_at=start,
+            takeoff_at=start,
+            landing_at=start,
+            end_at=start + timedelta(hours=8),
+            platform=Platform.P2C,
+            operators=1,
+            technicians=1,
+        )
+        slot = next(s for s in shift.slots if s.job_role == "operator")
+        assignments.assign(session, manager, slot, person)
+        upcoming.append(shift.id)
+    session.commit()
+
+    warned = office.post(f"/users/{worker.id}/block").json()["upcoming_shifts"]
+
+    assert [shift["shift_id"] for shift in warned] == upcoming[1:]
+    assert len(assignments.upcoming_assignments(session, person.id)) == 1
+
+
+def test_a_manager_cannot_block_themselves(office: TestClient, boss: UserAccount) -> None:
+    response = office.post(f"/users/{boss.id}/block")
+
+    assert (response.status_code, response.json()["detail"]) == (400, "cannot_block_self")
+    assert office.get("/auth/me").status_code == 200
+
+
+def test_a_manager_can_block_another_manager(session: Session, office: TestClient) -> None:
+    other = new_user(session, "second", permission_role=PermissionRole.MANAGER)
+
+    assert office.post(f"/users/{other.id}/block").status_code == 200
+
+
+def test_two_managers_cannot_block_each_other(session: Session, boss: UserAccount) -> None:
+    other = new_user(session, "second", permission_role=PermissionRole.MANAGER)
+    pairs = [(boss.employee_id, other.id), (other.employee_id, boss.id)]
+
+    def attempt(pair: tuple[int | None, int]) -> bool:
+        manager_id, target_id = pair
+        with Session(get_engine()) as own_session:
+            manager = own_session.get_one(Employee, manager_id)
+            target = own_session.get_one(UserAccount, target_id)
+            try:
+                accounts.block(own_session, manager, target)
+            except accounts.ManagerBlockedError:
+                return False
+            own_session.commit()
+            return True
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, pairs))
+
+    assert sorted(results) == [False, True]
+
+
+@pytest.mark.parametrize("action", ["reset-password", "block", "unblock"])
+@pytest.mark.parametrize("target", ["pending", "unknown"])
+def test_user_requests_apply_only_to_users(
+    office: TestClient, pending: UserAccount, action: str, target: str
+) -> None:
+    account_id = pending.id if target == "pending" else 999
+    body = {"temporary_password": "Temporary-1!"}
+
+    assert office.post(f"/users/{account_id}/{action}", json=body).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("change", "rule"),
+    [
+        ("blocked_at = now()", "block_records_who_and_when"),
+        ("blocked_at = now(), blocked_by_id = employee_id", "cannot_block_self"),
+    ],
+)
+def test_database_rejects_a_bad_block(
+    session: Session, worker: UserAccount, change: str, rule: str
+) -> None:
+    with pytest.raises(IntegrityError, match=rule):
+        session.execute(text(f"UPDATE user_account SET {change}"))
+
+
+def test_database_rejects_blocking_a_pending_account(
+    session: Session, boss: UserAccount, pending: UserAccount
+) -> None:
+    change = f"blocked_at = now(), blocked_by_id = {boss.employee_id}"
+
+    with pytest.raises(IntegrityError, match="only_approved_blocked"):
+        session.execute(text(f"UPDATE user_account SET {change} WHERE employee_id IS NULL"))

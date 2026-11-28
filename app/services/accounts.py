@@ -1,4 +1,4 @@
-"""Sign-up, approval by a general manager, and passwords.
+"""Sign-up, approval by a general manager, passwords and blocking.
 
 Functions flush but do not commit, except where noted.
 """
@@ -31,6 +31,18 @@ class AlreadyApprovedError(Exception):
 
 class WrongPasswordError(Exception):
     """The current password does not match."""
+
+
+class NotApprovedError(Exception):
+    """Only an approved user can be blocked."""
+
+
+class CannotBlockSelfError(Exception):
+    """Managers cannot block themselves."""
+
+
+class ManagerBlockedError(Exception):
+    """A manager who was just blocked cannot block anyone."""
 
 
 class ManagerExistsError(Exception):
@@ -189,6 +201,57 @@ def reset_password(
     account.must_change_password = True
     session.flush()
     revoke_all(session, account.id)
+
+
+def pending_accounts(session: Session, manager: Employee) -> list[UserAccount]:
+    require_manager(manager)
+    query = select(UserAccount).where(UserAccount.employee_id.is_(None)).order_by(UserAccount.id)
+    return list(session.scalars(query))
+
+
+def approved_users(session: Session, manager: Employee) -> list[tuple[UserAccount, Employee]]:
+    require_manager(manager)
+    query = (
+        select(UserAccount, Employee)
+        .join(Employee, UserAccount.employee_id == Employee.id)
+        .order_by(Employee.first_name, Employee.last_name, Employee.id)
+    )
+    return [(account, employee) for account, employee in session.execute(query)]
+
+
+def block(session: Session, manager: Employee, account: UserAccount) -> None:
+    """Stop a user's access immediately. Blocking twice keeps the first record."""
+    require_manager(manager)
+    if account.employee_id is None:
+        raise NotApprovedError
+    if account.employee_id == manager.id:
+        raise CannotBlockSelfError
+
+    # Lock both accounts, always in the same order, and read them again. Without this,
+    # two managers could block each other at the same moment and leave nobody.
+    locked = session.scalars(
+        select(UserAccount)
+        .where(UserAccount.employee_id.in_([manager.id, account.employee_id]))
+        .order_by(UserAccount.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).all()
+    if any(row.employee_id == manager.id and row.blocked_at is not None for row in locked):
+        raise ManagerBlockedError
+
+    if account.blocked_at is None:
+        account.blocked_at = local_time.now()
+        account.blocked_by_id = manager.id
+        session.flush()
+    revoke_all(session, account.id)
+
+
+def unblock(session: Session, manager: Employee, account: UserAccount) -> None:
+    """Allow logging in again. Earlier sessions stay cancelled."""
+    require_manager(manager)
+    account.blocked_at = None
+    account.blocked_by_id = None
+    session.flush()
 
 
 def create_first_manager(

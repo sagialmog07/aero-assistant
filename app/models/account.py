@@ -31,6 +31,9 @@ class UserAccount(Base):
     # Empty only for the first manager, who is created by a command.
     approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A blocked user cannot use the app. They can still be scheduled.
+    blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    blocked_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     version: Mapped[int] = mapped_column()
 
     __mapper_args__ = {"version_id_col": version}
@@ -54,4 +57,11 @@ class UserAccount(Base):
             "AND approved_at IS NOT NULL)",
             name="pending_or_approved",
         ),
+        CheckConstraint(
+            "(blocked_at IS NULL) = (blocked_by_id IS NULL)", name="block_records_who_and_when"
+        ),
+        CheckConstraint(
+            "blocked_at IS NULL OR employee_id IS NOT NULL", name="only_approved_blocked"
+        ),
+        CheckConstraint("blocked_by_id <> employee_id", name="cannot_block_self"),
     )
