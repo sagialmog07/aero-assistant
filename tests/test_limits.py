@@ -115,7 +115,7 @@ def test_five_wrong_passwords_lock_even_the_right_one(client: TestClient, worker
 
     response = log_in(client)
 
-    assert (response.status_code, response.json()["detail"]) == (429, "too_many_attempts")
+    assert (response.status_code, response.json()["code"]) == (429, "too_many_attempts")
 
 
 @pytest.mark.parametrize(("minutes", "code"), [(14, 429), (15, 200)])
@@ -220,7 +220,7 @@ def test_sign_up_creates_a_pending_account(session: Session, client: TestClient)
 
     assert (response.status_code, response.json()) == (201, {"status": "pending"})
     assert session.query(UserAccount).one().employee_id is None
-    assert log_in(client, "new1").json()["detail"] == "pending_approval"
+    assert log_in(client, "new1").json()["code"] == "pending_approval"
     assert session.query(SignupDay).one().used == 1
 
 
@@ -251,7 +251,7 @@ def test_the_fiftieth_sign_up_is_the_last(session: Session, client: TestClient) 
     assert sign_up(client, 1).status_code == 201
     refused = sign_up(client, 2)
 
-    assert (refused.status_code, refused.json()["detail"]) == (429, "signup_limit_reached")
+    assert (refused.status_code, refused.json()["code"]) == (429, "signup_limit_reached")
     assert session.query(UserAccount).count() == 1
 
 
@@ -350,7 +350,7 @@ def test_only_a_general_manager_may_use_manager_requests(
     log_in(client)  # a shift manager
     response = client.post(path, json=body)
 
-    assert (response.status_code, response.json()["detail"]) == (403, "not_a_manager")
+    assert (response.status_code, response.json()["code"]) == (403, "not_a_manager")
     assert session.query(SignupDay).count() == 0
 
 

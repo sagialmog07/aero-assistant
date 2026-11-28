@@ -128,7 +128,7 @@ def test_wrong_username_and_wrong_password_look_the_same(
     response = log_in(client, username, password)
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "invalid_credentials"}
+    assert response.json() == {"code": "invalid_credentials"}
     assert "set-cookie" not in response.headers
     assert session.query(UserSession).count() == 0
 
@@ -156,7 +156,7 @@ def test_a_pending_account_cannot_log_in(
 
     response = log_in(client, "new", password)
 
-    assert (response.status_code, response.json()["detail"]) == (code, detail)
+    assert (response.status_code, response.json()["code"]) == (code, detail)
     assert session.query(UserSession).count() == 0
 
 
@@ -188,6 +188,19 @@ def test_log_out_cancels_the_session_at_once(client: TestClient, account: UserAc
     assert client.get("/auth/me").status_code == 401
 
 
+def test_a_forged_log_out_from_another_site_is_refused(
+    client: TestClient, account: UserAccount, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The browser attaches the cookie, but labels the request with the site that sent it.
+    monkeypatch.setenv("APP_ORIGIN", "https://aero.example.com")
+    log_in(client)
+
+    response = client.post("/auth/logout", headers={"Origin": "https://evil.example.com"})
+
+    assert (response.status_code, response.json()) == (403, {"code": "cross_site_request"})
+    assert client.get("/auth/me").status_code == 200  # still logged in
+
+
 def test_log_out_leaves_other_devices_logged_in(client: TestClient, account: UserAccount) -> None:
     with new_device() as phone:
         log_in(client)
@@ -217,7 +230,7 @@ def test_changing_the_password_logs_out_other_devices(
     ("current", "new", "code", "detail"),
     [
         ("Wrong-password", NEW_PASSWORD, 400, "wrong_password"),
-        (PASSWORD, "Short-1", 422, {"code": "weak_password", "problems": ["too short"]}),
+        (PASSWORD, "Short-1", 422, "weak_password"),
     ],
 )
 def test_a_refused_password_change(
@@ -232,7 +245,7 @@ def test_a_refused_password_change(
 
     response = change_password(client, current, new)
 
-    assert (response.status_code, response.json()["detail"]) == (code, detail)
+    assert (response.status_code, response.json()["code"]) == (code, detail)
     assert log_in(client).status_code == 200  # the old password still works
 
 
@@ -258,7 +271,7 @@ def test_a_temporary_password_allows_only_changing_it(
 
     assert log_in(client, password=NEW_PASSWORD).json() == {"must_change_password": True}
     blocked = client.get("/auth/me")
-    assert (blocked.status_code, blocked.json()["detail"]) == (403, "password_change_required")
+    assert (blocked.status_code, blocked.json()["code"]) == (403, "password_change_required")
 
     assert change_password(client, NEW_PASSWORD, "Another-one!").status_code == 204
     assert client.get("/auth/me").status_code == 200

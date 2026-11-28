@@ -3,7 +3,7 @@
 Error details are short codes; the screens show the Hebrew text.
 """
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 
@@ -17,6 +17,7 @@ from app.api.deps import (
     clear_session_cookie,
     set_session_cookie,
 )
+from app.api.errors import ApiError
 from app.models import PermissionRole
 from app.services import accounts, auth, login_limit, sessions, signup_limit
 from app.services.passwords import WeakPasswordError
@@ -76,15 +77,16 @@ class CurrentUser(BaseModel):
     permission_role: PermissionRole
 
 
-def _weak_password(error: WeakPasswordError) -> HTTPException:
-    return HTTPException(
+def _weak_password(error: WeakPasswordError) -> ApiError:
+    return ApiError(
         status.HTTP_422_UNPROCESSABLE_CONTENT,
-        {"code": "weak_password", "problems": error.problems},
+        "weak_password",
+        {"problems": error.problems},
     )
 
 
-def _locked() -> HTTPException:
-    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
+def _locked() -> ApiError:
+    return ApiError(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_attempts")
 
 
 def _current_user(login: Login) -> CurrentUser:
@@ -111,16 +113,16 @@ def sign_up(body: SignupRequest, database: DatabaseSession) -> SignupResponse:
         )
         database.commit()
     except accounts.UsernameTakenError:
-        raise HTTPException(status.HTTP_409_CONFLICT, "username_taken") from None
+        raise ApiError(status.HTTP_409_CONFLICT, "username_taken") from None
     except accounts.EmailTakenError:
-        raise HTTPException(status.HTTP_409_CONFLICT, "email_taken") from None
+        raise ApiError(status.HTTP_409_CONFLICT, "email_taken") from None
     except IntegrityError:
         # Someone took the username or email a moment ago.
-        raise HTTPException(status.HTTP_409_CONFLICT, "already_taken") from None
+        raise ApiError(status.HTTP_409_CONFLICT, "already_taken") from None
     except WeakPasswordError as error:
         raise _weak_password(error) from None
     except signup_limit.SignupLimitError:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "signup_limit_reached") from None
+        raise ApiError(status.HTTP_429_TOO_MANY_REQUESTS, "signup_limit_reached") from None
     return SignupResponse()
 
 
@@ -143,13 +145,13 @@ def log_in(body: LoginRequest, database: DatabaseSession, response: Response) ->
     try:
         account, token = auth.login(database, body.username, body.password.get_secret_value())
     except auth.InvalidCredentialsError:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid_credentials") from None
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "invalid_credentials") from None
     except login_limit.LoginLockedError:
         raise _locked() from None
     except auth.PendingAccountError:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "pending_approval") from None
+        raise ApiError(status.HTTP_403_FORBIDDEN, "pending_approval") from None
     except auth.BlockedAccountError:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
     must_change = account.must_change_password
     database.commit()
     set_session_cookie(response, token)
@@ -183,7 +185,7 @@ def change_password(
             keep_session_id=login.user_session.id,
         )
     except accounts.WrongPasswordError:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "wrong_password") from None
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "wrong_password") from None
     except login_limit.LoginLockedError:
         raise _locked() from None
     except WeakPasswordError as error:

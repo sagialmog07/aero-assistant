@@ -3,9 +3,10 @@
 from dataclasses import dataclass, field
 from typing import Annotated
 
-from fastapi import Cookie, Depends, HTTPException, Response, status
+from fastapi import Cookie, Depends, Response, status
 from sqlalchemy.orm import Session
 
+from app.api.errors import ApiError
 from app.config import get_settings
 from app.db import get_session
 from app.models import Employee, UserAccount, UserSession
@@ -52,11 +53,11 @@ def authenticated(
     """Whoever the cookie belongs to. Only logging out uses this directly."""
     user_session = None if token is None else find_session(database, token)
     if token is None or user_session is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     account = database.get_one(UserAccount, user_session.account_id)
     # Blocking cancels sessions; this also covers one created at that same moment.
     if account.employee_id is None or account.blocked_at is not None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     employee = database.get_one(Employee, account.employee_id)
     return Login(user_session=user_session, account=account, employee=employee, token=token)
 
@@ -79,7 +80,7 @@ CurrentLogin = Annotated[Login, Depends(current_login)]
 def ready_login(login: CurrentLogin) -> Login:
     """A logged-in user who may use the app."""
     if login.account.must_change_password:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "password_change_required")
+        raise ApiError(status.HTTP_403_FORBIDDEN, "password_change_required")
     return login
 
 
@@ -91,7 +92,7 @@ def manager_login(login: ReadyLogin) -> Login:
     try:
         require_manager(login.employee)
     except NotAManagerError:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "not_a_manager") from None
+        raise ApiError(status.HTTP_403_FORBIDDEN, "not_a_manager") from None
     return login
 
 

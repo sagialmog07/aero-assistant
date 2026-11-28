@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     test_database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero_test"
     # The login cookie is sent over HTTPS only. Turn off just for local development.
     cookie_secure: bool = True
+    # The app's own address. Browsers may change data only from a page at this address (D9).
+    app_origin: str = "http://localhost:8000"
 
 
 def get_settings() -> Settings:

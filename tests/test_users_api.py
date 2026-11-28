@@ -131,7 +131,7 @@ def test_only_a_general_manager_may_use_these_requests(
     log_in(anonymous, "dana")  # a shift manager
     response = anonymous.request(method, url, json=body)
 
-    assert (response.status_code, response.json()["detail"]) == (403, "not_a_manager")
+    assert (response.status_code, response.json()["code"]) == (403, "not_a_manager")
     session.expire_all()
     assert pending.employee_id is None
     assert boss.blocked_at is None
@@ -186,7 +186,7 @@ def test_a_request_is_decided_once(office: TestClient, pending: UserAccount, act
 
     response = office.post(f"/signups/{pending.id}/{action}", json=APPROVAL)
 
-    assert (response.status_code, response.json()["detail"]) == (409, "already_approved")
+    assert (response.status_code, response.json()["code"]) == (409, "already_approved")
 
 
 @pytest.mark.parametrize(
@@ -217,7 +217,7 @@ def test_approval_reports_a_taken_email(
 
     response = office.post(f"/signups/{pending.id}/approve", json=APPROVAL)
 
-    assert (response.status_code, response.json()["detail"]) == (409, "email_taken")
+    assert (response.status_code, response.json()["code"]) == (409, "email_taken")
 
 
 def test_rejection_deletes_the_request(
@@ -263,7 +263,8 @@ def test_a_weak_temporary_password_is_refused(office: TestClient, worker: UserAc
     response = office.post(f"/users/{worker.id}/reset-password", json=body)
 
     assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "weak_password"
+    problems = ["too short", "no capital letter", "no symbol"]
+    assert response.json() == {"code": "weak_password", "details": {"problems": problems}}
 
 
 def test_blocking_logs_out_immediately_and_stops_login(
@@ -280,13 +281,31 @@ def test_blocking_logs_out_immediately_and_stops_login(
     assert (response.status_code, response.json()) == (200, {"upcoming_shifts": []})
     assert anonymous.get("/auth/me").status_code == 401
     refused = log_in(anonymous, "dana")
-    assert (refused.status_code, refused.json()["detail"]) == (403, "account_blocked")
+    assert (refused.status_code, refused.json()["code"]) == (403, "account_blocked")
     # Only the owner of the password learns that the user is blocked.
-    assert log_in(anonymous, "dana", "Wrong-password").json()["detail"] == "invalid_credentials"
+    assert log_in(anonymous, "dana", "Wrong-password").json()["code"] == "invalid_credentials"
     session.expire_all()
     assert worker.blocked_by_id == boss.employee_id
     assert worker.blocked_at is not None
     assert [u["blocked"] for u in office.get("/users").json()] == [False, True]
+
+
+def test_a_forged_block_from_another_site_is_refused(
+    session: Session,
+    office: TestClient,
+    worker: UserAccount,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A bad website open in the manager's browser cannot block anyone."""
+    monkeypatch.setenv("APP_ORIGIN", "https://aero.example.com")
+
+    response = office.post(
+        f"/users/{worker.id}/block", headers={"Origin": "https://evil.example.com"}
+    )
+
+    assert response.status_code == 403
+    session.refresh(worker)
+    assert worker.blocked_at is None
 
 
 def test_a_blocked_account_is_refused_even_with_a_live_session(
@@ -346,7 +365,7 @@ def test_blocking_keeps_shifts_and_warns_about_upcoming_ones(
 def test_a_manager_cannot_block_themselves(office: TestClient, boss: UserAccount) -> None:
     response = office.post(f"/users/{boss.id}/block")
 
-    assert (response.status_code, response.json()["detail"]) == (400, "cannot_block_self")
+    assert (response.status_code, response.json()["code"]) == (400, "cannot_block_self")
     assert office.get("/auth/me").status_code == 200
 
 
