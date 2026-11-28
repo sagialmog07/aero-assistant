@@ -72,6 +72,30 @@ Both run on the same input and are compared on: number of missing slots, how man
 - **Why not JWT:** its advantage is checking a token without the database. Sessions here must be cancellable at once (D6), which needs a database check anyway.
 - Browsers limit cookies to 400 days, so each request renews the cookie.
 
+## D8. Background jobs: a queue in Postgres
+
+**Decided:** 2026-11-29
+
+- Timed and long work (deadline notices, the reminder 2 hours before a deadline, nightly cleanup, push notifications, scheduler runs) goes into a `job` table. A separate worker process takes jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers never take the same job.
+- Jobs survive a restart, and a failed job is retried a limited number of times.
+- **Why:** the app already depends on Postgres. A job written in the same transaction as the change that caused it is never lost or sent for a change that was rolled back. At this size (one department), Postgres handles the load easily.
+- **Rules out:** Redis or a separate message broker, and timers inside the web process, which are lost on restart and would run twice with two web processes.
+
+## D9. Security baseline, second version
+
+**Decided:** 2026-11-29. Adds to D5, D6 and D7 after an architecture review.
+
+- **One address:** the app and the API share one HTTPS domain (the API under `/api`), so no CORS is needed and the cookie stays same-origin.
+- **Forged requests (CSRF):** besides `SameSite=Lax`, every request that changes data must carry the app's own `Origin`, and bodies are JSON only. `SameSite` treats sibling subdomains as the same site, so it is not enough alone.
+- **Headers:** HSTS, CSP, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`, and `Cache-Control: no-store` on API responses. `/docs` is off in production.
+- **Security audit log:** an append-only record of every sensitive action (who, when, before and after), separate from normal tables. D5's roster audit log uses the same table.
+- **Never lock the system:** the last active general manager can't be demoted, blocked or deactivated; break-glass commands on the server reset a manager's password or unblock one.
+- **Deactivate, don't delete:** an employee who leaves is deactivated, so past rosters stay correct.
+- **Retention:** personal data and audit rows are kept for 2 years, then deleted by a nightly job. Sessions unused for 400 days are deleted. Notifications and logs never contain constraint reasons.
+- **Least privilege in production:** the app's database role can only read and write data; a separate role runs migrations.
+- **Supply chain:** Dependabot, `pip-audit`, secret scanning with push protection, CodeQL, and branch protection on `main`.
+- **Errors:** one error format with stable codes; the frontend turns the codes into Hebrew text, so server messages never leak internal details.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

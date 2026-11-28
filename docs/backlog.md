@@ -50,9 +50,17 @@ Done means:
 
 ## 4. Constraints and demand API
 
-**Goal:** the inputs to the scheduler can be entered and read through the API.
+**Goal:** the inputs to the scheduler can be entered and read through the API, with the request-level protections every later endpoint relies on (D9).
 
 Done means:
+- [ ] Every request that changes data (POST, PUT, PATCH, DELETE) is refused unless its `Origin` header is the app's own address, and request bodies are accepted as JSON only (tested)
+- [ ] One error format with stable codes, which the frontend turns into Hebrew text (D9)
+- [ ] Every text field has a maximum length, request bodies have a maximum size, and lists are paginated
+- [ ] Security audit log: an append-only table for sign-up approvals and rejections, permission and certification changes, password resets, blocks, unblocks, unlocks, deactivations, km approvals and deadline changes; each row records who, when, and the before and after values. Earlier actions from slice 3 start writing to it
+- [ ] The last active general manager cannot be demoted, blocked or deactivated (tested)
+- [ ] Break-glass commands `reset-manager-password` and `unblock` in `app.cli`, for when every manager is locked out
+- [ ] Sessions record when they were last used and the device; "my devices" lists them and lets the user log out one of them
+- [ ] A manager can deactivate an employee who leaves: their sessions end, they cannot log in, the scheduler skips them, and their history stays (tested)
 - [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week; up to 2 weeks ahead
 - [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
@@ -67,9 +75,20 @@ Done means:
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
 - [ ] Time windows that cross midnight are validated and stored correctly (tested)
+- [ ] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested)
 - [ ] Coordinators can change any employee's constraints before and after the deadline (tested)
 
-## 5. Greedy scheduler
+## 5. CI hardening
+
+**Goal:** known-vulnerable dependencies, leaked secrets and unchecked merges are caught automatically.
+
+Done means:
+- [ ] Dependabot for Python packages and GitHub Actions (npm is added in slice 8)
+- [ ] `pip-audit` runs in CI and fails on a known vulnerability
+- [ ] GitHub secret scanning with push protection, and CodeQL code scanning
+- [ ] Branch protection on `main`: a pull request with passing CI is required to merge (the owner sets it in GitHub settings; steps in the README)
+
+## 6. Greedy scheduler
 
 **Goal:** generate a weekly roster that never breaks a hard rule and honors preferences where possible.
 
@@ -81,65 +100,91 @@ Done means:
 - [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
 - [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited, which stand as the manager left them), and the manager is warned about each of their assignments
 - [ ] The manager is prompted about a non-submitter and may set their shift count, up to the contract
+- [ ] Deactivated employees are never scheduled
 - [ ] Ties are broken randomly with a seed, and the seed is stored with the run
+- [ ] A run has a time limit, and a test with realistic sizes stays within it
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
-## 6. Frontend
+## 7. Jobs and notifications
+
+**Goal:** timed work runs reliably in the background, and notifications reach users in the app and on their phones (D8).
+
+Done means:
+- [ ] A job table in Postgres and a worker process that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
+- [ ] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
+- [ ] A notification table: each user's in-app inbox, read and unread
+- [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
+- [ ] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
+- [ ] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
+- [ ] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
+
+## 8. Frontend
 
 **Goal:** the Hebrew right-to-left web app for both modes, installable as a PWA (D3).
 
 Done means:
 - [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
-- [ ] JS test runner chosen and added to `CLAUDE.md`
-- [ ] Users screen with password reset and blocking, showing the warning about upcoming shifts
+- [ ] JS test runner chosen and added to `CLAUDE.md`; Dependabot covers npm
+- [ ] The API client and its types are generated from the backend's OpenAPI description
+- [ ] Error codes from the API are shown as Hebrew messages
+- [ ] The service worker never caches API responses, and logging out clears what the app stored
+- [ ] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
 - [ ] Login and sign-up screens; managers are notified of new sign-up requests
-- [ ] Employee mode: my constraints (submission form), my profile, weekly roster (read only)
+- [ ] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
 - [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [ ] Missing slots shown in red with the word "חסר"
 - [ ] Manager screen for shift types, and picking a type when adding a shift
 - [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead
-- [ ] Employees are shown and notified of the constraint editing deadline
-- [ ] Managers are notified 2 hours before the deadline if someone has not submitted
-- [ ] Notifications appear in the app, and as phone push notifications for users who allow them
+- [ ] Employees are shown the constraint editing deadline
+- [ ] Notification inbox in the app, and a prompt to allow phone notifications
 - [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
-- [ ] Managers are notified of a km reading lower than the previous one
 - [ ] Calendar screen in both modes: events, absence requests, and approving them for managers
-- [ ] Calendar notifications: events to everyone, absence requests and cancellations to managers, decisions to the requester
+- [ ] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [ ] Installable on a phone as a PWA
 
-## 7. CP-SAT
+## 9. CP-SAT
 
 **Goal:** a second solver on the same input, to compare against the greedy one (D2).
 
 Done means:
 - [ ] OR-Tools CP-SAT model with the same hard and soft rules
 - [ ] Both solvers run on the same input and are compared on: number of missing slots, number of preferences honored, run time
+- [ ] CP-SAT runs with a time limit
 - [ ] The comparison is shown as a table or chart in the README
 - [ ] Tests confirm that neither solver ever breaks a hard rule
 
-## 8. Concurrency and publish
+## 10. Concurrency and publish
 
 **Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5).
 
 Done means:
 - [ ] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
-- [ ] The scheduler runs as a background job and the UI shows progress
-- [ ] Manual roster edits are written to an audit log
+- [ ] The scheduler runs as a background job (slice 7) and the UI shows progress
+- [ ] Manual roster edits are written to the audit log
 - [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)
 - [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
 - [ ] Test: an employee cannot read an unpublished roster
 - [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
+- [ ] Each publish is kept as a version with the run's seed
+- [ ] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
 - [ ] Manual edits that would create an overlapping assignment are rejected by the database
 
-## 9. Deployment
+## 11. Production readiness
 
-**Goal:** the app runs in the cloud with a real database, and nothing secret is in git.
+**Goal:** the app runs in the cloud safely, can be watched and restored, and nothing secret is in git (D9).
 
 Done means:
-- [ ] Neon database for production, separate from development and test databases
+- [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch
+- [ ] Each release goes to staging first; the smoke test passes there before production
+- [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler
 - [ ] Production config only through environment variables
-- [ ] Limit sign-in attempts by network address (many different usernames are not covered by the per-username lock)
-- [ ] Backend and frontend hosted over HTTPS
-- [ ] Migrations run as part of the release step
-- [ ] A smoke test passes against the deployed app
-- [ ] README explains how to run locally and how to deploy
+- [ ] App and API on one HTTPS address (API under `/api`), so no CORS is needed
+- [ ] Security headers: HSTS, CSP, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`; API responses carry `Cache-Control: no-store` (tested)
+- [ ] `/docs` and `/openapi.json` are turned off in production
+- [ ] Limit sign-in and sign-up attempts by network address, reading the address only from the host's trusted proxy (many different usernames are not covered by the per-username lock)
+- [ ] Migrations run as part of the release step, and each one stays compatible with the previous app version so a release can be rolled back
+- [ ] Point-in-time restore is set up, and a restore has been tested once
+- [ ] Structured logs with a request ID and no secrets or constraint reasons; error tracking with personal data removed
+- [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both
+- [ ] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md`
+- [ ] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager

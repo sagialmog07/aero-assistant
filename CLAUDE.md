@@ -47,7 +47,9 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 8. **Reproducible randomness.** Tie-breaking in the scheduler is random but seeded, and the seed is stored with the run.
 9. **Migrations only through Alembic.** Never edit the schema by hand.
 10. **Keep the spec honest.** If a change alters behavior described in `docs/spec.md`, update the spec in the same PR. Unresolved questions live in section 4 of the spec.
-11. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
+11. **Limit every input.** Text fields have a maximum length, lists are paginated, and errors use the shared format with a stable code (D9). Never put constraint reasons or secrets in logs or notifications.
+12. **Log sensitive actions.** Approvals, permission changes, resets, blocks, deactivations and similar actions write a row to the security audit log in the same transaction.
+13. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
 
 ## Domain glossary
 
@@ -56,6 +58,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.
+- **מושבת (deactivated):** an employee who left. They cannot log in and are not scheduled, but stay in past rosters. Different from blocked, which stops app access only.
 - **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **היעדרות (absence):** a future personal absence such as a vacation. Requires a manager's approval; only approved ones block scheduling. Separate from the weekly constraints.
