@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Employee, SignupDay
+from app.services import audit
 from app.services.permissions import require_manager
 
 DAILY_LIMIT = 50
@@ -52,4 +53,14 @@ def open_more_places(session: Session, manager: Employee) -> SignupPlaces:
             index_elements=[SignupDay.day], set_={"extra": SignupDay.extra + EXTRA_STEP}
         ).returning(SignupDay.used, SignupDay.extra)
     ).one()
-    return SignupPlaces(used=used, limit=DAILY_LIMIT + extra)
+    limit = DAILY_LIMIT + extra
+    audit.record(
+        session,
+        audit.Action.SIGNUP_PLACES_OPENED,
+        manager,
+        audit.Subject.SIGNUP_DAY,
+        subject_name=local_time.today().isoformat(),
+        before={"limit": limit - EXTRA_STEP},
+        after={"limit": limit},
+    )
+    return SignupPlaces(used=used, limit=limit)

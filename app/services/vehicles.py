@@ -18,6 +18,7 @@ from app.models import (
     VehicleKmUpdate,
     VehicleLicense,
 )
+from app.services import audit
 from app.services.approvals import decide
 from app.services.permissions import require_manager
 
@@ -108,14 +109,37 @@ def submit_km(
 
     session.add(update)
     session.flush()
+    if update.status == ApprovalStatus.APPROVED:
+        _record_decision(session, employee, update)
     return update
 
 
 def approve_km(session: Session, manager: Employee, update: VehicleKmUpdate) -> None:
     decide(manager, update, ApprovalStatus.APPROVED)
     session.flush()
+    _record_decision(session, manager, update, before=ApprovalStatus.PENDING)
 
 
 def reject_km(session: Session, manager: Employee, update: VehicleKmUpdate) -> None:
     decide(manager, update, ApprovalStatus.REJECTED)
     session.flush()
+    _record_decision(session, manager, update, before=ApprovalStatus.PENDING)
+
+
+def _record_decision(
+    session: Session,
+    manager: Employee,
+    update: VehicleKmUpdate,
+    *,
+    before: ApprovalStatus | None = None,
+) -> None:
+    approved = update.status == ApprovalStatus.APPROVED
+    audit.record(
+        session,
+        audit.Action.KM_APPROVED if approved else audit.Action.KM_REJECTED,
+        manager,
+        audit.Subject.KM_UPDATE,
+        subject_id=update.id,
+        before=None if before is None else {"status": before},
+        after={"status": update.status, "vehicle_id": update.vehicle_id, "km": update.km},
+    )

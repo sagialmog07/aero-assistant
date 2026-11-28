@@ -110,6 +110,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/users/{user}/reset-password", {"temporary_password": "Temporary-1!"}),
     ("POST", "/users/{user}/block", None),
     ("POST", "/users/{user}/unblock", None),
+    ("GET", "/audit-log", None),
 ]
 
 

@@ -1,0 +1,81 @@
+"""The security audit log (D9).
+
+`record` only adds the entry to the caller's transaction. The action and its entry are
+therefore saved together or not at all.
+"""
+
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import AuditEntry, Employee
+from app.services.permissions import require_manager
+
+
+class Action(StrEnum):
+    SIGNUP_APPROVED = "signup_approved"
+    SIGNUP_REJECTED = "signup_rejected"
+    FIRST_MANAGER_CREATED = "first_manager_created"
+    PASSWORD_RESET = "password_reset"
+    USER_BLOCKED = "user_blocked"
+    USER_UNBLOCKED = "user_unblocked"
+    LOGIN_UNLOCKED = "login_unlocked"
+    SIGNUP_PLACES_OPENED = "signup_places_opened"
+    KM_APPROVED = "km_approved"
+    KM_REJECTED = "km_rejected"
+    ABSENCE_APPROVED = "absence_approved"
+    ABSENCE_REJECTED = "absence_rejected"
+    ABSENCE_CANCELLED = "absence_cancelled"
+    DEADLINE_SET = "deadline_set"
+
+
+class Subject(StrEnum):
+    ACCOUNT = "account"
+    LOGIN = "login"  # a username, which may or may not belong to an account
+    SIGNUP_DAY = "signup_day"
+    KM_UPDATE = "km_update"
+    ABSENCE = "absence"
+    WEEK = "week"
+
+
+def record(
+    session: Session,
+    action: Action,
+    actor: Employee | None,
+    subject: Subject,
+    *,
+    subject_id: int | None = None,
+    subject_name: str | None = None,
+    before: dict[str, Any] | None = None,
+    after: dict[str, Any] | None = None,
+) -> None:
+    """`actor` is None only for a command run on the server."""
+    session.add(
+        AuditEntry(
+            action=action,
+            actor_id=None if actor is None else actor.id,
+            subject_type=subject,
+            subject_id=subject_id,
+            subject_name=subject_name,
+            before=before,
+            after=after,
+        )
+    )
+
+
+def entries(
+    session: Session, manager: Employee, *, limit: int, older_than_id: int | None = None
+) -> list[tuple[AuditEntry, Employee | None]]:
+    """Newest first, each with the employee who acted."""
+    require_manager(manager)
+    query = (
+        select(AuditEntry, Employee)
+        .outerjoin(Employee, AuditEntry.actor_id == Employee.id)
+        .order_by(AuditEntry.id.desc())
+        .limit(limit)
+    )
+    if older_than_id is not None:
+        query = query.where(AuditEntry.id < older_than_id)
+    return [(entry, actor) for entry, actor in session.execute(query)]

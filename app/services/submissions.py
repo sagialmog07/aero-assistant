@@ -19,6 +19,7 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
+from app.services import audit
 from app.services.calendar import approved_absences
 from app.services.constraints import counted_entries
 from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
@@ -61,11 +62,24 @@ def set_deadline(
     if not local_time.has_time_zone(edit_deadline):
         raise ValueError("the deadline must include a time zone")
     deadline = find_deadline(session, week_start)
+    previous = None
     if deadline is None:
         deadline = WeekDeadline(week_start=week_start)
         session.add(deadline)
+    else:
+        previous = deadline.edit_deadline
     deadline.edit_deadline = edit_deadline
     session.flush()
+    if previous != edit_deadline:
+        audit.record(
+            session,
+            audit.Action.DEADLINE_SET,
+            manager,
+            audit.Subject.WEEK,
+            subject_name=week_start.isoformat(),
+            before=None if previous is None else {"edit_deadline": previous.isoformat()},
+            after={"edit_deadline": edit_deadline.isoformat()},
+        )
     return deadline
 
 

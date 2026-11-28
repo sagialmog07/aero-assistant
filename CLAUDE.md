@@ -32,6 +32,8 @@ uv run mypy app tests
 uv run uvicorn app.main:app --reload       # run the API (http://localhost:8000/health)
 uv run alembic upgrade head                # apply migrations to DATABASE_URL
 uv run python -m app.cli create-manager    # create the first general manager
+uv run python -m app.cli reset-manager-password   # every manager locked out: temporary password
+uv run python -m app.cli unblock           # every manager locked out: unblock one
 uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
 ```
 

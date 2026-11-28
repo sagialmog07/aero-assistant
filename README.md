@@ -11,6 +11,17 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
 
+## When every manager is locked out
+
+Run these on the server. Both work on general managers' accounts only, and are written to the audit log.
+
+```
+uv run python -m app.cli reset-manager-password   # temporary password; also ends the 15-minute lock
+uv run python -m app.cli unblock                  # for a blocked manager
+```
+
+A blocked manager who also forgot the password needs both.
+
 ## Planned stack
 
 Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT, React, PWA.
