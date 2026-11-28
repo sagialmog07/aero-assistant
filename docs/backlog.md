@@ -37,11 +37,14 @@ Done means:
 - [x] Sign-up, and approval or rejection by a general manager
 - [x] Passwords follow the rules and are hashed with Argon2
 - [x] A user changes their own password; a manager can set a temporary one; a command creates the first manager
-- [ ] Login with username and password; 5 wrong passwords block it for 15 minutes
-- [ ] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset, or a manager blocking the user (tested)
-- [ ] A temporary password must be replaced before anything else is allowed
+- [x] Login, logout, "who am I" and password change requests; a pending account cannot log in
+- [ ] 5 wrong passwords block login for 15 minutes (also covering the current password on a password change)
+- [ ] A sign-up request (added together with the daily limit)
+- [x] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset (tested)
+- [ ] A manager can block a user, which cancels their sessions immediately
+- [x] A temporary password must be replaced before anything else is allowed
 - [ ] Sign-ups limited to 50 a day (Israel time); a manager can open 10 more at a time; rejected requests count
-- [ ] A reusable role and ownership check used by every endpoint; a pending or blocked account is refused
+- [ ] A reusable role and ownership check used by every endpoint; a blocked account is refused
 - [ ] Tests: an employee cannot read another employee's constraints, and cannot read an unpublished roster
 - [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
 

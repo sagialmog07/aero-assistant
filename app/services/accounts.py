@@ -12,6 +12,7 @@ from app import local_time
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
 from app.services.passwords import hash_password, verify_password
 from app.services.permissions import require_manager
+from app.services.sessions import revoke_all
 
 
 class UsernameTakenError(Exception):
@@ -127,24 +128,37 @@ def reject(session: Session, manager: Employee, account: UserAccount) -> None:
 
 
 def change_password(
-    session: Session, account: UserAccount, current_password: str, new_password: str
+    session: Session,
+    account: UserAccount,
+    current_password: str,
+    new_password: str,
+    *,
+    keep_session_id: int | None = None,
 ) -> None:
-    """For the account's own user. Knowing the current password proves who they are."""
+    """For the account's own user. Knowing the current password proves who they are.
+
+    Logs out every device except `keep_session_id`, the one making the change.
+    """
     if not verify_password(account.password_hash, current_password):
         raise WrongPasswordError
     account.password_hash = hash_password(new_password)
     account.must_change_password = False
     session.flush()
+    revoke_all(session, account.id, keep_id=keep_session_id)
 
 
 def reset_password(
     session: Session, manager: Employee, account: UserAccount, temporary_password: str
 ) -> None:
-    """For a forgotten password. The user must replace it at the next login."""
+    """For a forgotten password. The user must replace it at the next login.
+
+    Logs the user out everywhere.
+    """
     require_manager(manager)
     account.password_hash = hash_password(temporary_password)
     account.must_change_password = True
     session.flush()
+    revoke_all(session, account.id)
 
 
 def create_first_manager(

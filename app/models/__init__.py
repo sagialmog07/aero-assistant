@@ -6,6 +6,7 @@ from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
 from app.models.common import ApprovalStatus, JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
+from app.models.session import UserSession
 from app.models.shift import (
     LEAD_POSITION,
     JointMission,
@@ -37,6 +38,7 @@ __all__ = [
     "ShiftType",
     "ShiftVehicle",
     "UserAccount",
+    "UserSession",
     "Vehicle",
     "VehicleKmUpdate",
     "VehicleLicense",

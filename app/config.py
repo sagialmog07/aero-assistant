@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero"
     # A separate database that the tests erase and recreate. Its name must end in "_test".
     test_database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero_test"
+    # The login cookie is sent over HTTPS only. Turn off just for local development.
+    cookie_secure: bool = True
 
 
 def get_settings() -> Settings:

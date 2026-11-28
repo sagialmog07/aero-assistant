@@ -1,6 +1,17 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm.exc import StaleDataError
+
+from app.api import auth
 
 app = FastAPI(title="Aero-Assistant")
+app.include_router(auth.router)
+
+
+@app.exception_handler(StaleDataError)
+def stale_write(request: Request, error: StaleDataError) -> JSONResponse:
+    """Someone else saved the record first (optimistic locking)."""
+    return JSONResponse({"detail": "stale_data"}, status.HTTP_409_CONFLICT)
 
 
 @app.get("/health")
