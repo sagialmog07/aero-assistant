@@ -2,12 +2,13 @@
 
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
+from app.api.errors import ApiError
 from app.models import DriverLicense, PermissionRole, UserAccount
 from app.services import accounts, assignments
 from app.services.passwords import WeakPasswordError
@@ -71,7 +72,7 @@ class BlockResponse(BaseModel):
 def _account(database: Session, account_id: int) -> UserAccount:
     account = database.get(UserAccount, account_id)
     if account is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found")
     return account
 
 
@@ -79,12 +80,12 @@ def _user_account(database: Session, account_id: int) -> UserAccount:
     """An approved account. A pending one is not a user yet."""
     account = _account(database, account_id)
     if account.employee_id is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found")
     return account
 
 
-def _already_approved() -> HTTPException:
-    return HTTPException(status.HTTP_409_CONFLICT, "already_approved")
+def _already_approved() -> ApiError:
+    return ApiError(status.HTTP_409_CONFLICT, "already_approved")
 
 
 @router.get("/signups")
@@ -117,11 +118,9 @@ def approve_signup(
         raise _already_approved() from None
     except IntegrityError as error:
         if "uq_employee_work_email_lower" in str(error.orig):
-            raise HTTPException(status.HTTP_409_CONFLICT, "email_taken") from None
+            raise ApiError(status.HTTP_409_CONFLICT, "email_taken") from None
         # For example, a certification without the matching job role.
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details"
-        ) from None
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
     return ApprovalResponse(employee_id=employee_id)
 
 
@@ -164,9 +163,10 @@ def reset_password(
             database, login.employee, account, body.temporary_password.get_secret_value()
         )
     except WeakPasswordError as error:
-        raise HTTPException(
+        raise ApiError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            {"code": "weak_password", "problems": error.problems},
+            "weak_password",
+            {"problems": error.problems},
         ) from None
     database.commit()
 
@@ -177,9 +177,9 @@ def block_user(account_id: int, login: ManagerLogin, database: DatabaseSession) 
     try:
         accounts.block(database, login.employee, account)
     except accounts.CannotBlockSelfError:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "cannot_block_self") from None
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "cannot_block_self") from None
     except accounts.ManagerBlockedError:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
     assert account.employee_id is not None  # `_user_account` checked it
     shifts = [
         UpcomingShift(shift_id=a.shift_demand_id, start_at=a.start_at, end_at=a.end_at)

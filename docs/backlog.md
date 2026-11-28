@@ -53,9 +53,9 @@ Done means:
 **Goal:** the inputs to the scheduler can be entered and read through the API, with the request-level protections every later endpoint relies on (D9).
 
 Done means:
-- [ ] Every request that changes data (POST, PUT, PATCH, DELETE) is refused unless its `Origin` header is the app's own address, and request bodies are accepted as JSON only (tested)
-- [ ] One error format with stable codes, which the frontend turns into Hebrew text (D9)
-- [ ] Every text field has a maximum length, request bodies have a maximum size, and lists are paginated
+- [x] Every request that changes data (POST, PUT, PATCH, DELETE) is refused unless its `Origin` header is the app's own address, and request bodies are accepted as JSON only (tested)
+- [x] One error format with stable codes, which the frontend turns into Hebrew text (D9)
+- [ ] Every text field has a maximum length and lists are paginated (request bodies are limited to 64 KB: done)
 - [ ] Security audit log: an append-only table for sign-up approvals and rejections, permission and certification changes, password resets, blocks, unblocks, unlocks, deactivations, km approvals and deadline changes; each row records who, when, and the before and after values. Earlier actions from slice 3 start writing to it
 - [ ] The last active general manager cannot be demoted, blocked or deactivated (tested)
 - [ ] Break-glass commands `reset-manager-password` and `unblock` in `app.cli`, for when every manager is locked out

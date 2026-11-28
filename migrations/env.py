@@ -8,7 +8,8 @@ from app.config import get_settings
 from app.db import Base
 
 if context.config.config_file_name is not None:
-    fileConfig(context.config.config_file_name)
+    # Keep the app's own loggers working when migrations run inside the same process (tests).
+    fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
 
 def run_migrations() -> None:
