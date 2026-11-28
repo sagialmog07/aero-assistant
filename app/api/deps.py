@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.models import Employee, UserAccount, UserSession
+from app.services.permissions import NotAManagerError, require_manager
 from app.services.sessions import find_session
 
 COOKIE_NAME = "aero_session"
@@ -82,3 +83,15 @@ def ready_login(login: CurrentLogin) -> Login:
 
 
 ReadyLogin = Annotated[Login, Depends(ready_login)]
+
+
+def manager_login(login: ReadyLogin) -> Login:
+    """A logged-in general manager. Every manager-only request depends on this."""
+    try:
+        require_manager(login.employee)
+    except NotAManagerError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "not_a_manager") from None
+    return login
+
+
+ManagerLogin = Annotated[Login, Depends(manager_login)]

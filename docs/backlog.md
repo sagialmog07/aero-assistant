@@ -38,12 +38,14 @@ Done means:
 - [x] Passwords follow the rules and are hashed with Argon2
 - [x] A user changes their own password; a manager can set a temporary one; a command creates the first manager
 - [x] Login, logout, "who am I" and password change requests; a pending account cannot log in
-- [ ] 5 wrong passwords block login for 15 minutes (also covering the current password on a password change)
-- [ ] A sign-up request (added together with the daily limit)
+- [x] 5 wrong passwords block login for 15 minutes (also covering the current password on a password change); a manager can unlock
+- [x] A sign-up request
 - [x] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset (tested)
 - [ ] A manager can block a user, which cancels their sessions immediately
 - [x] A temporary password must be replaced before anything else is allowed
-- [ ] Sign-ups limited to 50 a day (Israel time); a manager can open 10 more at a time; rejected requests count
+- [x] Sign-ups limited to 50 a day (Israel time); a manager can open 10 more at a time; rejected requests count
+- [x] A shared manager-only check for requests (tested)
+- [ ] Manager requests: list pending sign-ups, approve, reject, reset a password
 - [ ] A reusable role and ownership check used by every endpoint; a blocked account is refused
 - [ ] Tests: an employee cannot read another employee's constraints, and cannot read an unpublished roster
 - [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
@@ -133,6 +135,7 @@ Done means:
 Done means:
 - [ ] Neon database for production, separate from development and test databases
 - [ ] Production config only through environment variables
+- [ ] Limit sign-in attempts by network address (many different usernames are not covered by the per-username lock)
 - [ ] Backend and frontend hosted over HTTPS
 - [ ] Migrations run as part of the release step
 - [ ] A smoke test passes against the deployed app
