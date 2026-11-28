@@ -63,6 +63,15 @@ Both run on the same input and are compared on: number of missing slots, how man
 - **Rules out:** a token that is trusted without checking the server, because it could not be cancelled.
 - Limits: 5 wrong passwords block login for 15 minutes; 50 sign-ups a day, which a manager can raise by 10 at a time.
 
+## D7. Server-side sessions instead of JWT
+
+**Decided:** 2026-11-29. Supersedes the JWT line in D5.
+
+- Login creates a long random token. The browser keeps it in an `httpOnly`, `Secure`, `SameSite=Lax` cookie; the database keeps only its SHA-256 hash.
+- Every request looks the session up, so cancelling it takes effect immediately.
+- **Why not JWT:** its advantage is checking a token without the database. Sessions here must be cancellable at once (D6), which needs a database check anyway.
+- Browsers limit cookies to 400 days, so each request renews the cookie.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

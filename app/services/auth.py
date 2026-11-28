@@ -1,0 +1,42 @@
+"""Logging in. Functions flush but do not commit."""
+
+from functools import lru_cache
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import UserAccount
+from app.services.passwords import hash_password, verify_password
+from app.services.sessions import create_session
+
+
+class InvalidCredentialsError(Exception):
+    """Wrong username or wrong password. Deliberately does not say which."""
+
+
+class PendingAccountError(Exception):
+    """The account is waiting for a manager's approval."""
+
+
+@lru_cache
+def _decoy_hash() -> str:
+    return hash_password("Decoy-password!")
+
+
+def login(session: Session, username: str, password: str) -> tuple[UserAccount, str]:
+    """Return the account and a new session token."""
+    query = select(UserAccount).where(
+        func.lower(UserAccount.username) == func.lower(username.strip())
+    )
+    account = session.scalars(query).first()
+    if account is None:
+        # Spend the same time as a real check, so that response times do not reveal
+        # which usernames exist.
+        verify_password(_decoy_hash(), password)
+        raise InvalidCredentialsError
+    if not verify_password(account.password_hash, password):
+        raise InvalidCredentialsError
+    # Checked after the password, so only its owner learns that it is pending.
+    if account.employee_id is None:
+        raise PendingAccountError
+    return account, create_session(session, account.id)
