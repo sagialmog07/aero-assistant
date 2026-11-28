@@ -1,5 +1,6 @@
 """All database models. Importing this package registers every table on Base.metadata."""
 
+from app.models.account import UserAccount
 from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
 from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
@@ -35,6 +36,7 @@ __all__ = [
     "ShiftDemand",
     "ShiftType",
     "ShiftVehicle",
+    "UserAccount",
     "Vehicle",
     "VehicleKmUpdate",
     "VehicleLicense",

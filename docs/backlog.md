@@ -31,13 +31,17 @@ Done means:
 
 ## 3. Auth and RBAC
 
-**Goal:** users can log in, and every endpoint enforces role and ownership on the server (D5).
+**Goal:** users can log in, and every endpoint enforces role and ownership on the server (D5, D6).
 
 Done means:
-- [ ] Login with username and password; passwords hashed with Argon2; rate limit on login
-- [ ] JWT in an `httpOnly` cookie, with short expiry and refresh
-- [ ] Only the coordinator can create users
-- [ ] A reusable role and ownership check used by every endpoint
+- [x] Sign-up, and approval or rejection by a general manager
+- [x] Passwords follow the rules and are hashed with Argon2
+- [x] A user changes their own password; a manager can set a temporary one; a command creates the first manager
+- [ ] Login with username and password; 5 wrong passwords block it for 15 minutes
+- [ ] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset, or a manager blocking the user (tested)
+- [ ] A temporary password must be replaced before anything else is allowed
+- [ ] Sign-ups limited to 50 a day (Israel time); a manager can open 10 more at a time; rejected requests count
+- [ ] A reusable role and ownership check used by every endpoint; a pending or blocked account is refused
 - [ ] Tests: an employee cannot read another employee's constraints, and cannot read an unpublished roster
 - [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
 
@@ -51,6 +55,7 @@ Done means:
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
 - [ ] Coordinator endpoints: manage shift types, and create a shift from a type
 - [ ] Editing a shift's times or platform rechecks its assigned people (certifications, constraints, absences) and, for a two-platform mission, that the report and end times still match (tested)
+- [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Calendar endpoints: events, absence requests and approvals (visibility and permissions tested)
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
@@ -80,9 +85,9 @@ Done means:
 Done means:
 - [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
 - [ ] JS test runner chosen and added to `CLAUDE.md`
-- [ ] Login screen
+- [ ] Login and sign-up screens; managers are notified of new sign-up requests
 - [ ] Employee mode: my constraints (submission form), my profile, weekly roster (read only)
-- [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, add user, run scheduler button
+- [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [ ] Missing slots shown in red with the word "חסר"
 - [ ] Manager screen for shift types, and picking a type when adding a shift
 - [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead

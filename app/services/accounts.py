@@ -1,0 +1,190 @@
+"""Sign-up, approval by a general manager, and passwords.
+
+Functions flush but do not commit.
+"""
+
+from dataclasses import asdict, dataclass
+
+from sqlalchemy import ColumnElement, exists, func, select
+from sqlalchemy.orm import Session
+
+from app import local_time
+from app.models import DriverLicense, Employee, PermissionRole, UserAccount
+from app.services.passwords import hash_password, verify_password
+from app.services.permissions import require_manager
+
+
+class UsernameTakenError(Exception):
+    """Another account has this username."""
+
+
+class EmailTakenError(Exception):
+    """The email belongs to an employee or to a pending request."""
+
+
+class AlreadyApprovedError(Exception):
+    """Only a pending request can be approved or rejected."""
+
+
+class WrongPasswordError(Exception):
+    """The current password does not match."""
+
+
+class ManagerExistsError(Exception):
+    """The first-manager command works only while there is no general manager."""
+
+
+@dataclass(frozen=True)
+class EmployeeDetails:
+    """What a manager fills in when approving a request."""
+
+    permission_role: PermissionRole
+    driver_license: DriverLicense
+    shifts_per_week: int
+    is_operator: bool = False
+    is_technician: bool = False
+    operator_2c: bool = False
+    operator_3b: bool = False
+    technician_2c: bool = False
+    technician_3b: bool = False
+    is_shift_manager: bool = False
+    is_technical_lead: bool = False
+
+
+def sign_up(
+    session: Session,
+    *,
+    first_name: str,
+    last_name: str,
+    work_email: str,
+    username: str,
+    password: str,
+) -> UserAccount:
+    """Anyone may call this. The account can do nothing until it is approved."""
+    username, work_email = username.strip(), work_email.strip()
+    if _exists(session, func.lower(UserAccount.username) == func.lower(username)):
+        raise UsernameTakenError
+    if _exists(
+        session, func.lower(UserAccount.requested_email) == func.lower(work_email)
+    ) or _exists(session, func.lower(Employee.work_email) == func.lower(work_email)):
+        raise EmailTakenError
+
+    account = UserAccount(
+        username=username,
+        password_hash=hash_password(password),
+        requested_first_name=first_name.strip(),
+        requested_last_name=last_name.strip(),
+        requested_email=work_email,
+    )
+    session.add(account)
+    session.flush()
+    return account
+
+
+def _exists(session: Session, condition: ColumnElement[bool]) -> bool:
+    return session.scalar(select(exists().where(condition))) is True
+
+
+def _require_pending(account: UserAccount) -> None:
+    if account.employee_id is not None:
+        raise AlreadyApprovedError
+
+
+def approve(
+    session: Session, manager: Employee, account: UserAccount, details: EmployeeDetails
+) -> Employee:
+    """Create the employee from the request and the manager's details."""
+    require_manager(manager)
+    _require_pending(account)
+    employee = Employee(
+        first_name=account.requested_first_name,
+        last_name=account.requested_last_name,
+        work_email=account.requested_email,
+        **asdict(details),
+    )
+    session.add(employee)
+    session.flush()  # assigns employee.id
+    _link(account, employee, approved_by_id=manager.id)
+    session.flush()
+    return employee
+
+
+def _link(account: UserAccount, employee: Employee, approved_by_id: int | None) -> None:
+    account.employee_id = employee.id
+    account.approved_by_id = approved_by_id
+    account.approved_at = local_time.now()
+    account.requested_first_name = None
+    account.requested_last_name = None
+    account.requested_email = None
+
+
+def reject(session: Session, manager: Employee, account: UserAccount) -> None:
+    """Delete the request, which frees its username and email."""
+    require_manager(manager)
+    _require_pending(account)
+    session.delete(account)
+    session.flush()
+
+
+def change_password(
+    session: Session, account: UserAccount, current_password: str, new_password: str
+) -> None:
+    """For the account's own user. Knowing the current password proves who they are."""
+    if not verify_password(account.password_hash, current_password):
+        raise WrongPasswordError
+    account.password_hash = hash_password(new_password)
+    account.must_change_password = False
+    session.flush()
+
+
+def reset_password(
+    session: Session, manager: Employee, account: UserAccount, temporary_password: str
+) -> None:
+    """For a forgotten password. The user must replace it at the next login."""
+    require_manager(manager)
+    account.password_hash = hash_password(temporary_password)
+    account.must_change_password = True
+    session.flush()
+
+
+def create_first_manager(
+    session: Session,
+    *,
+    first_name: str,
+    last_name: str,
+    work_email: str,
+    username: str,
+    password: str,
+) -> Employee:
+    """Create an approved general manager, when there is nobody who could approve one.
+
+    No job role, license "none" and zero shifts: these can be filled in later.
+    """
+    has_manager = _exists(
+        session,
+        (Employee.permission_role == PermissionRole.MANAGER)
+        & (UserAccount.employee_id == Employee.id),
+    )
+    if has_manager:
+        raise ManagerExistsError
+    account = sign_up(
+        session,
+        first_name=first_name,
+        last_name=last_name,
+        work_email=work_email,
+        username=username,
+        password=password,
+    )
+    employee = Employee(
+        first_name=account.requested_first_name,
+        last_name=account.requested_last_name,
+        work_email=account.requested_email,
+        permission_role=PermissionRole.MANAGER,
+        driver_license=DriverLicense.NONE,
+        shifts_per_week=0,
+    )
+    session.add(employee)
+    session.flush()
+    _link(account, employee, approved_by_id=None)
+    session.flush()
+    return employee
