@@ -148,6 +148,8 @@ def log_in(body: LoginRequest, database: DatabaseSession, response: Response) ->
         raise _locked() from None
     except auth.PendingAccountError:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "pending_approval") from None
+    except auth.BlockedAccountError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_blocked") from None
     must_change = account.must_change_password
     database.commit()
     set_session_cookie(response, token)

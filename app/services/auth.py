@@ -19,6 +19,10 @@ class PendingAccountError(Exception):
     """The account is waiting for a manager's approval."""
 
 
+class BlockedAccountError(Exception):
+    """A manager blocked this user."""
+
+
 @lru_cache
 def _decoy_hash() -> str:
     return hash_password("Decoy-password!")
@@ -42,7 +46,9 @@ def login(session: Session, username: str, password: str) -> tuple[UserAccount, 
     if not verify_password(account.password_hash, password):
         raise InvalidCredentialsError
     clear_attempts(session, username)
-    # Checked after the password, so only its owner learns that it is pending.
+    # Checked after the password, so only its owner learns that it is pending or blocked.
     if account.employee_id is None:
         raise PendingAccountError
+    if account.blocked_at is not None:
+        raise BlockedAccountError
     return account, create_session(session, account.id)

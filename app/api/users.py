@@ -1,0 +1,195 @@
+"""Requests for general managers about sign-ups and users."""
+
+from datetime import datetime
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field, SecretStr
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import DatabaseSession, ManagerLogin
+from app.models import DriverLicense, PermissionRole, UserAccount
+from app.services import accounts, assignments
+from app.services.passwords import WeakPasswordError
+
+router = APIRouter(tags=["managers"])
+
+
+class PendingSignup(BaseModel):
+    account_id: int
+    username: str
+    first_name: str
+    last_name: str
+    work_email: str
+
+
+class ApprovalRequest(BaseModel):
+    """What the manager fills in. The fields of `accounts.EmployeeDetails`."""
+
+    permission_role: PermissionRole
+    driver_license: DriverLicense
+    shifts_per_week: int = Field(ge=0, le=100)
+    is_operator: bool = False
+    is_technician: bool = False
+    operator_2c: bool = False
+    operator_3b: bool = False
+    technician_2c: bool = False
+    technician_3b: bool = False
+    is_shift_manager: bool = False
+    is_technical_lead: bool = False
+
+
+class ApprovalResponse(BaseModel):
+    employee_id: int
+
+
+class User(BaseModel):
+    account_id: int
+    employee_id: int
+    username: str
+    first_name: str
+    last_name: str
+    permission_role: PermissionRole
+    blocked: bool
+
+
+class PasswordResetRequest(BaseModel):
+    temporary_password: SecretStr = Field(max_length=1024)
+
+
+class UpcomingShift(BaseModel):
+    shift_id: int
+    start_at: datetime
+    end_at: datetime
+
+
+class BlockResponse(BaseModel):
+    # Blocking does not remove anyone from the roster, so the manager is warned.
+    upcoming_shifts: list[UpcomingShift]
+
+
+def _account(database: Session, account_id: int) -> UserAccount:
+    account = database.get(UserAccount, account_id)
+    if account is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return account
+
+
+def _user_account(database: Session, account_id: int) -> UserAccount:
+    """An approved account. A pending one is not a user yet."""
+    account = _account(database, account_id)
+    if account.employee_id is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not_found")
+    return account
+
+
+def _already_approved() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "already_approved")
+
+
+@router.get("/signups")
+def list_signups(login: ManagerLogin, database: DatabaseSession) -> list[PendingSignup]:
+    return [
+        PendingSignup.model_validate(
+            {
+                "account_id": account.id,
+                "username": account.username,
+                "first_name": account.requested_first_name,
+                "last_name": account.requested_last_name,
+                "work_email": account.requested_email,
+            }
+        )
+        for account in accounts.pending_accounts(database, login.employee)
+    ]
+
+
+@router.post("/signups/{account_id}/approve")
+def approve_signup(
+    account_id: int, body: ApprovalRequest, login: ManagerLogin, database: DatabaseSession
+) -> ApprovalResponse:
+    account = _account(database, account_id)
+    details = accounts.EmployeeDetails(**body.model_dump())
+    try:
+        employee = accounts.approve(database, login.employee, account, details)
+        employee_id = employee.id
+        database.commit()
+    except accounts.AlreadyApprovedError:
+        raise _already_approved() from None
+    except IntegrityError as error:
+        if "uq_employee_work_email_lower" in str(error.orig):
+            raise HTTPException(status.HTTP_409_CONFLICT, "email_taken") from None
+        # For example, a certification without the matching job role.
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details"
+        ) from None
+    return ApprovalResponse(employee_id=employee_id)
+
+
+@router.post("/signups/{account_id}/reject", status_code=status.HTTP_204_NO_CONTENT)
+def reject_signup(account_id: int, login: ManagerLogin, database: DatabaseSession) -> None:
+    try:
+        accounts.reject(database, login.employee, _account(database, account_id))
+    except accounts.AlreadyApprovedError:
+        raise _already_approved() from None
+    database.commit()
+
+
+@router.get("/users")
+def list_users(login: ManagerLogin, database: DatabaseSession) -> list[User]:
+    return [
+        User(
+            account_id=account.id,
+            employee_id=employee.id,
+            username=account.username,
+            first_name=employee.first_name,
+            last_name=employee.last_name,
+            permission_role=employee.permission_role,
+            blocked=account.blocked_at is not None,
+        )
+        for account, employee in accounts.approved_users(database, login.employee)
+    ]
+
+
+@router.post("/users/{account_id}/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+def reset_password(
+    account_id: int,
+    body: PasswordResetRequest,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> None:
+    """Set a temporary password, which logs the user out everywhere."""
+    account = _user_account(database, account_id)
+    try:
+        accounts.reset_password(
+            database, login.employee, account, body.temporary_password.get_secret_value()
+        )
+    except WeakPasswordError as error:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            {"code": "weak_password", "problems": error.problems},
+        ) from None
+    database.commit()
+
+
+@router.post("/users/{account_id}/block")
+def block_user(account_id: int, login: ManagerLogin, database: DatabaseSession) -> BlockResponse:
+    account = _user_account(database, account_id)
+    try:
+        accounts.block(database, login.employee, account)
+    except accounts.CannotBlockSelfError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "cannot_block_self") from None
+    except accounts.ManagerBlockedError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    assert account.employee_id is not None  # `_user_account` checked it
+    shifts = [
+        UpcomingShift(shift_id=a.shift_demand_id, start_at=a.start_at, end_at=a.end_at)
+        for a in assignments.upcoming_assignments(database, account.employee_id)
+    ]
+    database.commit()
+    return BlockResponse(upcoming_shifts=shifts)
+
+
+@router.post("/users/{account_id}/unblock", status_code=status.HTTP_204_NO_CONTENT)
+def unblock_user(account_id: int, login: ManagerLogin, database: DatabaseSession) -> None:
+    accounts.unblock(database, login.employee, _user_account(database, account_id))
+    database.commit()

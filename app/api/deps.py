@@ -54,7 +54,8 @@ def authenticated(
     if token is None or user_session is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     account = database.get_one(UserAccount, user_session.account_id)
-    if account.employee_id is None:
+    # Blocking cancels sessions; this also covers one created at that same moment.
+    if account.employee_id is None or account.blocked_at is not None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     employee = database.get_one(Employee, account.employee_id)
     return Login(user_session=user_session, account=account, employee=employee, token=token)

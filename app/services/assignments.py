@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import local_time
 from app.local_time import weeks_touched
 from app.models import (
     LEAD_POSITION,
@@ -132,6 +133,16 @@ def unassign(session: Session, manager: Employee, assignment: Assignment) -> Non
     require_manager(manager)
     session.delete(assignment)
     session.flush()
+
+
+def upcoming_assignments(session: Session, employee_id: int) -> list[Assignment]:
+    """The person's shifts that have not ended yet, soonest first."""
+    query = (
+        select(Assignment)
+        .where(Assignment.employee_id == employee_id, Assignment.end_at > local_time.now())
+        .order_by(Assignment.start_at, Assignment.id)
+    )
+    return list(session.scalars(query))
 
 
 def missing_slots(session: Session, shift: ShiftDemand) -> list[RosterSlot]:

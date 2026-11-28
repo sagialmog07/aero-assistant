@@ -41,14 +41,12 @@ Done means:
 - [x] 5 wrong passwords block login for 15 minutes (also covering the current password on a password change); a manager can unlock
 - [x] A sign-up request
 - [x] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset (tested)
-- [ ] A manager can block a user, which cancels their sessions immediately
+- [x] A manager can block and unblock a user; blocking cancels their sessions immediately
 - [x] A temporary password must be replaced before anything else is allowed
 - [x] Sign-ups limited to 50 a day (Israel time); a manager can open 10 more at a time; rejected requests count
 - [x] A shared manager-only check for requests (tested)
-- [ ] Manager requests: list pending sign-ups, approve, reject, reset a password
-- [ ] A reusable role and ownership check used by every endpoint; a blocked account is refused
-- [ ] Tests: an employee cannot read another employee's constraints, and cannot read an unpublished roster
-- [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
+- [x] Manager requests: list pending sign-ups and users, approve, reject, reset a password
+- [x] Reusable login and manager checks for requests; a blocked account is refused
 
 ## 4. Constraints and demand API
 
@@ -62,6 +60,9 @@ Done means:
 - [ ] Editing a shift's times or platform rechecks its assigned people (certifications, constraints, absences) and, for a two-platform mission, that the report and end times still match (tested)
 - [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
+- [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
+- [ ] Tests: an employee cannot read another employee's constraints
+- [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
 - [ ] Calendar endpoints: events, absence requests and approvals (visibility and permissions tested)
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
 - [ ] Stale writes return 409 Conflict through the `version` column (tested)
@@ -90,6 +91,7 @@ Done means:
 Done means:
 - [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
 - [ ] JS test runner chosen and added to `CLAUDE.md`
+- [ ] Users screen with password reset and blocking, showing the warning about upcoming shifts
 - [ ] Login and sign-up screens; managers are notified of new sign-up requests
 - [ ] Employee mode: my constraints (submission form), my profile, weekly roster (read only)
 - [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
@@ -125,6 +127,7 @@ Done means:
 - [ ] Manual roster edits are written to an audit log
 - [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)
 - [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
+- [ ] Test: an employee cannot read an unpublished roster
 - [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
 - [ ] Manual edits that would create an overlapping assignment are rejected by the database
 
