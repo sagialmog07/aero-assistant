@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Employee, LoginAttempt
+from app.services import audit
 from app.services.permissions import require_manager
 
 MAX_ATTEMPTS = 5
@@ -47,13 +48,35 @@ def count_attempt(session: Session, username: str) -> None:
 
 def clear_attempts(session: Session, username: str) -> None:
     """Forget the count, after a right password. Commits."""
-    session.execute(
-        delete(LoginAttempt).where(LoginAttempt.username == func.lower(username.strip()))
-    )
+    forget_attempts(session, username)
     session.commit()
 
 
+def forget_attempts(session: Session, username: str) -> None:
+    """The same, without committing, for callers with more to save."""
+    session.execute(
+        delete(LoginAttempt).where(LoginAttempt.username == func.lower(username.strip()))
+    )
+
+
 def unlock(session: Session, manager: Employee, username: str) -> None:
-    """A general manager lets a user try again before the lock ends."""
+    """A general manager lets a user try again before the lock ends. Commits."""
     require_manager(manager)
+    row = session.scalars(
+        select(LoginAttempt)
+        .where(LoginAttempt.username == func.lower(username.strip()))
+        .with_for_update()
+    ).one_or_none()
+    if row is None:
+        return  # nothing to unlock, so nothing to record
+    locked_until = None if row.locked_until is None else row.locked_until.isoformat()
+    audit.record(
+        session,
+        audit.Action.LOGIN_UNLOCKED,
+        manager,
+        audit.Subject.LOGIN,
+        subject_name=row.username,
+        before={"failed_attempts": row.failed_attempts, "locked_until": locked_until},
+        after={"failed_attempts": 0, "locked_until": None},
+    )
     clear_attempts(session, username)

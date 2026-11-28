@@ -2,6 +2,7 @@
 
 from app.models.account import UserAccount
 from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
+from app.models.audit import AuditEntry
 from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
 from app.models.common import ApprovalStatus, JobRole, Platform
@@ -25,6 +26,7 @@ __all__ = [
     "Absence",
     "ApprovalStatus",
     "Assignment",
+    "AuditEntry",
     "CalendarEvent",
     "DayPreference",
     "DriverLicense",

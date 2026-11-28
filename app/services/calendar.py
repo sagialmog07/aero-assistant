@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Absence, ApprovalStatus, CalendarEvent, Employee, PermissionRole
+from app.services import audit
 from app.services.approvals import decide
 from app.services.permissions import require_manager, require_owner_or_manager
 
@@ -114,17 +115,25 @@ def add_absence(
         raise AbsenceStartedError
     session.add(absence)
     session.flush()
+    if absence.status == ApprovalStatus.APPROVED:
+        _record_absence(session, audit.Action.ABSENCE_APPROVED, actor, absence)
     return absence
 
 
 def approve_absence(session: Session, manager: Employee, absence: Absence) -> None:
     decide(manager, absence, ApprovalStatus.APPROVED)
     session.flush()
+    _record_absence(
+        session, audit.Action.ABSENCE_APPROVED, manager, absence, before=ApprovalStatus.PENDING
+    )
 
 
 def reject_absence(session: Session, manager: Employee, absence: Absence) -> None:
     decide(manager, absence, ApprovalStatus.REJECTED)
     session.flush()
+    _record_absence(
+        session, audit.Action.ABSENCE_REJECTED, manager, absence, before=ApprovalStatus.PENDING
+    )
 
 
 def cancel_absence(session: Session, actor: Employee, absence: Absence) -> None:
@@ -134,8 +143,37 @@ def cancel_absence(session: Session, actor: Employee, absence: Absence) -> None:
     is_worker = actor.permission_role != PermissionRole.MANAGER
     if is_worker and absence.start_at <= local_time.now():
         raise AbsenceStartedError
+    if not is_worker:
+        _record_absence(session, audit.Action.ABSENCE_CANCELLED, actor, absence)
     session.delete(absence)
     session.flush()
+
+
+def _record_absence(
+    session: Session,
+    action: audit.Action,
+    manager: Employee,
+    absence: Absence,
+    *,
+    before: ApprovalStatus | None = None,
+) -> None:
+    """Dates and status only. The reason is personal and is never logged."""
+    dates = {
+        "employee_id": absence.employee_id,
+        "start_at": absence.start_at.isoformat(),
+        "end_at": absence.end_at.isoformat(),
+    }
+    cancelled = action == audit.Action.ABSENCE_CANCELLED
+    old = None if before is None else {"status": before}
+    audit.record(
+        session,
+        action,
+        manager,
+        audit.Subject.ABSENCE,
+        subject_id=absence.id,
+        before={"status": absence.status, **dates} if cancelled else old,
+        after=None if cancelled else {"status": absence.status, **dates},
+    )
 
 
 def approved_absences(
