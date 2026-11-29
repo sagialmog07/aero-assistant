@@ -23,7 +23,12 @@ from app.services import audit
 from app.services.calendar import approved_absences
 from app.services.constraints import counted_entries
 from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
-from app.services.weeks import find_deadline, require_open_weeks
+from app.services.weeks import (
+    DeadlinePassedError,
+    WeekNotOpenError,
+    find_deadline,
+    require_open_weeks,
+)
 
 
 class TooManyShiftsError(Exception):
@@ -172,6 +177,78 @@ def submission_status(session: Session, week_start: date) -> SubmissionStatus:
     )
 
 
+@dataclass(frozen=True)
+class WeekView:
+    """One employee's week as a screen shows it, to the employee or to a manager.
+
+    The owner does not see a manager's entry that they replaced; a manager sees every row,
+    because that entry still counts if the owner does not submit.
+    """
+
+    constraints: list[EmployeeConstraint]
+    preferences: list[DayPreference]
+    absences: list[Absence]  # approved ones only, read-only here
+    submitted: bool
+    deadline: datetime | None
+    editable: bool  # whether the viewer may still change this week
+
+
+def _week_rows(
+    session: Session, employee_id: int, week_start: date
+) -> tuple[list[EmployeeConstraint], list[DayPreference]]:
+    """Every constraint and preference row in the week, before any submission rule."""
+    next_week = week_start + timedelta(days=7)
+    constraints = session.scalars(
+        select(EmployeeConstraint)
+        .where(
+            EmployeeConstraint.employee_id == employee_id,
+            EmployeeConstraint.start_at < local_time.start_of_day(next_week),
+            EmployeeConstraint.end_at > local_time.start_of_day(week_start),
+        )
+        .order_by(EmployeeConstraint.start_at, EmployeeConstraint.id)
+    )
+    preferences = session.scalars(
+        select(DayPreference)
+        .where(
+            DayPreference.employee_id == employee_id,
+            DayPreference.day >= week_start,
+            DayPreference.day < next_week,
+        )
+        .order_by(DayPreference.day, DayPreference.id)
+    )
+    return list(constraints), list(preferences)
+
+
+def week_view(session: Session, viewer: Employee, employee_id: int, week_start: date) -> WeekView:
+    """For the owner and general managers only. Raises `NotOwnerError` for anyone else."""
+    require_owner_or_manager(viewer, employee_id)
+    _require_sunday(week_start)
+    constraints, preferences = _week_rows(session, employee_id, week_start)
+    if viewer.permission_role != PermissionRole.MANAGER:
+        constraints = [row for row in constraints if not row.replaced_by_owner]
+        preferences = [row for row in preferences if not row.replaced_by_owner]
+    submission = _find_submission(session, employee_id, week_start)
+    deadline = find_deadline(session, week_start)
+    try:
+        require_open_weeks(session, viewer, [week_start])
+        editable = True
+    except (WeekNotOpenError, DeadlinePassedError):
+        editable = False
+    return WeekView(
+        constraints=constraints,
+        preferences=preferences,
+        absences=approved_absences(
+            session,
+            employee_id,
+            local_time.start_of_day(week_start),
+            local_time.start_of_day(week_start + timedelta(days=7)),
+        ),
+        submitted=submission is not None and submission.submitted_at is not None,
+        deadline=None if deadline is None else deadline.edit_deadline,
+        editable=editable,
+    )
+
+
 def week_entries(session: Session, employee: Employee, week_start: date) -> WeekEntries:
     """Apply the submission rules to one employee's week.
 
@@ -182,25 +259,7 @@ def week_entries(session: Session, employee: Employee, week_start: date) -> Week
     next_week = week_start + timedelta(days=7)
     submission = _find_submission(session, employee.id, week_start)
     submitted = submission is not None and submission.submitted_at is not None
-
-    constraints = session.scalars(
-        select(EmployeeConstraint)
-        .where(
-            EmployeeConstraint.employee_id == employee.id,
-            EmployeeConstraint.start_at < local_time.start_of_day(next_week),
-            EmployeeConstraint.end_at > local_time.start_of_day(week_start),
-        )
-        .order_by(EmployeeConstraint.start_at, EmployeeConstraint.id)
-    )
-    preferences = session.scalars(
-        select(DayPreference)
-        .where(
-            DayPreference.employee_id == employee.id,
-            DayPreference.day >= week_start,
-            DayPreference.day < next_week,
-        )
-        .order_by(DayPreference.day, DayPreference.id)
-    )
+    constraints, preferences = _week_rows(session, employee.id, week_start)
 
     desired = None
     if submission is not None:
