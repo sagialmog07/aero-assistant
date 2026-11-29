@@ -5,6 +5,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
+# An employee may ask for more shifts than their contract, but not more than one a day.
+MAX_DESIRED_SHIFTS = 7
+
 # In Postgres, day of week 0 is Sunday.
 _STARTS_ON_SUNDAY = "EXTRACT(DOW FROM week_start) = 0"
 
@@ -48,5 +51,6 @@ class WeeklySubmission(Base):
         UniqueConstraint("employee_id", "week_start"),
         CheckConstraint(_STARTS_ON_SUNDAY, name="week_starts_on_sunday"),
         CheckConstraint("desired_shifts >= 0", name="desired_shifts_not_negative"),
+        CheckConstraint(f"desired_shifts <= {MAX_DESIRED_SHIFTS}", name="desired_shifts_at_most_7"),
         CheckConstraint("manager_desired_shifts >= 0", name="manager_desired_shifts_not_negative"),
     )

@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
@@ -451,3 +453,176 @@ def test_another_employees_preference_is_not_found(
         ]
         == "not_found"
     )
+
+
+# Desired shift count
+
+
+def test_an_employee_may_ask_for_more_than_their_contract_up_to_seven(
+    mine: TestClient, aviv: Employee
+) -> None:
+    assert aviv.shifts_per_week == 4
+
+    shown = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 7}).json()
+
+    assert (shown["desired_shifts"], shown["contract_shifts"]) == (7, 4)
+    too_many = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 8})
+    assert code(too_many) == (422, "too_many_shifts")
+
+
+def test_a_manager_sets_a_count_up_to_the_contract(
+    office: TestClient, mine: TestClient, aviv: Employee
+) -> None:
+    url = f"/employees/{aviv.id}/weeks/{WEEK}/desired-shifts"
+
+    above = office.put(url, json={"count": 5})
+    shown = office.put(url, json={"count": 2}).json()
+
+    assert code(above) == (422, "too_many_shifts")
+    assert (shown["manager_desired_shifts"], shown["desired_shifts"]) == (2, None)
+    assert week(mine)["manager_desired_shifts"] == 2
+
+
+def test_nobody_else_sets_an_employees_count(other: TestClient, aviv: Employee) -> None:
+    response = other.put(f"/employees/{aviv.id}/weeks/{WEEK}/desired-shifts", json={"count": 1})
+
+    assert code(response) == (404, "not_found")
+
+
+@pytest.mark.parametrize("count", [-1, "three"])
+def test_a_count_must_be_a_whole_number(mine: TestClient, count: object) -> None:
+    response = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": count})
+
+    assert code(response) == (422, "invalid_input")
+
+
+def test_the_database_limits_an_employees_count(session: Session, aviv: Employee) -> None:
+    with pytest.raises(IntegrityError, match="desired_shifts_at_most_7"):
+        session.execute(
+            text(
+                "INSERT INTO weekly_submission (employee_id, week_start, desired_shifts, version) "
+                f"VALUES ({aviv.id}, '{WEEK}', 8, 1)"
+            )
+        )
+
+
+# "Send"
+
+
+def test_send_marks_the_week_and_editing_stays_open(mine: TestClient) -> None:
+    response = mine.post(f"/me/weeks/{WEEK}/submit")
+
+    assert (response.status_code, response.json()["submitted"]) == (200, True)
+    add(mine)  # still editable until the deadline
+    assert week(mine)["submitted"] is True
+
+
+def test_send_is_refused_after_the_deadline(
+    session: Session, mine: TestClient, boss: Employee
+) -> None:
+    submissions.set_deadline(session, boss, WEEK, datetime(2026, 12, 28, 11, 0, tzinfo=LOCAL_ZONE))
+    session.commit()
+
+    assert code(mine.post(f"/me/weeks/{WEEK}/submit")) == (403, "deadline_passed")
+
+
+def test_send_only_for_an_open_week(mine: TestClient) -> None:
+    assert code(mine.post("/me/weeks/2027-01-17/submit")) == (403, "week_not_open")
+    assert code(mine.post("/me/weeks/2027-01-05/submit")) == (422, "not_a_week_start")
+
+
+# The deadline
+
+
+def test_a_manager_sets_and_moves_the_deadline(office: TestClient, mine: TestClient) -> None:
+    first = office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00Z"})
+    moved = office.put(
+        f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-02T20:00:00+02:00"}
+    )
+
+    assert first.status_code == moved.status_code == 200
+    assert first.json()["edit_deadline"] == "2027-01-01T14:00:00+02:00"  # shown in Israel time
+    assert datetime.fromisoformat(week(mine)["deadline"]) == datetime(
+        2027, 1, 2, 20, 0, tzinfo=LOCAL_ZONE
+    )
+
+
+def test_moving_the_deadline_earlier_closes_the_week(office: TestClient, mine: TestClient) -> None:
+    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2026-12-28T11:00:00+02:00"})
+
+    assert code(mine.post("/constraints", json=constraint_body())) == (403, "deadline_passed")
+
+    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00+02:00"})
+    add(mine)  # open again
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        (f"/weeks/{WEEK}/deadline", {"edit_deadline": "2027-01-01T12:00:00"}),  # no time zone
+        ("/weeks/2027-01-04/deadline", {"edit_deadline": "2027-01-01T12:00:00+02:00"}),
+    ],
+)
+def test_a_bad_deadline_is_refused(office: TestClient, path: str, body: dict[str, str]) -> None:
+    assert office.put(path, json=body).status_code == 422
+
+
+# The manager's view of the week
+
+
+def test_the_manager_sees_who_submitted_their_counts_and_open_days(
+    session: Session,
+    office: TestClient,
+    mine: TestClient,
+    aviv: Employee,
+    noa: Employee,
+    boss: Employee,
+) -> None:
+    # Aviv: busy all Monday and Friday, asks for 5, and sends.
+    monday = datetime(2027, 1, 4, 0, 0, tzinfo=LOCAL_ZONE)
+    friday = datetime(2027, 1, 8, 9, 0, tzinfo=LOCAL_ZONE)
+    add(mine, start_at=monday.isoformat(), end_at=(monday + timedelta(hours=24)).isoformat())
+    add(mine, start_at=friday.isoformat(), end_at=(friday + timedelta(hours=2)).isoformat())
+    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 5})
+    mine.post(f"/me/weeks/{WEEK}/submit")
+    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00+02:00"})
+
+    status = office.get(f"/weeks/{WEEK}/status").json()
+
+    # The general manager is not expected to submit.
+    assert (status["submitted_count"], status["expected_count"]) == (1, 2)
+    assert datetime.fromisoformat(status["deadline"]) == datetime(
+        2027, 1, 1, 12, 0, tzinfo=LOCAL_ZONE
+    )
+    by_name = {row["first_name"]: row for row in status["employees"]}
+    assert set(by_name) == {"aviv", "noa"}
+    assert by_name["aviv"]["submitted"] is True
+    assert by_name["aviv"]["desired_shifts"] == 5
+    assert by_name["aviv"]["open_days"] == {"weekdays": 4, "weekend": 1}
+    # Noa sent nothing: available all week, with the contract's count.
+    assert by_name["noa"]["submitted"] is False
+    assert by_name["noa"]["desired_shifts"] == noa.shifts_per_week
+    assert by_name["noa"]["open_days"] == {"weekdays": 5, "weekend": 2}
+    assert "wedding" not in str(status)  # no reasons on this screen
+
+
+def test_a_non_submitters_own_entries_do_not_count_in_the_view(
+    office: TestClient, mine: TestClient
+) -> None:
+    monday = datetime(2027, 1, 4, 0, 0, tzinfo=LOCAL_ZONE)
+    add(mine, start_at=monday.isoformat(), end_at=(monday + timedelta(hours=24)).isoformat())
+    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 1})
+
+    [aviv_row] = [
+        row
+        for row in office.get(f"/weeks/{WEEK}/status").json()["employees"]
+        if row["first_name"] == "aviv"
+    ]
+
+    # Not sent, so treated as available all week with the contract's count.
+    assert aviv_row["open_days"] == {"weekdays": 5, "weekend": 2}
+    assert aviv_row["desired_shifts"] == 4
+
+
+def test_the_status_needs_a_sunday(office: TestClient) -> None:
+    assert code(office.get("/weeks/2027-01-04/status")) == (422, "not_a_week_start")
