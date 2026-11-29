@@ -1,5 +1,6 @@
-"""Client shifts: creating them, the week's list with its "חסר" positions, cancelling
-and deleting. General managers only: employees see shifts only in a published roster.
+"""Client shifts: creating them, the week's list with its "חסר" positions, changing,
+cancelling and deleting them, and removing a person from a position. General managers
+only: employees see shifts only in a published roster.
 """
 
 from datetime import date, datetime, timedelta
@@ -15,8 +16,10 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.local_time import LOCAL_ZONE
 from app.models import (
+    Absence,
     Assignment,
     Employee,
+    EmployeeConstraint,
     JobRole,
     Platform,
     ShiftDemand,
@@ -24,7 +27,7 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import shifts
+from app.services import assignments, shift_changes, shifts
 from app.services.shifts import Cancellation
 
 router = APIRouter(tags=["managers"])
@@ -35,6 +38,13 @@ MAX_VEHICLES = 10
 
 
 # Request bodies
+
+
+def _check_times(report: datetime, takeoff: datetime, landing: datetime, end: datetime) -> None:
+    if not report <= takeoff <= landing <= end:
+        raise ValueError("times must be report <= takeoff <= landing <= end")
+    if report == end:
+        raise ValueError("a shift must last some time")
 
 
 class VehicleChoice(BaseModel):
@@ -74,11 +84,36 @@ class NewShift(BaseModel):
 
     @model_validator(mode="after")
     def _times_in_order(self) -> Self:
-        if not self.report_at <= self.takeoff_at <= self.landing_at <= self.end_at:
-            raise ValueError("times must be report <= takeoff <= landing <= end")
-        if self.report_at == self.end_at:
-            raise ValueError("a shift must last some time")
+        _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
         return self
+
+
+class ChangedShift(BaseModel):
+    """Everything the shift form shows, except the vehicles."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    version: int
+    platform: Platform
+    location: str = Field(min_length=1, max_length=LOCATION_LENGTH)
+    report_at: AwareDatetime
+    takeoff_at: AwareDatetime
+    landing_at: AwareDatetime
+    end_at: AwareDatetime
+    operators: int = Field(ge=1, le=MAX_CREW)
+    technicians: int = Field(ge=1, le=MAX_CREW)
+
+    @model_validator(mode="after")
+    def _times_in_order(self) -> Self:
+        _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
+        return self
+
+
+class ChangedVehicles(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int
+    vehicles: list[VehicleChoice] = Field(max_length=MAX_VEHICLES)
 
 
 # Responses
@@ -137,6 +172,26 @@ class ShiftOut(BaseModel):
     cancellation: CancellationOut | None
 
 
+class ConflictOut(BaseModel):
+    kind: str  # "constraint" or "absence"
+    start_at: datetime
+    end_at: datetime
+    reason: str
+
+
+class PersonToAskOut(PersonOut):
+    shift_id: int
+    # Empty when nothing is entered for that time. They still need to be asked.
+    conflicts: list[ConflictOut]
+
+
+class ChangeOut(BaseModel):
+    # The changed shift, followed by the other shift of its mission if its hours moved.
+    shifts: list[ShiftOut]
+    # After a change of report or end time: who the manager has to ask.
+    to_ask: list[PersonToAskOut]
+
+
 def _local(moment: datetime) -> datetime:
     return moment.astimezone(LOCAL_ZONE)
 
@@ -176,14 +231,14 @@ def _cancellation_out(
 def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
     """Built with one query per kind of row, not one per shift."""
     shift_ids = [shift.id for shift in rows]
-    assignments = (
+    on_shifts = (
         list(database.scalars(select(Assignment).where(Assignment.shift_demand_id.in_(shift_ids))))
         if shift_ids
         else []
     )
-    by_slot = {assignment.roster_slot_id: assignment for assignment in assignments}
+    by_slot = {assignment.roster_slot_id: assignment for assignment in on_shifts}
     cancellations = {shift.id: shifts.cancellation_of(database, shift) for shift in rows}
-    person_ids = {a.employee_id for a in assignments} | {
+    person_ids = {a.employee_id for a in on_shifts} | {
         worker.employee_id
         for cancellation in cancellations.values()
         if cancellation is not None
@@ -259,6 +314,73 @@ def _find(database: Session, shift_id: int, version: int | None = None) -> Shift
     return shift
 
 
+def _vehicles(database: Session, choices: list[VehicleChoice]) -> list[Vehicle | VehicleLicense]:
+    result: list[Vehicle | VehicleLicense] = []
+    for choice in choices:
+        if choice.vehicle_id is None:
+            assert choice.license_required is not None  # checked by VehicleChoice
+            result.append(choice.license_required)
+            continue
+        vehicle = database.get(Vehicle, choice.vehicle_id)
+        if vehicle is None:
+            raise _not_found()
+        result.append(vehicle)
+    return result
+
+
+def _vehicle_twice() -> ApiError:
+    return ApiError(status.HTTP_409_CONFLICT, "vehicle_twice")
+
+
+def _cancelled() -> ApiError:
+    return ApiError(status.HTTP_409_CONFLICT, "shift_cancelled")
+
+
+def _person(employee: Employee) -> dict[str, object]:
+    return {
+        "employee_id": employee.id,
+        "first_name": employee.first_name,
+        "last_name": employee.last_name,
+    }
+
+
+def _blocked(blockers: shift_changes.Blockers) -> ApiError:
+    """Everything in the way, at once, so the manager can deal with it and save again."""
+    return ApiError(
+        status.HTTP_409_CONFLICT,
+        "change_blocked",
+        {
+            "not_certified": [_person(employee) for employee in blockers.not_certified],
+            "overlapping": [
+                _person(overlap.employee)
+                | {
+                    "shift_id": overlap.shift.id,
+                    "report_at": _local(overlap.shift.report_at).isoformat(),
+                    "end_at": _local(overlap.shift.end_at).isoformat(),
+                }
+                for overlap in blockers.overlapping
+            ],
+            "too_many": [
+                {
+                    "job_role": group.job_role,
+                    "remove": group.remove,
+                    "people": [_person(employee) for employee in group.people],
+                }
+                for group in blockers.too_many
+            ],
+        },
+    )
+
+
+def _conflict_out(entry: EmployeeConstraint | Absence) -> ConflictOut:
+    return ConflictOut(
+        kind="absence" if isinstance(entry, Absence) else "constraint",
+        start_at=_local(entry.start_at),
+        end_at=_local(entry.end_at),
+        reason=entry.reason,
+    )
+
+
 # Requests
 
 
@@ -288,18 +410,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
         shift_type = database.get(ShiftType, body.shift_type_id)
         if shift_type is None:
             raise _not_found()
-    vehicles: list[Vehicle | VehicleLicense] | None = None
-    if body.vehicles is not None:
-        vehicles = []
-        for choice in body.vehicles:
-            if choice.vehicle_id is None:
-                assert choice.license_required is not None
-                vehicles.append(choice.license_required)
-                continue
-            vehicle = database.get(Vehicle, choice.vehicle_id)
-            if vehicle is None:
-                raise _not_found()
-            vehicles.append(vehicle)
+    vehicles = None if body.vehicles is None else _vehicles(database, body.vehicles)
     try:
         shift = shifts.create_shift(
             database,
@@ -321,7 +432,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
         ) from None
     except IntegrityError:
         # The same saved vehicle twice on one shift.
-        raise ApiError(status.HTTP_409_CONFLICT, "vehicle_twice") from None
+        raise _vehicle_twice() from None
     [result] = _shifts_out(database, [shift])
     database.commit()
     return result
@@ -359,3 +470,94 @@ def delete_shift(
     except shifts.ShiftHasPeopleError:
         raise ApiError(status.HTTP_409_CONFLICT, "shift_has_people") from None
     database.commit()
+
+
+@router.put("/shifts/{shift_id}")
+def change_shift(
+    shift_id: int, body: ChangedShift, login: ManagerLogin, database: DatabaseSession
+) -> ChangeOut:
+    """Nobody is removed automatically. A change that cannot be saved answers
+    `change_blocked` with who is in the way. A change of report or end time returns
+    the people to ask, and applies to both shifts of a two-platform mission.
+    """
+    shift = _find(database, shift_id, body.version)
+    details = shift_changes.Details(**body.model_dump(exclude={"version"}))
+    try:
+        change = shift_changes.change_shift(database, login.employee, shift, details)
+    except shift_changes.ChangeBlockedError as error:
+        raise _blocked(error.blockers) from None
+    except shift_changes.SamePlatformError:
+        raise ApiError(status.HTTP_409_CONFLICT, "same_platform_in_mission") from None
+    except shift_changes.PartnerTimesError:
+        raise ApiError(status.HTTP_409_CONFLICT, "partner_flight_outside_hours") from None
+    except assignments.CancelledShiftError:
+        raise _cancelled() from None
+    except assignments.OverlapError:
+        raise ApiError(status.HTTP_409_CONFLICT, "stale_data") from None
+    result = ChangeOut(
+        shifts=_shifts_out(database, change.shifts),
+        to_ask=[
+            PersonToAskOut(
+                employee_id=person.employee.id,
+                first_name=person.employee.first_name,
+                last_name=person.employee.last_name,
+                shift_id=person.shift.id,
+                conflicts=[_conflict_out(entry) for entry in person.conflicts],
+            )
+            for person in change.to_ask
+        ],
+    )
+    database.commit()
+    return result
+
+
+@router.put("/shifts/{shift_id}/vehicles")
+def change_vehicles(
+    shift_id: int, body: ChangedVehicles, login: ManagerLogin, database: DatabaseSession
+) -> ShiftOut:
+    """Replace the shift's list of vehicles."""
+    shift = _find(database, shift_id, body.version)
+    vehicles = _vehicles(database, body.vehicles)
+    try:
+        shift_changes.replace_vehicles(database, login.employee, shift, vehicles)
+    except assignments.CancelledShiftError:
+        raise _cancelled() from None
+    except IntegrityError:
+        raise _vehicle_twice() from None
+    [result] = _shifts_out(database, [shift])
+    database.commit()
+    return result
+
+
+@router.delete("/shifts/{shift_id}/positions/{slot_id}/person")
+def remove_person(
+    shift_id: int,
+    slot_id: int,
+    employee_id: Annotated[int, Query()],
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> list[ShiftOut]:
+    """Take a person off a position, which then shows as missing.
+
+    `employee_id` is who the screen showed there, so that someone else who was put there
+    in the meantime is not removed. Removing a lead who also leads the other shift of
+    a mission removes them from both; every changed shift is returned.
+    """
+    shift = _find(database, shift_id)
+    assignment = database.scalars(
+        select(Assignment).where(
+            Assignment.shift_demand_id == shift.id, Assignment.roster_slot_id == slot_id
+        )
+    ).first()
+    if assignment is None:
+        raise _not_found()
+    if assignment.employee_id != employee_id:
+        raise ApiError(status.HTTP_409_CONFLICT, "stale_data")
+    copies = database.scalars(
+        select(Assignment.shift_demand_id).where(Assignment.shared_with_id == assignment.id)
+    ).all()
+    assignments.unassign(database, login.employee, assignment)
+    changed = [shift, *(database.get_one(ShiftDemand, other) for other in copies)]
+    result = _shifts_out(database, changed)
+    database.commit()
+    return result

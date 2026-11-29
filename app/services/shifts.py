@@ -50,7 +50,7 @@ class Cancellation:
     workers: list[CancelledAssignment]
 
 
-def _shift_vehicle(choice: Vehicle | VehicleLicense) -> ShiftVehicle:
+def shift_vehicle(choice: Vehicle | VehicleLicense) -> ShiftVehicle:
     """Build a row from a saved vehicle, or from only the license that will be needed."""
     if isinstance(choice, Vehicle):
         return ShiftVehicle(vehicle_id=choice.id, license_required=choice.license_required)
@@ -107,8 +107,7 @@ def create_shift(
             for position in range(LEAD_POSITION, LEAD_POSITION + count)
         ],
         vehicles=[
-            _shift_vehicle(choice)
-            for choice in (DEFAULT_VEHICLES if vehicles is None else vehicles)
+            shift_vehicle(choice) for choice in (DEFAULT_VEHICLES if vehicles is None else vehicles)
         ],
     )
     session.add(shift)
@@ -117,12 +116,12 @@ def create_shift(
 
 
 def choose_vehicle(
-    session: Session, manager: Employee, shift_vehicle: ShiftVehicle, vehicle: Vehicle
+    session: Session, manager: Employee, row: ShiftVehicle, vehicle: Vehicle
 ) -> None:
     """Pick the saved vehicle for a shift. Its license replaces the requirement."""
     require_manager(manager)
-    shift_vehicle.vehicle_id = vehicle.id
-    shift_vehicle.license_required = vehicle.license_required
+    row.vehicle_id = vehicle.id
+    row.license_required = vehicle.license_required
     session.flush()
 
 
@@ -161,6 +160,8 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
     Who was on it is kept for their compensation. Cancelling twice keeps the first time.
     """
     require_manager(manager)
+    # Held until the transaction ends, so that nobody is assigned while it is cancelled.
+    session.refresh(shift, with_for_update=True)
     if shift.cancelled_at is not None:
         found = cancellation_of(session, shift)
         assert found is not None

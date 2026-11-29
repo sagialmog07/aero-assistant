@@ -94,6 +94,9 @@ def check_person(
     confirm_unavailable: bool,
 ) -> None:
     """Raise if the person may not take the slot, or is unavailable and unconfirmed."""
+    # Read again under a shared lock, so that a change to the shift happening at this
+    # moment (times, platform, cancellation) finishes first and is seen here.
+    session.refresh(shift, with_for_update={"read": True})
     if shift.cancelled_at is not None:
         raise CancelledShiftError
     # Read again under a shared lock: a deactivation happening at this moment either
