@@ -9,7 +9,7 @@ A shared lead on a two-platform mission is in `app/services/missions.py`.
 Functions flush but do not commit.
 """
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -33,6 +33,10 @@ from app.services.submissions import week_entries
 
 class NotQualifiedError(Exception):
     """The person may not fill this position."""
+
+
+class DeactivatedError(Exception):
+    """The person left the department and cannot be assigned."""
 
 
 class OverlapError(Exception):
@@ -86,6 +90,11 @@ def check_person(
     confirm_unavailable: bool,
 ) -> None:
     """Raise if the person may not take the slot, or is unavailable and unconfirmed."""
+    # Read again under a shared lock: a deactivation happening at this moment either
+    # finishes first and is seen here, or waits and then removes the new assignment.
+    session.refresh(employee, with_for_update={"read": True})
+    if employee.deactivated_at is not None:
+        raise DeactivatedError
     if not is_qualified(employee, slot, shift.platform):
         raise NotQualifiedError
     if not confirm_unavailable:
@@ -133,6 +142,23 @@ def unassign(session: Session, manager: Employee, assignment: Assignment) -> Non
     require_manager(manager)
     session.delete(assignment)
     session.flush()
+
+
+def remove_future_assignments(session: Session, employee_id: int) -> list[Assignment]:
+    """Empty the positions of shifts that have not started. Returns what was removed.
+
+    A shift already in progress keeps its person, because they are working it. A shared
+    lead on a two-platform mission is removed from both shifts.
+    """
+    query = (
+        select(Assignment)
+        .where(Assignment.employee_id == employee_id, Assignment.start_at > local_time.now())
+        .order_by(Assignment.start_at, Assignment.id)
+    )
+    removed = list(session.scalars(query))
+    ids = [assignment.id for assignment in removed]
+    session.execute(delete(Assignment).where(Assignment.id.in_(ids)))
+    return removed
 
 
 def upcoming_assignments(session: Session, employee_id: int) -> list[Assignment]:

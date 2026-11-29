@@ -21,6 +21,8 @@ class Action(StrEnum):
     PASSWORD_RESET = "password_reset"
     USER_BLOCKED = "user_blocked"
     USER_UNBLOCKED = "user_unblocked"
+    USER_DEACTIVATED = "user_deactivated"
+    USER_REACTIVATED = "user_reactivated"
     LOGIN_UNLOCKED = "login_unlocked"
     SIGNUP_PLACES_OPENED = "signup_places_opened"
     KM_APPROVED = "km_approved"
