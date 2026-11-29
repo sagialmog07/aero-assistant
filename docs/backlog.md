@@ -66,8 +66,11 @@ Done means:
 - [x] Employee endpoints: set desired shift count (0 to 7, even above the contract) and submit the week (tested)
 - [x] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
-- [ ] Coordinator endpoints: manage shift types, and create a shift from a type
-- [ ] Editing a shift's times or platform rechecks its assigned people (certifications, constraints, absences) and, for a two-platform mission, that the report and end times still match (tested)
+- [ ] Cancelling a shift with people on it keeps it, marked cancelled, and records for each worker how long before the report time it was cancelled (for compensation); the workers are freed for other shifts. A shift with nobody on it can be deleted (tested)
+- [x] Coordinator endpoints: manage shift types (tested)
+- [ ] Coordinator endpoints: create a shift from a type or by hand, list a week's shifts with their positions and vehicles
+- [ ] Editing a shift's times or platform rechecks its assigned people and, for a two-platform mission, that the report and end times still match (tested). A constraint or absence does not block the change: the manager gets the list of people to ask. A clash with another shift or a missing certification blocks it until that person is removed
+- [ ] Making a shift's crew smaller never removes a person by itself: when the positions are filled, the manager is told how many to remove and who is on them, and chooses (tested)
 - [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
@@ -135,6 +138,7 @@ Done means:
 - [ ] A notification table: each user's in-app inbox, read and unread
 - [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
 - [ ] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
+- [ ] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
 - [ ] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
 - [ ] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
 
