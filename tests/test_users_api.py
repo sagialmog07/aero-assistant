@@ -102,6 +102,13 @@ def office(anonymous: TestClient, boss: UserAccount) -> Iterator[TestClient]:
         yield client
 
 
+SHIFT_TYPE: dict[str, Any] = {
+    "name": "netz",
+    "platform": "2c",
+    "operators_required": 3,
+    "technicians_required": 2,
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -115,6 +122,10 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/users/{user}/reactivate", None),
     ("PUT", "/weeks/{week}/deadline", {"edit_deadline": "2027-01-08T12:00:00+02:00"}),
     ("GET", "/weeks/{week}/status", None),
+    ("GET", "/shift-types", None),
+    ("POST", "/shift-types", SHIFT_TYPE),
+    ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),
+    ("DELETE", "/shift-types/{type}?version=1", None),
 ]
 
 
@@ -129,7 +140,7 @@ def test_only_a_general_manager_may_use_these_requests(
     path: str,
     body: dict[str, Any] | None,
 ) -> None:
-    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10")
+    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10", type=1)
 
     assert anonymous.request(method, url, json=body).status_code == 401
 
@@ -152,7 +163,12 @@ def test_every_manager_request_is_covered_above() -> None:
         if "managers" in operation.get("tags", [])
     }
     covered = {
-        (method, path.format(pending="{account_id}", user="{account_id}", week="{week_start}"))
+        (
+            method,
+            path.split("?")[0].format(
+                pending="{account_id}", user="{account_id}", week="{week_start}", type="{type_id}"
+            ),
+        )
         for method, path, _ in MANAGER_REQUESTS
     }
 
