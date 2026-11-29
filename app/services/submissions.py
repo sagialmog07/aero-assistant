@@ -19,9 +19,11 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
+from app.models.submission import MAX_DESIRED_SHIFTS
 from app.services import audit
 from app.services.calendar import approved_absences
 from app.services.constraints import counted_entries
+from app.services.open_days import OpenDays, open_days
 from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
 from app.services.weeks import (
     DeadlinePassedError,
@@ -32,7 +34,7 @@ from app.services.weeks import (
 
 
 class TooManyShiftsError(Exception):
-    """A manager's number must be between zero and the worker's contract."""
+    """An employee asks for 0 to 7 shifts; a manager sets 0 up to the worker's contract."""
 
 
 @dataclass(frozen=True)
@@ -111,8 +113,11 @@ def _get_or_add_submission(
 def set_desired_shifts(
     session: Session, actor: Employee, employee_id: int, week_start: date, count: int
 ) -> WeeklySubmission:
-    """How many shifts the week should have. A manager enters it for a worker who did
-    not submit, and may not go above that worker's contract.
+    """How many shifts the week should have.
+
+    The employee may ask for more than their contract, up to one a day, and the manager
+    decides. A manager enters a number for a worker who did not submit, and may not go
+    above that worker's contract.
     """
     require_owner_or_manager(actor, employee_id)
     _require_sunday(week_start)
@@ -123,6 +128,8 @@ def set_desired_shifts(
         contract = session.get_one(Employee, employee_id).shifts_per_week
         if not 0 <= count <= contract:
             raise TooManyShiftsError
+    elif not 0 <= count <= MAX_DESIRED_SHIFTS:
+        raise TooManyShiftsError
 
     submission = _get_or_add_submission(session, employee_id, week_start)
     if by_manager:
@@ -191,6 +198,9 @@ class WeekView:
     submitted: bool
     deadline: datetime | None
     editable: bool  # whether the viewer may still change this week
+    desired_shifts: int | None  # the employee's own number
+    manager_desired_shifts: int | None
+    contract_shifts: int
 
 
 def _week_rows(
@@ -246,6 +256,55 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
         submitted=submission is not None and submission.submitted_at is not None,
         deadline=None if deadline is None else deadline.edit_deadline,
         editable=editable,
+        desired_shifts=None if submission is None else submission.desired_shifts,
+        manager_desired_shifts=None if submission is None else submission.manager_desired_shifts,
+        contract_shifts=session.get_one(Employee, employee_id).shifts_per_week,
+    )
+
+
+@dataclass(frozen=True)
+class EmployeeWeekStatus:
+    employee: Employee
+    submitted: bool
+    desired_shifts: int  # what the scheduler will use
+    open_days: OpenDays
+
+
+@dataclass(frozen=True)
+class WeekOverview:
+    """The manager's screen for a week: "submitted 11/12", and each person's week."""
+
+    deadline: datetime | None
+    employees: list[EmployeeWeekStatus]
+
+
+def week_overview(session: Session, manager: Employee, week_start: date) -> WeekOverview:
+    """For general managers. Covers the people expected to submit (see `submission_status`).
+
+    One query set per employee: fine for a department, worth batching if it grows large.
+    """
+    require_manager(manager)
+    _require_sunday(week_start)
+    status = submission_status(session, week_start)
+    sent = {employee.id for employee in status.submitted}
+    people = sorted(
+        [*status.submitted, *status.missing],
+        key=lambda employee: (employee.first_name, employee.last_name, employee.id),
+    )
+    rows = []
+    for employee in people:
+        entries = week_entries(session, employee, week_start)
+        rows.append(
+            EmployeeWeekStatus(
+                employee=employee,
+                submitted=employee.id in sent,
+                desired_shifts=entries.desired_shifts,
+                open_days=open_days(week_start, [*entries.constraints, *entries.absences]),
+            )
+        )
+    deadline = find_deadline(session, week_start)
+    return WeekOverview(
+        deadline=None if deadline is None else deadline.edit_deadline, employees=rows
     )
 
 

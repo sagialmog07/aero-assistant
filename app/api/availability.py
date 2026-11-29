@@ -17,7 +17,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import DatabaseSession, ReadyLogin
+from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.local_time import LOCAL_ZONE
 from app.models import Absence, DayPreference, Employee, EmployeeConstraint, PermissionRole
@@ -26,6 +26,8 @@ from app.services.permissions import NotOwnerError
 from app.services.weeks import DeadlinePassedError, WeekNotOpenError
 
 router = APIRouter(tags=["availability"])
+# General managers only; tagged so that tests/test_users_api.py checks each one.
+managers_router = APIRouter(tags=["managers"])
 
 # A reason is a word or two ("wedding"); details are a sentence or two.
 REASON_LENGTH = 100
@@ -120,6 +122,11 @@ class WeekOut(BaseModel):
     deadline: datetime | None
     editable: bool
     submitted: bool
+    # The employee's own number, a manager's number, and the contract. If the employee
+    # does not submit, the manager's number counts, or else the contract.
+    desired_shifts: int | None
+    manager_desired_shifts: int | None
+    contract_shifts: int
     constraints: list[ConstraintOut]
     preferences: list[PreferenceOut]
     absences: list[AbsenceOut]
@@ -229,6 +236,9 @@ def _week(database: Session, viewer: Employee, employee_id: int, week_start: dat
         deadline=None if view.deadline is None else _local(view.deadline),
         editable=view.editable,
         submitted=view.submitted,
+        desired_shifts=view.desired_shifts,
+        manager_desired_shifts=view.manager_desired_shifts,
+        contract_shifts=view.contract_shifts,
         constraints=[_constraint_out(row) for row in view.constraints],
         preferences=[_preference_out(row) for row in view.preferences],
         absences=[_absence_out(row) for row in view.absences],
@@ -374,3 +384,146 @@ def delete_preference(
     except _REFUSALS as error:
         raise _week_refusal(error) from None
     database.commit()
+
+
+# The weekly submission: shift count, "send", deadline and the manager's view
+
+
+class DesiredShifts(_Strict):
+    # The service applies the real limit: 7 for the employee, the contract for a manager.
+    count: int = Field(ge=0, le=100)
+
+
+def _set_desired(
+    database: Session, actor: Employee, employee_id: int, week_start: date, count: int
+) -> WeekOut:
+    try:
+        submissions.set_desired_shifts(database, actor, employee_id, week_start, count)
+    except NotOwnerError:
+        raise _not_found() from None
+    except submissions.TooManyShiftsError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_shifts") from None
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    except _REFUSALS as error:
+        raise _week_refusal(error) from None
+    database.commit()
+    return _week(database, actor, employee_id, week_start)
+
+
+@router.put("/me/weeks/{week_start}/desired-shifts")
+def set_my_desired_shifts(
+    week_start: date, body: DesiredShifts, login: ReadyLogin, database: DatabaseSession
+) -> WeekOut:
+    """From 0 to 7, even above the contract; the manager decides."""
+    return _set_desired(database, login.employee, login.employee.id, week_start, body.count)
+
+
+@router.put("/employees/{employee_id}/weeks/{week_start}/desired-shifts")
+def set_employee_desired_shifts(
+    employee_id: int,
+    week_start: date,
+    body: DesiredShifts,
+    login: ReadyLogin,
+    database: DatabaseSession,
+) -> WeekOut:
+    """For a general manager: from 0 up to the worker's contract, at any time."""
+    if database.get(Employee, employee_id) is None:
+        raise _not_found()
+    return _set_desired(database, login.employee, employee_id, week_start, body.count)
+
+
+@router.post("/me/weeks/{week_start}/submit")
+def submit_my_week(week_start: date, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
+    """The "send" button. Only the employee presses it; editing stays open until the
+    deadline, and changes after "send" need no second "send".
+    """
+    try:
+        submissions.submit_week(database, login.employee, login.employee.id, week_start)
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    except _REFUSALS as error:
+        raise _week_refusal(error) from None
+    database.commit()
+    return _week(database, login.employee, login.employee.id, week_start)
+
+
+class DeadlineIn(_Strict):
+    edit_deadline: AwareDatetime
+
+
+class DeadlineOut(BaseModel):
+    week_start: date
+    edit_deadline: datetime
+
+
+@managers_router.put("/weeks/{week_start}/deadline")
+def set_deadline(
+    week_start: date, body: DeadlineIn, login: ManagerLogin, database: DatabaseSession
+) -> DeadlineOut:
+    """Set or move the week's deadline. Moving it later opens the week again."""
+    try:
+        deadline = submissions.set_deadline(
+            database, login.employee, week_start, body.edit_deadline
+        )
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    result = DeadlineOut(week_start=week_start, edit_deadline=_local(deadline.edit_deadline))
+    database.commit()
+    return result
+
+
+class OpenDaysOut(BaseModel):
+    weekdays: int  # Sunday to Thursday
+    weekend: int  # Friday and Saturday
+
+
+class EmployeeStatusOut(BaseModel):
+    employee_id: int
+    first_name: str
+    last_name: str
+    submitted: bool
+    desired_shifts: int
+    open_days: OpenDaysOut
+
+
+class WeekStatusOut(BaseModel):
+    week_start: date
+    deadline: datetime | None
+    submitted_count: int
+    expected_count: int
+    employees: list[EmployeeStatusOut]
+
+
+@managers_router.get("/weeks/{week_start}/status")
+def week_status(week_start: date, login: ManagerLogin, database: DatabaseSession) -> WeekStatusOut:
+    """ "Submitted 11/12", and for each person: sent or not, shift count and open days.
+
+    General managers and deactivated people are not counted. No reasons are shown here.
+    """
+    try:
+        overview = submissions.week_overview(database, login.employee, week_start)
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    rows = [
+        EmployeeStatusOut(
+            employee_id=row.employee.id,
+            first_name=row.employee.first_name,
+            last_name=row.employee.last_name,
+            submitted=row.submitted,
+            desired_shifts=row.desired_shifts,
+            open_days=OpenDaysOut(weekdays=row.open_days.weekdays, weekend=row.open_days.weekend),
+        )
+        for row in overview.employees
+    ]
+    return WeekStatusOut(
+        week_start=week_start,
+        deadline=None if overview.deadline is None else _local(overview.deadline),
+        submitted_count=sum(row.submitted for row in rows),
+        expected_count=len(rows),
+        employees=rows,
+    )
+
+
+# Included with the rest of this file's requests.
+router.include_router(managers_router)
