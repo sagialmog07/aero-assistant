@@ -40,6 +40,10 @@ class ShiftDemand(Base):
     takeoff_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     landing_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # A cancelled shift is kept, because its workers may be owed compensation that
+    # depends on how long before the report time it was cancelled.
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     version: Mapped[int] = mapped_column()
 
     vehicles: Mapped[list["ShiftVehicle"]] = relationship(
@@ -59,6 +63,10 @@ class ShiftDemand(Base):
         # Lets an assignment's copy of the times be a foreign key (see assignment.py).
         UniqueConstraint("id", "report_at", "end_at"),
         CheckConstraint("trim(location) <> ''", name="location_not_blank"),
+        CheckConstraint(
+            "(cancelled_at IS NULL) = (cancelled_by_id IS NULL)",
+            name="cancellation_records_who_and_when",
+        ),
         CheckConstraint(
             "report_at <= takeoff_at AND takeoff_at <= landing_at "
             "AND landing_at <= end_at AND report_at < end_at",
@@ -100,5 +108,27 @@ class RosterSlot(Base):
         UniqueConstraint("shift_demand_id", "job_role", "position"),
         # Lets an assignment's copy of the slot be a foreign key.
         UniqueConstraint("id", "shift_demand_id", "job_role", "position"),
+        CheckConstraint("position >= 1", name="position_at_least_one"),
+    )
+
+
+class CancelledAssignment(Base):
+    """Who was on a shift when it was cancelled: the record behind their compensation.
+
+    The assignment itself is removed, so the person is free for other shifts. How early
+    the shift was cancelled is the shift's `report_at` minus its `cancelled_at`.
+    """
+
+    __tablename__ = "cancelled_assignment"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # No cascade: a shift with this record cannot be deleted, so the record stays.
+    shift_demand_id: Mapped[int] = mapped_column(ForeignKey("shift_demand.id"), index=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employee.id"))
+    job_role: Mapped[JobRole] = mapped_column(text_enum(JobRole, "job_role"))
+    position: Mapped[int]
+
+    __table_args__ = (
+        UniqueConstraint("shift_demand_id", "job_role", "position"),
         CheckConstraint("position >= 1", name="position_at_least_one"),
     )

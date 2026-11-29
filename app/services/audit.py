@@ -31,6 +31,7 @@ class Action(StrEnum):
     ABSENCE_REJECTED = "absence_rejected"
     ABSENCE_CANCELLED = "absence_cancelled"
     DEADLINE_SET = "deadline_set"
+    SHIFT_CANCELLED = "shift_cancelled"
 
 
 class Subject(StrEnum):
@@ -40,6 +41,7 @@ class Subject(StrEnum):
     KM_UPDATE = "km_update"
     ABSENCE = "absence"
     WEEK = "week"
+    SHIFT = "shift"
 
 
 def record(

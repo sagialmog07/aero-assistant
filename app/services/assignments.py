@@ -35,6 +35,10 @@ class NotQualifiedError(Exception):
     """The person may not fill this position."""
 
 
+class CancelledShiftError(Exception):
+    """The shift was cancelled, so nobody can be put on it."""
+
+
 class DeactivatedError(Exception):
     """The person left the department and cannot be assigned."""
 
@@ -90,6 +94,8 @@ def check_person(
     confirm_unavailable: bool,
 ) -> None:
     """Raise if the person may not take the slot, or is unavailable and unconfirmed."""
+    if shift.cancelled_at is not None:
+        raise CancelledShiftError
     # Read again under a shared lock: a deactivation happening at this moment either
     # finishes first and is seen here, or waits and then removes the new assignment.
     session.refresh(employee, with_for_update={"read": True})
@@ -172,7 +178,9 @@ def upcoming_assignments(session: Session, employee_id: int) -> list[Assignment]
 
 
 def missing_slots(session: Session, shift: ShiftDemand) -> list[RosterSlot]:
-    """The positions nobody fills, shown in red as "חסר"."""
+    """The positions nobody fills, shown in red as "חסר". None on a cancelled shift."""
+    if shift.cancelled_at is not None:
+        return []
     query = (
         select(RosterSlot)
         .outerjoin(Assignment, Assignment.roster_slot_id == RosterSlot.id)

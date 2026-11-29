@@ -1,18 +1,24 @@
-"""Creating shifts and choosing their vehicles. Managers only.
+"""Creating, listing, cancelling and deleting shifts, and choosing vehicles. Managers only.
 
 Functions flush but do not commit: the caller decides.
 """
 
 from collections.abc import Sequence
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, exists, select
+from sqlalchemy.orm import Session, selectinload
 
+from app import local_time
 from app.local_time import has_time_zone
 from app.models import (
     LEAD_POSITION,
+    Assignment,
+    CancelledAssignment,
     Employee,
     JobRole,
+    JointMission,
     Platform,
     RosterSlot,
     ShiftDemand,
@@ -21,6 +27,8 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
+from app.services import audit
+from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
 
 DEFAULT_VEHICLES = (VehicleLicense.REGULAR, VehicleLicense.C1)
@@ -28,6 +36,18 @@ DEFAULT_VEHICLES = (VehicleLicense.REGULAR, VehicleLicense.C1)
 
 class InvalidShiftError(Exception):
     """The requested shift is missing information or breaks a rule."""
+
+
+class ShiftHasPeopleError(Exception):
+    """Only a shift nobody was ever on can be deleted. Cancel it instead."""
+
+
+@dataclass(frozen=True)
+class Cancellation:
+    cancelled_at: datetime
+    # How long before the report time. Negative if the shift had already started.
+    notice: timedelta
+    workers: list[CancelledAssignment]
 
 
 def _shift_vehicle(choice: Vehicle | VehicleLicense) -> ShiftVehicle:
@@ -104,3 +124,124 @@ def choose_vehicle(
     shift_vehicle.vehicle_id = vehicle.id
     shift_vehicle.license_required = vehicle.license_required
     session.flush()
+
+
+def week_shifts(session: Session, manager: Employee, week_start: date) -> list[ShiftDemand]:
+    """The shifts touching a week, by report time, with their positions and vehicles."""
+    require_manager(manager)
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+    query = (
+        select(ShiftDemand)
+        .where(ShiftDemand.report_at < ends, ShiftDemand.end_at > begins)
+        .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
+        .order_by(ShiftDemand.report_at, ShiftDemand.id)
+    )
+    return list(session.scalars(query))
+
+
+def cancellation_of(session: Session, shift: ShiftDemand) -> Cancellation | None:
+    if shift.cancelled_at is None:
+        return None
+    workers = session.scalars(
+        select(CancelledAssignment)
+        .where(CancelledAssignment.shift_demand_id == shift.id)
+        .order_by(CancelledAssignment.job_role, CancelledAssignment.position)
+    )
+    return Cancellation(
+        cancelled_at=shift.cancelled_at,
+        notice=shift.report_at - shift.cancelled_at,
+        workers=list(workers),
+    )
+
+
+def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Cancellation:
+    """Keep the shift, marked cancelled, and free everyone on it.
+
+    Who was on it is kept for their compensation. Cancelling twice keeps the first time.
+    """
+    require_manager(manager)
+    if shift.cancelled_at is not None:
+        found = cancellation_of(session, shift)
+        assert found is not None
+        return found
+
+    on_shift = list(
+        session.scalars(select(Assignment).where(Assignment.shift_demand_id == shift.id))
+    )
+    # A lead shared with the other shift of a mission is copied there with a pointer to
+    # this shift's row, and deleting the row would delete the copy too. That person
+    # still leads the other shift, so their copy is rebuilt there as an ordinary row.
+    shared_copies = list(
+        session.scalars(
+            select(Assignment).where(Assignment.shared_with_id.in_([a.id for a in on_shift]))
+        )
+    )
+    kept_elsewhere = [(copy.roster_slot_id, copy.employee_id) for copy in shared_copies]
+
+    shift.cancelled_at = local_time.now()
+    shift.cancelled_by_id = manager.id
+    for assignment in on_shift:
+        session.add(
+            CancelledAssignment(
+                shift_demand_id=shift.id,
+                employee_id=assignment.employee_id,
+                job_role=assignment.job_role,
+                position=assignment.position,
+            )
+        )
+    # One statement, so the database's own cascade from a row to its copy cannot clash
+    # with deleting the copy separately.
+    removed = [row.id for row in [*shared_copies, *on_shift]]
+    session.flush()
+    session.execute(delete(Assignment).where(Assignment.id.in_(removed)))
+    for row in [*shared_copies, *on_shift]:
+        session.expunge(row)
+    for slot_id, employee_id in kept_elsewhere:
+        slot = session.get_one(RosterSlot, slot_id)
+        other = session.get_one(ShiftDemand, slot.shift_demand_id)
+        session.add(new_assignment(slot, other, employee_id))
+    session.flush()
+
+    cancellation = cancellation_of(session, shift)
+    assert cancellation is not None
+    audit.record(
+        session,
+        audit.Action.SHIFT_CANCELLED,
+        manager,
+        audit.Subject.SHIFT,
+        subject_id=shift.id,
+        subject_name=shift.report_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+        before={"cancelled": False},
+        after={
+            "cancelled": True,
+            "notice_minutes": int(cancellation.notice.total_seconds() // 60),
+            "employee_ids": [worker.employee_id for worker in cancellation.workers],
+        },
+    )
+    return cancellation
+
+
+def delete_shift(session: Session, manager: Employee, shift: ShiftDemand) -> None:
+    """For a shift entered by mistake. One that has or had people must be cancelled."""
+    require_manager(manager)
+    had_people = session.scalar(
+        select(
+            exists().where(Assignment.shift_demand_id == shift.id)
+            | exists().where(CancelledAssignment.shift_demand_id == shift.id)
+        )
+    )
+    if had_people:
+        raise ShiftHasPeopleError
+    mission_id = shift.joint_mission_id
+    session.delete(shift)
+    session.flush()
+    if mission_id is not None:
+        # A mission needs both of its shifts; the other one becomes an ordinary shift.
+        for other in session.scalars(
+            select(ShiftDemand).where(ShiftDemand.joint_mission_id == mission_id)
+        ):
+            other.joint_mission_id = None
+        session.flush()
+        session.delete(session.get_one(JointMission, mission_id))
+        session.flush()

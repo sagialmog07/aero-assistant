@@ -11,6 +11,7 @@ from app.models.limits import LoginAttempt, SignupDay
 from app.models.session import UserSession
 from app.models.shift import (
     LEAD_POSITION,
+    CancelledAssignment,
     JointMission,
     RosterSlot,
     ShiftDemand,
@@ -27,6 +28,7 @@ __all__ = [
     "ApprovalStatus",
     "Assignment",
     "AuditEntry",
+    "CancelledAssignment",
     "CalendarEvent",
     "DayPreference",
     "DriverLicense",
