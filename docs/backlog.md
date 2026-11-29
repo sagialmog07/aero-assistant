@@ -62,7 +62,8 @@ Done means:
 - [x] Break-glass commands `reset-manager-password` and `unblock` in `app.cli`, for when every manager is locked out
 - [x] Sessions record when they were last used and the device; "my devices" lists them and lets the user log out one of them
 - [x] A manager can deactivate an employee who leaves, and reactivate them: their sessions end, they cannot log in or be assigned, shifts that have not started are emptied, and their history stays (tested)
-- [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week; up to 2 weeks ahead
+- [x] Employee endpoints: see the week, and add, edit and delete constraints and day preferences; up to 2 weeks ahead (tested)
+- [ ] Employee endpoints: set desired shift count and submit the week
 - [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)
 - [ ] Coordinator endpoints: manage shift types, and create a shift from a type
@@ -70,14 +71,14 @@ Done means:
 - [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
-- [ ] Tests: an employee cannot read another employee's constraints
-- [ ] Constraint reasons are visible only to the coordinator and the employee who wrote them (tested)
+- [x] Tests: an employee cannot read another employee's constraints
+- [x] Constraint reasons are visible only to the coordinator and the employee who wrote them; anyone else gets "not found" (tested)
 - [ ] Calendar endpoints: events, absence requests and approvals (visibility and permissions tested)
 - [ ] Coordinator view of submission status ("submitted 11/12") and per-employee open days
-- [ ] Stale writes return 409 Conflict through the `version` column (tested)
-- [ ] Time windows that cross midnight are validated and stored correctly (tested)
-- [ ] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested)
-- [ ] Coordinators can change any employee's constraints before and after the deadline (tested)
+- [ ] Stale writes return 409 Conflict through the `version` column (tested). Constraints and preferences are covered: each change sends the version it was based on
+- [x] Time windows that cross midnight are validated and stored correctly (tested)
+- [ ] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested). Constraints are covered; shifts come with their requests
+- [x] Coordinators can change any employee's constraints before and after the deadline (tested)
 
 ## 5. CI hardening
 
