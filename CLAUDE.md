@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for coding agents working in this repository. Read this file first, then `docs/spec.md` and `docs/decisions.md`.
+Guidance for coding agents working in this repository. Read this file first, then `docs/architecture.md` (where code goes), `docs/spec.md` and `docs/decisions.md`.
 
 ## Project
 
@@ -51,7 +51,8 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 10. **Keep the spec honest.** If a change alters behavior described in `docs/spec.md`, update the spec in the same PR. Unresolved questions live in section 4 of the spec.
 11. **Limit every input.** Text fields have a maximum length, lists are paginated, and errors use the shared format with a stable code (D9). Never put constraint reasons or secrets in logs or notifications.
 12. **Log sensitive actions.** Approvals, permission changes, resets, blocks, deactivations and similar actions write a row to the security audit log in the same transaction.
-13. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
+13. **Optional features stay removable.** An add-on the app can work without lives in `app/features/<name>/` with its own README, off-by-default setting, tables and migrations (see `docs/architecture.md`). Core code never imports it; `tests/test_architecture.py` enforces this and the other layer rules.
+14. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
 
 ## Domain glossary
 
@@ -61,6 +62,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.
 - **מושבת (deactivated):** an employee who left. They cannot log in and are not scheduled, but stay in past rosters. Different from blocked, which stops app access only.
+- **הצעות לאיוש (staffing suggestions):** an optional AI add-on (D10). For a missing slot it lists who to ask; the AI only orders people the rules already allow and never assigns. Uses RAG over the **managers' guide (מדריך)** and past **outcomes** (asked: agreed / declined).
 - **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **היעדרות (absence):** a future personal absence such as a vacation. Requires a manager's approval; only approved ones block scheduling. Separate from the weekly constraints.

@@ -7,6 +7,7 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 ## Docs
 
 - [`docs/spec.md`](docs/spec.md): product spec (Hebrew)
+- [`docs/architecture.md`](docs/architecture.md): where code goes, and how to add or remove a feature
 - [`docs/decisions.md`](docs/decisions.md): technical decisions
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
