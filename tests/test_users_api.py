@@ -111,6 +111,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/users/{user}/block", None),
     ("POST", "/users/{user}/unblock", None),
     ("GET", "/audit-log", None),
+    ("POST", "/users/{user}/deactivate", None),
+    ("POST", "/users/{user}/reactivate", None),
 ]
 
 
@@ -243,6 +245,7 @@ def test_lists_users_without_secrets(
         "last_name",
         "permission_role",
         "blocked",
+        "deactivated",
     }
 
 

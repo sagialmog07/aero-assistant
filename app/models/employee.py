@@ -1,6 +1,7 @@
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Index, false, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -65,6 +66,11 @@ class Employee(Base):
     is_shift_manager: Mapped[bool] = _flag()
     is_technical_lead: Mapped[bool] = _flag()
 
+    # Set when the person leaves. A deactivated employee cannot log in or be scheduled,
+    # and stays in past rosters. Cleared if they come back.
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deactivated_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
+
     # Optimistic locking: SQLAlchemy raises the number on each update, and an update
     # based on an older number fails instead of overwriting someone else's change.
     version: Mapped[int] = mapped_column()
@@ -88,4 +94,9 @@ class Employee(Base):
         _requires("technician_2c", "is_technician"),
         _requires("technician_3b", "is_technician"),
         _requires("is_technical_lead", "is_technician"),
+        CheckConstraint(
+            "(deactivated_at IS NULL) = (deactivated_by_id IS NULL)",
+            name="deactivation_records_who_and_when",
+        ),
+        CheckConstraint("deactivated_by_id <> id", name="cannot_deactivate_self"),
     )

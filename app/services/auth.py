@@ -5,7 +5,7 @@ from functools import lru_cache
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import UserAccount
+from app.models import Employee, UserAccount
 from app.services.login_limit import clear_attempts, count_attempt
 from app.services.passwords import hash_password, verify_password
 from app.services.sessions import create_session
@@ -21,6 +21,10 @@ class PendingAccountError(Exception):
 
 class BlockedAccountError(Exception):
     """A manager blocked this user."""
+
+
+class DeactivatedAccountError(Exception):
+    """The person left the department."""
 
 
 @lru_cache
@@ -48,9 +52,11 @@ def login(
     if not verify_password(account.password_hash, password):
         raise InvalidCredentialsError
     clear_attempts(session, username)
-    # Checked after the password, so only its owner learns that it is pending or blocked.
+    # Checked after the password, so only its owner learns the account's state.
     if account.employee_id is None:
         raise PendingAccountError
+    if session.get_one(Employee, account.employee_id).deactivated_at is not None:
+        raise DeactivatedAccountError
     if account.blocked_at is not None:
         raise BlockedAccountError
     return account, create_session(session, account.id, user_agent)

@@ -74,7 +74,7 @@ def reset_manager_password() -> int:
             accounts.server_reset_password(session, username, password)
             session.commit()
     except accounts.NotAManagerAccountError:
-        print("No general manager has that username.", file=sys.stderr)
+        print("No active general manager has that username.", file=sys.stderr)
     except WeakPasswordError as error:
         print(f"Password rejected: {error}.", file=sys.stderr)
     else:
@@ -91,7 +91,7 @@ def unblock() -> int:
             accounts.server_unblock(session, username)
             session.commit()
     except accounts.NotAManagerAccountError:
-        print("No general manager has that username.", file=sys.stderr)
+        print("No active general manager has that username.", file=sys.stderr)
         return 1
     print("The manager is not blocked.")
     return 0

@@ -52,6 +52,7 @@ class User(BaseModel):
     last_name: str
     permission_role: PermissionRole
     blocked: bool
+    deactivated: bool
 
 
 class PasswordResetRequest(BaseModel):
@@ -62,6 +63,11 @@ class UpcomingShift(BaseModel):
     shift_id: int
     start_at: datetime
     end_at: datetime
+
+
+class DeactivationResponse(BaseModel):
+    # These positions are now missing, and the manager has to fill them.
+    removed_shifts: list[UpcomingShift]
 
 
 class BlockResponse(BaseModel):
@@ -144,6 +150,7 @@ def list_users(login: ManagerLogin, database: DatabaseSession) -> list[User]:
             last_name=employee.last_name,
             permission_role=employee.permission_role,
             blocked=account.blocked_at is not None,
+            deactivated=employee.deactivated_at is not None,
         )
         for account, employee in accounts.approved_users(database, login.employee)
     ]
@@ -180,6 +187,8 @@ def block_user(account_id: int, login: ManagerLogin, database: DatabaseSession) 
         raise ApiError(status.HTTP_400_BAD_REQUEST, "cannot_block_self") from None
     except accounts.ManagerBlockedError:
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    except accounts.ManagerDeactivatedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
     assert account.employee_id is not None  # `_user_account` checked it
     shifts = [
         UpcomingShift(shift_id=a.shift_demand_id, start_at=a.start_at, end_at=a.end_at)
@@ -192,4 +201,41 @@ def block_user(account_id: int, login: ManagerLogin, database: DatabaseSession) 
 @router.post("/users/{account_id}/unblock", status_code=status.HTTP_204_NO_CONTENT)
 def unblock_user(account_id: int, login: ManagerLogin, database: DatabaseSession) -> None:
     accounts.unblock(database, login.employee, _user_account(database, account_id))
+    database.commit()
+
+
+@router.post("/users/{account_id}/deactivate")
+def deactivate_user(
+    account_id: int, login: ManagerLogin, database: DatabaseSession
+) -> DeactivationResponse:
+    """For a person who left: logs them out and empties their future shifts."""
+    account = _user_account(database, account_id)
+    try:
+        removed = accounts.deactivate(database, login.employee, account)
+    except accounts.CannotDeactivateSelfError:
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "cannot_deactivate_self") from None
+    except accounts.LastManagerError:
+        raise ApiError(status.HTTP_409_CONFLICT, "last_manager") from None
+    except accounts.ManagerBlockedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    except accounts.ManagerDeactivatedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
+    # Built before committing, which forgets the removed rows' values.
+    shifts = [
+        UpcomingShift(shift_id=a.shift_demand_id, start_at=a.start_at, end_at=a.end_at)
+        for a in removed
+    ]
+    database.commit()
+    return DeactivationResponse(removed_shifts=shifts)
+
+
+@router.post("/users/{account_id}/reactivate", status_code=status.HTTP_204_NO_CONTENT)
+def reactivate_user(account_id: int, login: ManagerLogin, database: DatabaseSession) -> None:
+    account = _user_account(database, account_id)
+    try:
+        accounts.reactivate(database, login.employee, account)
+    except accounts.ManagerBlockedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    except accounts.ManagerDeactivatedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
     database.commit()

@@ -171,6 +171,8 @@ def log_in(
         raise ApiError(status.HTTP_403_FORBIDDEN, "pending_approval") from None
     except auth.BlockedAccountError:
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    except auth.DeactivatedAccountError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
     must_change = account.must_change_password
     database.commit()
     set_session_cookie(response, token)
