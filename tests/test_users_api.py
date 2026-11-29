@@ -142,6 +142,9 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/shifts", NEW_SHIFT),
     ("POST", "/shifts/{shift}/cancel?version=1", None),
     ("DELETE", "/shifts/{shift}?version=1", None),
+    ("PUT", "/shifts/{shift}", NEW_SHIFT | {"version": 1}),
+    ("PUT", "/shifts/{shift}/vehicles", {"version": 1, "vehicles": []}),
+    ("DELETE", "/shifts/{shift}/positions/{slot}/person?employee_id=1", None),
 ]
 
 
@@ -156,7 +159,7 @@ def test_only_a_general_manager_may_use_these_requests(
     path: str,
     body: dict[str, Any] | None,
 ) -> None:
-    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10", type=1, shift=1)
+    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10", type=1, shift=1, slot=1)
 
     assert anonymous.request(method, url, json=body).status_code == 401
 
@@ -187,6 +190,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 week="{week_start}",
                 type="{type_id}",
                 shift="{shift_id}",
+                slot="{slot_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

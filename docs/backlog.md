@@ -65,12 +65,12 @@ Done means:
 - [x] Employee endpoints: see the week, and add, edit and delete constraints and day preferences; up to 2 weeks ahead (tested)
 - [x] Employee endpoints: set desired shift count (0 to 7, even above the contract) and submit the week (tested)
 - [x] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
-- [ ] Coordinator endpoints: edit client shift demand (platform, location, times, crew) and change a shift's vehicles; creating and deleting are done
+- [x] Coordinator endpoints: edit client shift demand (platform, location, times, crew), change a shift's vehicles, and remove a person from a position (tested)
 - [x] Cancelling a shift with people on it keeps it, marked cancelled, and records for each worker how long before the report time it was cancelled (for compensation); the workers are freed for other shifts. A shift with nobody on it can be deleted (tested)
 - [x] Coordinator endpoints: manage shift types (tested)
 - [x] Coordinator endpoints: create a shift from a type or by hand, list a week's shifts with their positions ("חסר" for empty ones) and vehicles (tested)
-- [ ] Editing a shift's times or platform rechecks its assigned people and, for a two-platform mission, that the report and end times still match (tested). A constraint or absence does not block the change: the manager gets the list of people to ask. A clash with another shift or a missing certification blocks it until that person is removed
-- [ ] Making a shift's crew smaller never removes a person by itself: when the positions are filled, the manager is told how many to remove and who is on them, and chooses (tested)
+- [x] Editing a shift's times or platform rechecks its assigned people and, for a two-platform mission, that the report and end times still match (tested). A constraint or absence does not block the change: the manager gets the list of people to ask. A clash with another shift or a missing certification blocks it until that person is removed
+- [x] Making a shift's crew smaller never removes a person by itself: when the positions are filled, the manager is told how many to remove and who is on them, and chooses (tested)
 - [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
@@ -80,7 +80,7 @@ Done means:
 - [x] Coordinator view of submission status ("submitted 11/12") and per-employee open days and shift count (tested)
 - [ ] Stale writes return 409 Conflict through the `version` column (tested). Constraints and preferences are covered: each change sends the version it was based on
 - [x] Time windows that cross midnight are validated and stored correctly (tested)
-- [ ] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested). Constraints are covered; shifts come with their requests
+- [x] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested)
 - [x] Coordinators can change any employee's constraints before and after the deadline (tested)
 
 ## 5. CI hardening
