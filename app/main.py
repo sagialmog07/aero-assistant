@@ -1,5 +1,8 @@
+"""Builds the app: the one place where every part is connected (docs/architecture.md)."""
+
 from fastapi import FastAPI
 
+from app import features
 from app.api import audit, auth, availability, errors, users
 from app.api.protection import RequestProtection
 
@@ -10,6 +13,8 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(audit.router)
 app.include_router(availability.router)
+# Optional add-ons, each switched on by its own setting.
+features.install_enabled(app)
 
 
 @app.get("/health")

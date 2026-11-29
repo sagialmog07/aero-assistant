@@ -96,6 +96,18 @@ Both run on the same input and are compared on: number of missing slots, how man
 - **Supply chain:** Dependabot, `pip-audit`, secret scanning with push protection, CodeQL, and branch protection on `main`.
 - **Errors:** one error format with stable codes; the frontend turns the codes into Hebrew text, so server messages never leak internal details.
 
+## D10. Optional AI staffing suggestions with RAG
+
+**Decided:** 2026-11-29. Refines D2's "possible later use" of an LLM.
+
+- When a position is missing, an optional feature suggests who to ask: free people first, then (after the roster is placed) people whose constraint looks minor.
+- **The AI never assigns and never filters.** Code picks the people the hard rules allow; the AI only orders the constrained ones and explains why. A wrong or manipulated answer can change the order, never break a rule.
+- **RAG:** the manager's written guide ("medical appointments are fixed") and past outcomes ("asked: agreed") are embedded and stored in Postgres with **pgvector**. For each request, the closest ones are retrieved and given to the model. Why: the model learns this department's own sense of what can move, and gets better as outcomes are recorded, with no training.
+- **Embeddings run locally** with a small multilingual model that handles Hebrew, so building the index sends nothing out. **Rating uses Claude** (`claude-opus-5-5`) through the Anthropic SDK with structured output.
+- **Privacy:** only reasons, details and times are sent, with people replaced by letters; names and ids never leave. Off by default; general managers only; reasons are never logged.
+- **Removable:** it lives in `app/features/staffing_suggestions/`, and core code never imports it (`tests/test_architecture.py`). Its packages are an optional extra. Removing it: see `docs/architecture.md`.
+- **Rules out:** an LLM choosing assignments; sending names to an outside service; a separate vector database.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

@@ -85,7 +85,7 @@ Done means:
 **Goal:** known-vulnerable dependencies, leaked secrets and unchecked merges are caught automatically.
 
 Done means:
-- [ ] Dependabot for Python packages and GitHub Actions (npm is added in slice 8)
+- [ ] Dependabot for Python packages and GitHub Actions (npm is added in slice 9)
 - [ ] `pip-audit` runs in CI and fails on a known vulnerability
 - [ ] GitHub secret scanning with push protection, and CodeQL code scanning
 - [ ] Branch protection on `main`: a pull request with passing CI is required to merge (the owner sets it in GitHub settings; steps in the README)
@@ -107,7 +107,25 @@ Done means:
 - [ ] A run has a time limit, and a test with realistic sizes stays within it
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
-## 7. Jobs and notifications
+## 7. Staffing suggestions (optional, AI)
+
+**Goal:** when a position is missing, the manager presses it and sees who to talk to. The feature is optional, off by default, and removable (D10, `docs/architecture.md`).
+
+Done means:
+- [ ] Lives in `app/features/staffing_suggestions/` with its README, setting (`SUGGESTIONS_ENABLED`, off by default) and its own tables and migrations; when off, its requests do not exist
+- [ ] Deterministic candidates, no AI: qualified for the position, no overlapping shift, not deactivated, no approved absence; free people below their weekly count first, then those at their count
+- [ ] After the roster is placed, also people whose constraint overlaps, rated by the AI for how movable the reason is; only minor ones are suggested, best first, each with a short Hebrew explanation
+- [ ] RAG: the manager's written guide and past outcomes ("asked: agreed / declined") are embedded locally and stored with pgvector; the closest ones are given to the AI with each request
+- [ ] The manager records the outcome of asking someone, which feeds later suggestions
+- [ ] Privacy: the AI receives reasons, details and times only, never names or ids (people become A, B, C); reasons are never logged; outcomes follow the 2-year cleanup (tested)
+- [ ] The AI only orders people the hard rules already allow, so no answer can break a rule; reasons are passed as data, and its output is validated
+- [ ] If the AI fails or times out, the deterministic list still comes back, marked "AI unavailable" (tested)
+- [ ] Ratings are cached per constraint version
+- [ ] Tests use fake embedder and rater and never call the internet; a small Hebrew quality set is run by hand before release
+- [ ] Docker and CI use the `pgvector/pgvector:pg16` image; the feature's Python packages are an optional extra (`uv sync --extra suggestions`)
+- [ ] Removing it (delete the folder, its `FEATURES` entry and its tables) leaves every other test passing
+
+## 8. Jobs and notifications
 
 **Goal:** timed work runs reliably in the background, and notifications reach users in the app and on their phones (D8).
 
@@ -120,7 +138,7 @@ Done means:
 - [ ] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
 - [ ] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
 
-## 8. Frontend
+## 9. Frontend
 
 **Goal:** the Hebrew right-to-left web app for both modes, installable as a PWA (D3).
 
@@ -135,6 +153,7 @@ Done means:
 - [ ] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
 - [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [ ] Missing slots shown in red with the word "חסר"
+- [ ] When staffing suggestions are on (slice 7): pressing a missing slot shows who to ask, the "asked: agreed / declined" buttons, and a screen for the managers' guide
 - [ ] Manager screen for shift types, and picking a type when adding a shift
 - [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead
 - [ ] Employees are shown the constraint editing deadline
@@ -144,7 +163,7 @@ Done means:
 - [ ] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [ ] Installable on a phone as a PWA
 
-## 9. CP-SAT
+## 10. CP-SAT
 
 **Goal:** a second solver on the same input, to compare against the greedy one (D2).
 
@@ -155,13 +174,13 @@ Done means:
 - [ ] The comparison is shown as a table or chart in the README
 - [ ] Tests confirm that neither solver ever breaks a hard rule
 
-## 10. Concurrency and publish
+## 11. Concurrency and publish
 
 **Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5).
 
 Done means:
 - [ ] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
-- [ ] The scheduler runs as a background job (slice 7) and the UI shows progress
+- [ ] The scheduler runs as a background job (slice 8) and the UI shows progress
 - [ ] Manual roster edits are written to the audit log
 - [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)
 - [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
@@ -171,7 +190,7 @@ Done means:
 - [ ] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
 - [ ] Manual edits that would create an overlapping assignment are rejected by the database
 
-## 11. Production readiness
+## 12. Production readiness
 
 **Goal:** the app runs in the cloud safely, can be watched and restored, and nothing secret is in git (D9).
 
