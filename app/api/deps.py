@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.models import Employee, UserAccount, UserSession
 from app.services.permissions import NotAManagerError, require_manager
-from app.services.sessions import find_session
+from app.services.sessions import find_session, record_use
 
 COOKIE_NAME = "aero_session"
 # Browsers keep a cookie for at most 400 days. Each request renews it.
@@ -65,11 +65,13 @@ def authenticated(
 Authenticated = Annotated[Login, Depends(authenticated)]
 
 
-def current_login(login: Authenticated, response: Response) -> Login:
+def current_login(login: Authenticated, database: DatabaseSession, response: Response) -> Login:
     """A logged-in user, possibly still holding a temporary password. Renews the cookie.
 
     Use this only for changing the password. Everything else uses `ready_login`.
     """
+    if record_use(database, login.user_session):
+        database.commit()  # kept even if the request itself changes nothing
     set_session_cookie(response, login.token)
     return login
 
