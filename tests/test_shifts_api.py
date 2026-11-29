@@ -1,0 +1,403 @@
+"""Client shifts through the API: create, the week's list, cancel and delete."""
+
+from collections.abc import Callable, Iterator
+from datetime import date, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.local_time import LOCAL_ZONE
+from app.models import (
+    Assignment,
+    AuditEntry,
+    Employee,
+    JobRole,
+    JointMission,
+    PermissionRole,
+    Platform,
+    ShiftDemand,
+    Vehicle,
+    VehicleLicense,
+)
+from app.services import assignments, missions, shift_types, shifts, vehicles
+from tests.factories import make_employee
+from tests.test_missions import EVERYTHING, make_shift, slot_of
+from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
+
+WEEK = date(2027, 1, 10)
+REPORT = datetime(2027, 1, 12, 8, 0, tzinfo=LOCAL_ZONE)  # NEW_SHIFT's report time
+
+
+@pytest.fixture
+def boss(session: Session) -> Employee:
+    account = new_user(session, "boss", permission_role=PermissionRole.MANAGER)
+    return session.get_one(Employee, account.employee_id)
+
+
+@pytest.fixture
+def office(boss: Employee, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    with new_client() as client:
+        assert log_in(client, "boss").status_code == 200
+        yield client
+
+
+def person(session: Session, name: str) -> Employee:
+    employee = make_employee(first_name=name, work_email=f"{name}@example.com", **EVERYTHING)
+    session.add(employee)
+    session.commit()
+    return employee
+
+
+def create(office: TestClient, **overrides: Any) -> dict[str, Any]:
+    response = office.post("/shifts", json=NEW_SHIFT | overrides)
+    assert response.status_code == 201, response.json()
+    created: dict[str, Any] = response.json()
+    return created
+
+
+def roles(shift: dict[str, Any]) -> list[tuple[str, int]]:
+    return [(p["job_role"], p["position"]) for p in shift["positions"]]
+
+
+# Creating
+
+
+def test_a_manager_creates_a_shift_by_hand(office: TestClient) -> None:
+    shift = create(office)
+
+    assert roles(shift) == [("operator", 1), ("operator", 2), ("technician", 1), ("technician", 2)]
+    assert all(p["missing"] and p["person"] is None for p in shift["positions"])
+    # Without a choice: one regular and one C1 vehicle, to be picked later.
+    assert [(v["license_required"], v["vehicle_id"]) for v in shift["vehicles"]] == [
+        ("regular", None),
+        ("c1", None),
+    ]
+    assert shift["report_at"] == "2027-01-12T08:00:00+02:00"
+    assert (shift["cancellation"], shift["shift_type_id"]) == (None, None)
+
+
+def test_a_shift_from_a_type_may_override_it(
+    session: Session, office: TestClient, boss: Employee
+) -> None:
+    netz = shift_types.create_type(
+        session,
+        boss,
+        name="netz",
+        platform=Platform.P3B,
+        operators_required=3,
+        technicians_required=2,
+    )
+    session.commit()
+    body = {k: v for k, v in NEW_SHIFT.items() if k not in {"platform", "operators", "technicians"}}
+
+    response = office.post("/shifts", json=body | {"shift_type_id": netz.id, "technicians": 1})
+    shift = response.json()
+
+    assert response.status_code == 201
+    assert (shift["platform"], shift["shift_type_id"]) == ("3b", netz.id)
+    assert roles(shift) == [("operator", 1), ("operator", 2), ("operator", 3), ("technician", 1)]
+
+
+def test_without_a_type_platform_and_crew_are_required(office: TestClient) -> None:
+    body = {k: v for k, v in NEW_SHIFT.items() if k != "operators"}
+
+    response = office.post("/shifts", json=body)
+
+    assert (response.status_code, response.json()) == (
+        422,
+        {"code": "platform_and_crew_required"},
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"takeoff_at": "2027-01-12T07:00:00+02:00"},  # before the report time
+        {"end_at": "2027-01-12T13:00:00+02:00"},  # before landing
+        {"report_at": "2027-01-12T08:00:00"},  # no time zone
+        {"location": " "},
+        {"operators": 0},  # every shift needs a shift manager
+        {"vehicles": [{}]},
+        {"vehicles": [{"vehicle_id": 1, "license_required": "c1"}]},
+    ],
+)
+def test_bad_shifts_are_refused(office: TestClient, overrides: dict[str, Any]) -> None:
+    response = office.post("/shifts", json=NEW_SHIFT | overrides)
+
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_input")
+
+
+def test_a_shift_may_cross_midnight(office: TestClient) -> None:
+    night = {
+        "report_at": "2027-01-12T22:00:00+02:00",
+        "takeoff_at": "2027-01-12T23:00:00+02:00",
+        "landing_at": "2027-01-13T04:00:00+02:00",
+        "end_at": "2027-01-13T06:00:00+02:00",
+    }
+
+    shift = create(office, **night)
+
+    assert shift["end_at"] == "2027-01-13T06:00:00+02:00"
+
+
+@pytest.fixture
+def dmax(session: Session, boss: Employee) -> Vehicle:
+    vehicle = vehicles.create_vehicle(
+        session,
+        boss,
+        name="D-Max 334",
+        plate_number="12-345-67",
+        license_required=VehicleLicense.C1,
+        km=1000,
+    )
+    session.commit()
+    return vehicle
+
+
+def test_vehicles_may_be_chosen_when_creating(office: TestClient, dmax: Vehicle) -> None:
+    shift = create(office, vehicles=[{"vehicle_id": dmax.id}, {"license_required": "regular"}])
+
+    assert [(v["vehicle_name"], v["license_required"]) for v in shift["vehicles"]] == [
+        ("D-Max 334", "c1"),
+        (None, "regular"),
+    ]
+
+
+def test_the_same_vehicle_twice_is_refused(office: TestClient, dmax: Vehicle) -> None:
+    body = NEW_SHIFT | {"vehicles": [{"vehicle_id": dmax.id}, {"vehicle_id": dmax.id}]}
+
+    assert office.post("/shifts", json=body).json() == {"code": "vehicle_twice"}
+
+
+@pytest.mark.parametrize("overrides", [{"shift_type_id": 999}, {"vehicles": [{"vehicle_id": 999}]}])
+def test_an_unknown_type_or_vehicle_is_not_found(
+    office: TestClient, overrides: dict[str, Any]
+) -> None:
+    response = office.post("/shifts", json=NEW_SHIFT | overrides)
+
+    assert (response.status_code, response.json()) == (404, {"code": "not_found"})
+
+
+# The week's list
+
+
+def test_the_week_lists_its_shifts_with_people_and_missing_positions(
+    session: Session, office: TestClient, boss: Employee
+) -> None:
+    later = create(office)
+    earlier = create(
+        office,
+        report_at="2027-01-11T08:00:00+02:00",
+        takeoff_at="2027-01-11T09:00:00+02:00",
+        landing_at="2027-01-11T10:00:00+02:00",
+        end_at="2027-01-11T12:00:00+02:00",
+    )
+    # Saturday night into the next week: shown in both weeks.
+    over_the_end = create(
+        office,
+        report_at="2027-01-16T22:00:00+02:00",
+        takeoff_at="2027-01-16T23:00:00+02:00",
+        landing_at="2027-01-17T02:00:00+02:00",
+        end_at="2027-01-17T04:00:00+02:00",
+    )
+    create(office, **{k: v.replace("01-12", "01-19") for k, v in NEW_SHIFT.items() if "_at" in k})
+    aviv = person(session, "aviv")
+    shift = session.get_one(ShiftDemand, later["id"])
+    assignments.assign(session, boss, slot_of(shift), aviv)
+    session.commit()
+
+    listed = office.get(f"/weeks/{WEEK}/shifts").json()
+
+    assert [s["id"] for s in listed] == [earlier["id"], later["id"], over_the_end["id"]]
+    lead = listed[1]["positions"][0]
+    assert lead["person"] == {"employee_id": aviv.id, "first_name": "aviv", "last_name": "Levi"}
+    assert lead["missing"] is False
+    assert [p["missing"] for p in listed[1]["positions"][1:]] == [True, True, True]
+    next_week = office.get("/weeks/2027-01-17/shifts").json()
+    assert [s["id"] for s in next_week][0] == over_the_end["id"]
+
+
+def test_the_list_needs_a_sunday(office: TestClient) -> None:
+    response = office.get("/weeks/2027-01-11/shifts")
+
+    assert (response.status_code, response.json()) == (422, {"code": "not_a_week_start"})
+
+
+# Cancelling
+
+
+@pytest.fixture
+def staffed(session: Session, office: TestClient, boss: Employee) -> dict[str, Any]:
+    """A shift with Aviv as shift manager and Noa as technical lead."""
+    created = create(office)
+    shift = session.get_one(ShiftDemand, created["id"])
+    assignments.assign(session, boss, slot_of(shift), person(session, "aviv"))
+    assignments.assign(session, boss, slot_of(shift, JobRole.TECHNICIAN), person(session, "noa"))
+    session.commit()
+    return created
+
+
+def cancel(office: TestClient, shift: dict[str, Any]) -> dict[str, Any]:
+    response = office.post(f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]})
+    assert response.status_code == 200, response.json()
+    cancelled: dict[str, Any] = response.json()
+    return cancelled
+
+
+def test_cancelling_records_how_long_before_the_start_for_each_worker(
+    session: Session,
+    office: TestClient,
+    staffed: dict[str, Any],
+    set_now: Callable[[datetime], None],
+) -> None:
+    set_now(REPORT - timedelta(hours=18))
+
+    cancelled = cancel(office, staffed)
+
+    cancellation = cancelled["cancellation"]
+    assert cancellation["notice_minutes"] == 18 * 60
+    assert datetime.fromisoformat(cancellation["cancelled_at"]) == REPORT - timedelta(hours=18)
+    assert [(w["first_name"], w["job_role"], w["position"]) for w in cancellation["workers"]] == [
+        ("aviv", "operator", 1),
+        ("noa", "technician", 1),
+    ]
+    # Nobody is on it any more, and nothing shows as missing.
+    assert all(p["person"] is None and not p["missing"] for p in cancelled["positions"])
+    listed = office.get(f"/weeks/{WEEK}/shifts").json()
+    assert listed[0]["cancellation"] == cancellation
+    entry = session.scalars(select(AuditEntry)).one()
+    assert entry.after is not None
+    assert entry.after["notice_minutes"] == 18 * 60
+
+
+def test_cancelled_workers_are_free_for_another_shift(
+    session: Session, office: TestClient, boss: Employee, staffed: dict[str, Any]
+) -> None:
+    cancel(office, staffed)
+    aviv = session.scalars(select(Employee).where(Employee.first_name == "aviv")).one()
+    same_time = make_shift(session, boss, Platform.P2C, REPORT)
+
+    assignments.assign(session, boss, slot_of(same_time), aviv)  # no overlap any more
+
+
+def test_nobody_can_be_put_on_a_cancelled_shift(
+    session: Session, office: TestClient, boss: Employee, staffed: dict[str, Any]
+) -> None:
+    cancel(office, staffed)
+    shift = session.get_one(ShiftDemand, staffed["id"])
+    session.expire_all()
+
+    with pytest.raises(assignments.CancelledShiftError):
+        assignments.assign(session, boss, slot_of(shift, position=2), person(session, "dana"))
+    assert assignments.missing_slots(session, shift) == []
+
+
+def test_cancelling_after_the_start_gives_a_negative_notice(
+    office: TestClient, staffed: dict[str, Any], set_now: Callable[[datetime], None]
+) -> None:
+    set_now(REPORT + timedelta(hours=2))
+
+    assert cancel(office, staffed)["cancellation"]["notice_minutes"] == -120
+
+
+def test_cancelling_twice_keeps_the_first_time(
+    office: TestClient, staffed: dict[str, Any], set_now: Callable[[datetime], None]
+) -> None:
+    set_now(REPORT - timedelta(hours=18))
+    first = cancel(office, staffed)
+    set_now(REPORT - timedelta(hours=1))
+
+    again = cancel(office, first)
+
+    assert again["cancellation"] == first["cancellation"]
+
+
+def test_an_old_copy_cannot_cancel(office: TestClient, staffed: dict[str, Any]) -> None:
+    response = office.post(f"/shifts/{staffed['id']}/cancel", params={"version": 99})
+
+    assert (response.status_code, response.json()) == (409, {"code": "stale_data"})
+
+
+@pytest.mark.parametrize("cancelled_index", [0, 1])
+def test_a_shared_lead_keeps_leading_the_other_shift(
+    session: Session, boss: Employee, set_now: Callable[[datetime], None], cancelled_index: int
+) -> None:
+    first = make_shift(session, boss, Platform.P2C, REPORT)
+    second = make_shift(session, boss, Platform.P3B, REPORT)
+    missions.link_shifts(session, boss, first, second)
+    leader = person(session, "aviv")
+    original = assignments.assign(session, boss, slot_of(first), leader)
+    missions.share_lead(session, boss, original, slot_of(second))
+    session.commit()
+    pair = [first, second]
+
+    shifts.cancel_shift(session, boss, pair[cancelled_index])
+    session.commit()
+
+    kept = pair[1 - cancelled_index]
+    [left] = session.scalars(select(Assignment).where(Assignment.employee_id == leader.id))
+    assert (left.shift_demand_id, left.position, left.shared_with_id) == (kept.id, 1, None)
+
+
+# Deleting
+
+
+def test_a_shift_nobody_was_on_can_be_deleted(office: TestClient) -> None:
+    created = create(office)
+
+    response = office.delete(f"/shifts/{created['id']}", params={"version": created["version"]})
+
+    assert response.status_code == 204
+    assert office.get(f"/shifts/{created['id']}").json() == {"code": "not_found"}
+
+
+def test_a_shift_with_people_must_be_cancelled_instead(
+    office: TestClient, staffed: dict[str, Any]
+) -> None:
+    refused = office.delete(f"/shifts/{staffed['id']}", params={"version": staffed["version"]})
+    cancelled = cancel(office, staffed)
+    still_refused = office.delete(
+        f"/shifts/{staffed['id']}", params={"version": cancelled["version"]}
+    )
+
+    assert refused.json() == still_refused.json() == {"code": "shift_has_people"}
+    assert refused.status_code == still_refused.status_code == 409
+
+
+def test_the_database_keeps_a_cancelled_shifts_record(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    cancel(office, staffed)
+
+    with pytest.raises(IntegrityError, match="cancelled_assignment"):
+        session.execute(text(f"DELETE FROM shift_demand WHERE id = {staffed['id']}"))
+
+
+def test_deleting_one_shift_of_a_mission_ends_the_mission(session: Session, boss: Employee) -> None:
+    first = make_shift(session, boss, Platform.P2C, REPORT)
+    second = make_shift(session, boss, Platform.P3B, REPORT)
+    missions.link_shifts(session, boss, first, second)
+    session.commit()
+
+    shifts.delete_shift(session, boss, first)
+    session.commit()
+
+    session.expire_all()
+    assert session.get_one(ShiftDemand, second.id).joint_mission_id is None
+    assert session.scalars(select(JointMission)).all() == []
+
+
+def test_the_database_requires_who_and_when_for_a_cancellation(
+    session: Session, office: TestClient
+) -> None:
+    created = create(office)
+
+    with pytest.raises(IntegrityError, match="cancellation_records_who_and_when"):
+        session.execute(
+            text(f"UPDATE shift_demand SET cancelled_at = now() WHERE id = {created['id']}")
+        )

@@ -109,6 +109,17 @@ SHIFT_TYPE: dict[str, Any] = {
     "technicians_required": 2,
 }
 
+NEW_SHIFT: dict[str, Any] = {
+    "platform": "2c",
+    "operators": 2,
+    "technicians": 2,
+    "location": "base",
+    "report_at": "2027-01-12T08:00:00+02:00",
+    "takeoff_at": "2027-01-12T09:00:00+02:00",
+    "landing_at": "2027-01-12T14:00:00+02:00",
+    "end_at": "2027-01-12T16:00:00+02:00",
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -126,6 +137,11 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/shift-types", SHIFT_TYPE),
     ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),
     ("DELETE", "/shift-types/{type}?version=1", None),
+    ("GET", "/weeks/{week}/shifts", None),
+    ("GET", "/shifts/{shift}", None),
+    ("POST", "/shifts", NEW_SHIFT),
+    ("POST", "/shifts/{shift}/cancel?version=1", None),
+    ("DELETE", "/shifts/{shift}?version=1", None),
 ]
 
 
@@ -140,7 +156,7 @@ def test_only_a_general_manager_may_use_these_requests(
     path: str,
     body: dict[str, Any] | None,
 ) -> None:
-    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10", type=1)
+    url = path.format(pending=pending.id, user=boss.id, week="2027-01-10", type=1, shift=1)
 
     assert anonymous.request(method, url, json=body).status_code == 401
 
@@ -166,7 +182,11 @@ def test_every_manager_request_is_covered_above() -> None:
         (
             method,
             path.split("?")[0].format(
-                pending="{account_id}", user="{account_id}", week="{week_start}", type="{type_id}"
+                pending="{account_id}",
+                user="{account_id}",
+                week="{week_start}",
+                type="{type_id}",
+                shift="{shift_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS
