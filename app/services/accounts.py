@@ -10,8 +10,9 @@ from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.orm import Session
 
 from app import local_time
-from app.models import DriverLicense, Employee, PermissionRole, UserAccount
+from app.models import Assignment, DriverLicense, Employee, PermissionRole, UserAccount
 from app.services import audit
+from app.services.assignments import remove_future_assignments
 from app.services.login_limit import clear_attempts, count_attempt, forget_attempts
 from app.services.passwords import hash_password, verify_password
 from app.services.permissions import require_manager
@@ -44,7 +45,15 @@ class CannotBlockSelfError(Exception):
 
 
 class ManagerBlockedError(Exception):
-    """A manager who was just blocked cannot block anyone."""
+    """A manager who was just blocked cannot block or deactivate anyone."""
+
+
+class ManagerDeactivatedError(Exception):
+    """A manager who was just deactivated cannot block or deactivate anyone."""
+
+
+class CannotDeactivateSelfError(Exception):
+    """Managers cannot deactivate themselves."""
 
 
 class ManagerExistsError(Exception):
@@ -269,17 +278,7 @@ def block(session: Session, manager: Employee, account: UserAccount) -> None:
     if account.employee_id == manager.id:
         raise CannotBlockSelfError
 
-    # Lock both accounts, always in the same order, and read them again. Without this,
-    # two managers could block each other at the same moment and leave nobody.
-    locked = session.scalars(
-        select(UserAccount)
-        .where(UserAccount.employee_id.in_([manager.id, account.employee_id]))
-        .order_by(UserAccount.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
-    if any(row.employee_id == manager.id and row.blocked_at is not None for row in locked):
-        raise ManagerBlockedError
+    _lock_and_check_actor(session, manager, account.employee_id)
 
     if account.blocked_at is None:
         account.blocked_at = local_time.now()
@@ -318,6 +317,71 @@ def _unblock(session: Session, actor: Employee | None, account: UserAccount) -> 
     )
 
 
+def deactivate(session: Session, manager: Employee, account: UserAccount) -> list[Assignment]:
+    """For a person who left. Returns the future assignments that were removed.
+
+    Logs them out everywhere. Deactivating twice keeps the first record.
+    """
+    require_manager(manager)
+    if account.employee_id is None:
+        raise NotApprovedError
+    if account.employee_id == manager.id:
+        raise CannotDeactivateSelfError
+
+    _lock_and_check_actor(session, manager, account.employee_id)
+    employee = session.get_one(Employee, account.employee_id)
+    # Locked until the end of the transaction, so that no new assignment slips in between
+    # the removal below and the commit (see `assignments.check_person`).
+    session.refresh(employee, with_for_update=True)
+    revoke_all(session, account.id)
+    if employee.deactivated_at is not None:
+        return []
+    require_another_active_manager(session, employee)
+
+    employee.deactivated_at = local_time.now()
+    employee.deactivated_by_id = manager.id
+    session.flush()
+    removed = remove_future_assignments(session, employee.id)
+    _record_account(
+        session,
+        audit.Action.USER_DEACTIVATED,
+        manager,
+        account,
+        before={"deactivated": False},
+        after={
+            "deactivated": True,
+            "removed_shift_ids": [assignment.shift_demand_id for assignment in removed],
+        },
+    )
+    return removed
+
+
+def reactivate(session: Session, manager: Employee, account: UserAccount) -> None:
+    """For a person who came back. Removed assignments are not restored.
+
+    Earlier sessions stay cancelled, and a block stays in place.
+    """
+    require_manager(manager)
+    if account.employee_id is None:
+        raise NotApprovedError
+    _lock_and_check_actor(session, manager, account.employee_id)
+    employee = session.get_one(Employee, account.employee_id)
+    session.refresh(employee, with_for_update=True)
+    if employee.deactivated_at is None:
+        return
+    employee.deactivated_at = None
+    employee.deactivated_by_id = None
+    session.flush()
+    _record_account(
+        session,
+        audit.Action.USER_REACTIVATED,
+        manager,
+        account,
+        before={"deactivated": True},
+        after={"deactivated": False},
+    )
+
+
 def require_another_active_manager(session: Session, leaving: Employee) -> None:
     """Refuse to take away the last general manager who can use the app.
 
@@ -325,23 +389,56 @@ def require_another_active_manager(session: Session, leaving: Employee) -> None:
     the managers' accounts until the transaction ends, so that two such changes made at
     the same moment take turns, and the second one sees what the first did.
     """
+    _lock_accounts(session, leaving.id)
+    # A separate statement, so that it sees what was committed while waiting for the lock.
     query = (
-        select(UserAccount)
+        select(UserAccount.id)
         .join(Employee, UserAccount.employee_id == Employee.id)
-        .where(Employee.permission_role == PermissionRole.MANAGER)
-        .order_by(UserAccount.id)
-        .with_for_update(of=UserAccount)
-        .execution_options(populate_existing=True)
+        .where(
+            Employee.permission_role == PermissionRole.MANAGER,
+            Employee.deactivated_at.is_(None),
+            UserAccount.blocked_at.is_(None),
+            Employee.id != leaving.id,
+        )
     )
-    if not any(
-        account.blocked_at is None and account.employee_id != leaving.id
-        for account in session.scalars(query)
-    ):
+    if session.scalars(query).first() is None:
         raise LastManagerError
 
 
+def _lock_accounts(session: Session, target_employee_id: int) -> list[UserAccount]:
+    """Lock every manager's account and the target's, and read them again.
+
+    Every change to someone's access locks through here, always in the same order, so two
+    changes cannot deadlock or act on what the other is changing.
+    """
+    managers = select(Employee.id).where(Employee.permission_role == PermissionRole.MANAGER)
+    query = (
+        select(UserAccount)
+        .where(
+            UserAccount.employee_id.in_(managers) | (UserAccount.employee_id == target_employee_id)
+        )
+        .order_by(UserAccount.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return list(session.scalars(query))
+
+
+def _lock_and_check_actor(session: Session, manager: Employee, target_employee_id: int) -> None:
+    """Refuse a manager who lost access a moment ago.
+
+    Without this, two managers could block or deactivate each other at the same moment.
+    """
+    locked = _lock_accounts(session, target_employee_id)
+    if any(row.employee_id == manager.id and row.blocked_at is not None for row in locked):
+        raise ManagerBlockedError
+    session.refresh(manager)
+    if manager.deactivated_at is not None:
+        raise ManagerDeactivatedError
+
+
 def server_reset_password(session: Session, username: str, temporary_password: str) -> None:
-    """For a server command, when no manager can log in. Manager accounts only.
+    """For a server command, when no manager can log in. Active manager accounts only.
 
     Also ends the login lock. It does not unblock.
     """
@@ -362,6 +459,7 @@ def _manager_account(session: Session, username: str) -> UserAccount:
         .where(
             func.lower(UserAccount.username) == func.lower(username.strip()),
             Employee.permission_role == PermissionRole.MANAGER,
+            Employee.deactivated_at.is_(None),
         )
     ).one_or_none()
     if account is None:

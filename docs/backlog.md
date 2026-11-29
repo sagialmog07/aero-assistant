@@ -57,11 +57,11 @@ Done means:
 - [x] One error format with stable codes, which the frontend turns into Hebrew text (D9)
 - [ ] Every text field has a maximum length and lists are paginated (request bodies are limited to 64 KB: done)
 - [x] Security audit log: an append-only table for sign-up approvals and rejections, password resets, blocks, unblocks, unlocks, sign-up places, km and absence decisions and deadline changes; each row records who, when, and the before and after values; managers can read it
-- [ ] Permission and certification changes and deactivations are written to the audit log (with the requests that make them)
-- [ ] The last active general manager cannot be demoted, blocked or deactivated (tested). The shared check exists and blocking cannot remove the last one; demoting and deactivating must call it when they are built
+- [ ] Permission and certification changes are written to the audit log (with the requests that make them); deactivations already are
+- [ ] The last active general manager cannot be demoted, blocked or deactivated (tested). Blocking and deactivating are covered; demoting must call the shared check when it is built
 - [x] Break-glass commands `reset-manager-password` and `unblock` in `app.cli`, for when every manager is locked out
 - [x] Sessions record when they were last used and the device; "my devices" lists them and lets the user log out one of them
-- [ ] A manager can deactivate an employee who leaves: their sessions end, they cannot log in, the scheduler skips them, and their history stays (tested)
+- [x] A manager can deactivate an employee who leaves, and reactivate them: their sessions end, they cannot log in or be assigned, shifts that have not started are emptied, and their history stays (tested)
 - [ ] Employee endpoints: add, edit and delete constraints and day preferences, set desired shift count, submit the week; up to 2 weeks ahead
 - [ ] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [ ] Coordinator endpoints: create, edit and delete client shift demand (platform, location, times, vehicles, required crew)

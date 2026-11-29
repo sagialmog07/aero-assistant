@@ -145,10 +145,17 @@ def submit_week(
 
 
 def submission_status(session: Session, week_start: date) -> SubmissionStatus:
-    """Who has submitted. General managers are not expected to, so they are left out."""
+    """Who has submitted.
+
+    General managers are not expected to, and deactivated employees have left, so both
+    are left out.
+    """
     expected = session.scalars(
         select(Employee)
-        .where(Employee.permission_role != PermissionRole.MANAGER)
+        .where(
+            Employee.permission_role != PermissionRole.MANAGER,
+            Employee.deactivated_at.is_(None),
+        )
         .order_by(Employee.id)
     ).all()
     sent = set(

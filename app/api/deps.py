@@ -55,10 +55,13 @@ def authenticated(
     if token is None or user_session is None:
         raise ApiError(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     account = database.get_one(UserAccount, user_session.account_id)
-    # Blocking cancels sessions; this also covers one created at that same moment.
+    # Blocking and deactivating cancel sessions; these checks also cover a session
+    # created at that same moment.
     if account.employee_id is None or account.blocked_at is not None:
         raise ApiError(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     employee = database.get_one(Employee, account.employee_id)
+    if employee.deactivated_at is not None:
+        raise ApiError(status.HTTP_401_UNAUTHORIZED, "not_logged_in")
     return Login(user_session=user_session, account=account, employee=employee, token=token)
 
 
