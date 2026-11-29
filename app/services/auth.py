@@ -28,7 +28,9 @@ def _decoy_hash() -> str:
     return hash_password("Decoy-password!")
 
 
-def login(session: Session, username: str, password: str) -> tuple[UserAccount, str]:
+def login(
+    session: Session, username: str, password: str, user_agent: str | None = None
+) -> tuple[UserAccount, str]:
     """Return the account and a new session token.
 
     Commits the attempt count (see `login_limit`). The new session is only flushed.
@@ -51,4 +53,4 @@ def login(session: Session, username: str, password: str) -> tuple[UserAccount, 
         raise PendingAccountError
     if account.blocked_at is not None:
         raise BlockedAccountError
-    return account, create_session(session, account.id)
+    return account, create_session(session, account.id, user_agent)

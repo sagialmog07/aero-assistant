@@ -3,7 +3,10 @@
 Error details are short codes; the screens show the Hebrew text.
 """
 
-from fastapi import APIRouter, Response, status
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Header, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 
@@ -19,7 +22,7 @@ from app.api.deps import (
 )
 from app.api.errors import ApiError
 from app.models import PermissionRole
-from app.services import accounts, auth, login_limit, sessions, signup_limit
+from app.services import accounts, auth, devices, login_limit, sessions, signup_limit
 from app.services.passwords import WeakPasswordError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -56,6 +59,15 @@ class LoginRequest(BaseModel):
     username: str = Field(max_length=_MAX_INPUT)
     # SecretStr keeps the value out of logs and printed objects.
     password: SecretStr = Field(max_length=_MAX_INPUT)
+
+
+class DeviceEntry(BaseModel):
+    id: int
+    browser: str | None
+    system: str | None
+    logged_in_at: datetime
+    last_used_at: datetime
+    this_device: bool
 
 
 class ChangePasswordRequest(BaseModel):
@@ -141,9 +153,16 @@ def unlock(body: UnlockRequest, login: ManagerLogin, database: DatabaseSession) 
 
 
 @router.post("/login")
-def log_in(body: LoginRequest, database: DatabaseSession, response: Response) -> LoginResponse:
+def log_in(
+    body: LoginRequest,
+    database: DatabaseSession,
+    response: Response,
+    user_agent: Annotated[str | None, Header()] = None,
+) -> LoginResponse:
     try:
-        account, token = auth.login(database, body.username, body.password.get_secret_value())
+        account, token = auth.login(
+            database, body.username, body.password.get_secret_value(), user_agent
+        )
     except auth.InvalidCredentialsError:
         raise ApiError(status.HTTP_401_UNAUTHORIZED, "invalid_credentials") from None
     except login_limit.LoginLockedError:
@@ -164,6 +183,38 @@ def log_out(login: Authenticated, database: DatabaseSession, response: Response)
     sessions.revoke(database, login.user_session)
     database.commit()
     clear_session_cookie(response)
+
+
+@router.get("/devices")
+def my_devices(login: ReadyLogin, database: DatabaseSession) -> list[DeviceEntry]:
+    """Where the user is logged in. Only their own."""
+    entries = []
+    for found in sessions.active_sessions(database, login.account.id):
+        device = devices.describe(found.user_agent)
+        entries.append(
+            DeviceEntry(
+                id=found.id,
+                browser=device.browser,
+                system=device.system,
+                logged_in_at=found.created_at,
+                last_used_at=found.last_used_at,
+                this_device=found.id == login.user_session.id,
+            )
+        )
+    return entries
+
+
+@router.post("/devices/{device_id}/logout", status_code=status.HTTP_204_NO_CONTENT)
+def log_out_device(device_id: int, login: ReadyLogin, database: DatabaseSession) -> None:
+    """Log out another of the user's own devices, for example a lost phone."""
+    if device_id == login.user_session.id:
+        # `/auth/logout` does this one, and also removes the cookie.
+        raise ApiError(status.HTTP_400_BAD_REQUEST, "current_device")
+    try:
+        sessions.revoke_own(database, login.account.id, device_id)
+    except sessions.UnknownSessionError:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found") from None
+    database.commit()
 
 
 @router.get("/me")
