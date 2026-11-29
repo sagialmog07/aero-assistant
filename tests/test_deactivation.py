@@ -59,7 +59,9 @@ def assigned(
     session: Session, boss: Employee, person: Employee, start: datetime = REPORT
 ) -> Assignment:
     shift = make_shift(session, boss, Platform.P2C, start)
-    assignment = assignments.assign(session, boss, slot_of(shift), person)
+    assignment = assignments.assign(
+        session, boss, slot_of(shift), person, confirm_short_break=True, worker_agreed=True
+    )
     session.commit()
     return assignment
 

@@ -186,7 +186,7 @@ def test_one_person_per_position(
     other: Employee,
     assignment: Assignment,
 ) -> None:
-    with pytest.raises(IntegrityError, match="uq_assignment_roster_slot_id"):
+    with pytest.raises(assignments.SlotTakenError):
         assignments.assign(session, manager, slot_of(shift), other)
 
 
@@ -235,7 +235,15 @@ def test_back_to_back_shifts_are_allowed(
 ) -> None:
     next_door = make_shift(session, manager, REPORT + offset * HOUR)
 
-    assignments.assign(session, manager, slot_of(next_door), operator)
+    # No rest at all, so it is a red short break: allowed once confirmed.
+    assignments.assign(
+        session,
+        manager,
+        slot_of(next_door),
+        operator,
+        confirm_short_break=True,
+        worker_agreed=True,
+    )
 
 
 def test_the_database_itself_rejects_an_overlap(

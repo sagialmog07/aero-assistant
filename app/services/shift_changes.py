@@ -39,7 +39,9 @@ from app.models import (
 from app.services.assignments import (
     CancelledShiftError,
     OverlapError,
+    ShortBreak,
     find_conflicts,
+    find_short_breaks,
     is_qualified,
 )
 from app.services.permissions import require_manager
@@ -105,6 +107,7 @@ class PersonToAsk:
     employee: Employee
     shift: ShiftDemand
     conflicts: list[EmployeeConstraint | Absence]  # may be empty
+    short_breaks: list[ShortBreak]  # rest the new hours leave too short; may be empty
 
 
 @dataclass(frozen=True)
@@ -345,7 +348,14 @@ def change_shift(
                 continue
             seen.add(assignment.employee_id)
             employee = session.get_one(Employee, assignment.employee_id)
-            to_ask.append(PersonToAsk(employee, row, find_conflicts(session, employee, row)))
+            to_ask.append(
+                PersonToAsk(
+                    employee,
+                    row,
+                    find_conflicts(session, employee, row),
+                    find_short_breaks(session, employee, row),
+                )
+            )
     return ChangeResult(shifts=moved or [shift], to_ask=to_ask)
 
 

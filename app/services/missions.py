@@ -4,6 +4,7 @@ Functions flush but do not commit.
 """
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import local_time
@@ -15,16 +16,24 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
-from app.services.assignments import check_person, new_assignment
+from app.services.assignments import SlotTakenError, check_person, new_assignment
 from app.services.permissions import require_manager
 
 
 class InvalidMissionError(Exception):
-    """These shifts cannot form one mission."""
+    """These shifts cannot form one mission. `code` says why."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 class SharedLeadError(Exception):
-    """The lead cannot be shared, or a shared lead prevents the change."""
+    """The lead cannot be shared, or a shared lead prevents the change. `code` says why."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 def link_shifts(
@@ -35,12 +44,17 @@ def link_shifts(
     Takeoff and landing may differ.
     """
     require_manager(manager)
+    # Locked in id order, so that neither shift changes while they are being joined.
+    for shift in sorted((first, second), key=lambda shift: shift.id):
+        session.refresh(shift, with_for_update=True)
+    if first.cancelled_at is not None or second.cancelled_at is not None:
+        raise InvalidMissionError("shift_cancelled")
     if first.platform == second.platform:
-        raise InvalidMissionError("the shifts must use different platforms")
+        raise InvalidMissionError("same_platform")
     if (first.report_at, first.end_at) != (second.report_at, second.end_at):
-        raise InvalidMissionError("the report and end times must match")
+        raise InvalidMissionError("hours_differ")
     if first.joint_mission_id is not None or second.joint_mission_id is not None:
-        raise InvalidMissionError("a shift already belongs to a mission")
+        raise InvalidMissionError("already_linked")
     mission = JointMission()
     session.add(mission)
     session.flush()  # assigns mission.id
@@ -59,7 +73,7 @@ def unlink_shifts(session: Session, manager: Employee, mission: JointMission) ->
         Assignment.shared_with_id.is_not(None),
     )
     if session.scalars(shared).first() is not None:
-        raise SharedLeadError("remove the shared lead first")
+        raise SharedLeadError("remove_shared_lead_first")
     for shift in shifts:
         shift.joint_mission_id = None
     session.flush()
@@ -82,16 +96,16 @@ def share_lead(
     """
     require_manager(manager)
     if first.shared_with_id is not None:
-        raise SharedLeadError("share from the original assignment")
+        raise SharedLeadError("already_shared")
     if first.position != LEAD_POSITION or slot.position != LEAD_POSITION:
-        raise SharedLeadError("only a shift manager or technical lead can be shared")
+        raise SharedLeadError("not_a_lead_position")
     if first.job_role != slot.job_role:
-        raise SharedLeadError("the role must be the same on both shifts")
+        raise SharedLeadError("different_role")
     first_shift = session.get_one(ShiftDemand, first.shift_demand_id)
     shift = session.get_one(ShiftDemand, slot.shift_demand_id)
     mission_id = first_shift.joint_mission_id
     if shift.id == first_shift.id or mission_id is None or shift.joint_mission_id != mission_id:
-        raise SharedLeadError("the shifts must be the two shifts of one mission")
+        raise SharedLeadError("not_the_same_mission")
 
     employee = session.get_one(Employee, first.employee_id)
     check_person(session, employee, slot, shift, confirm_unavailable=confirm_unavailable)
@@ -100,6 +114,11 @@ def share_lead(
     shared.shared_with_id = first.id
     shared.approved_by_id = manager.id
     shared.approved_at = local_time.now()
-    session.add(shared)
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.add(shared)
+    except IntegrityError as error:
+        if "uq_assignment_roster_slot_id" in str(error.orig):
+            raise SlotTakenError from error
+        raise
     return shared
