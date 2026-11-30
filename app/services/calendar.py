@@ -3,6 +3,7 @@
 Every change receives the employee who is acting. Functions flush but do not commit.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -208,13 +209,13 @@ def _record_absence(
 
 
 def approved_absences(
-    session: Session, employee_id: int, start: datetime, end: datetime
+    session: Session, employee_ids: Sequence[int], start: datetime, end: datetime
 ) -> list[Absence]:
-    """The absences that block scheduling anywhere between `start` and `end`."""
+    """These employees' absences that block scheduling anywhere between `start` and `end`."""
     query = (
         select(Absence)
         .where(
-            Absence.employee_id == employee_id,
+            Absence.employee_id.in_(employee_ids),
             Absence.status == ApprovalStatus.APPROVED,
             Absence.start_at < end,
             Absence.end_at > start,

@@ -247,11 +247,10 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
         else []
     )
     by_slot = {assignment.roster_slot_id: assignment for assignment in on_shifts}
-    cancellations = {shift.id: shifts.cancellation_of(database, shift) for shift in rows}
+    cancellations = shifts.cancellations_of(database, rows)
     person_ids = {a.employee_id for a in on_shifts} | {
         worker.employee_id
         for cancellation in cancellations.values()
-        if cancellation is not None
         for worker in cancellation.workers
     }
     people = _people(database, person_ids)
@@ -305,7 +304,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                     )
                     for v in shift.vehicles
                 ],
-                cancellation=_cancellation_out(cancellations[shift.id], people),
+                cancellation=_cancellation_out(cancellations.get(shift.id), people),
             )
         )
     return result
