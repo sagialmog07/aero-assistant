@@ -194,6 +194,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/absences/pending", None),
     ("POST", "/absences/{absence}/approve?version=1", None),
     ("POST", "/absences/{absence}/reject?version=1", None),
+    ("POST", "/weeks/{week}/schedule", {}),
+    ("GET", "/schedule-runs/{run}", None),
 ]
 
 
@@ -220,6 +222,7 @@ def test_only_a_general_manager_may_use_these_requests(
         update=1,
         event=1,
         absence=1,
+        run=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -257,6 +260,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 update="{update_id}",
                 event="{event_id}",
                 absence="{absence_id}",
+                run="{run_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

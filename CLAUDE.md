@@ -81,3 +81,4 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 - A manager's manual assignment is also blocked for role, certification, lead flag and overlap; a constraint or approved absence only warns and can be confirmed.
 - Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
 - When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.
+- An automatic run keeps existing assignments, never exceeds a person's requested number and never leaves less than 12 hours of rest. It stops after `SCHEDULER_TIME_LIMIT_SECONDS` (default 10).

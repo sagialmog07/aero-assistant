@@ -1,0 +1,282 @@
+"""Running the scheduler on a week: read the database, solve, save.
+
+The algorithm itself is `app/scheduler`, which knows nothing about the database.
+
+What a run does and does not touch:
+
+- It fills only empty positions, of shifts that report in the week, have not started and
+  were not cancelled. Every existing assignment stays, and counts toward its person.
+- Everyone who is not deactivated and has a job role may be placed, general managers
+  included.
+
+Concurrency, in the order the locks are taken:
+
+1. One advisory lock for all runs. A second run does not wait: it is refused. One lock and
+   not one per week, because two neighbouring weeks share a night between them.
+2. The week's shifts, shared: they cannot be changed or cancelled until the run is saved.
+3. The people, as a manual assignment locks them: nobody can be assigned by hand,
+   deactivated or lose a certification in the middle of a run.
+
+The database still has the last word: if a row it protects (one person per position, no
+overlap) is rejected, nothing of the run is saved.
+
+Functions flush but do not commit. The locks are released when the caller's transaction ends.
+"""
+
+import secrets
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
+
+from app import local_time
+from app.config import get_settings
+from app.models import (
+    NO_OVERLAP_CONSTRAINT,
+    Absence,
+    Algorithm,
+    Assignment,
+    Employee,
+    EmployeeConstraint,
+    RosterSlot,
+    ScheduleRun,
+    ShiftDemand,
+)
+from app.scheduler.greedy import solve
+from app.scheduler.problem import Period, Person, Problem, Result, Slot
+from app.scheduler.rules import FULL_BREAK
+from app.services import audit
+from app.services.assignments import new_assignment
+from app.services.permissions import require_manager
+from app.services.submissions import submission_status, week_entries_for
+
+# Any fixed number: it names "the scheduler" among Postgres advisory locks.
+SCHEDULER_LOCK = 0x5C4ED
+# Seeds stay within what a browser's numbers hold exactly.
+MAX_SEED = 2**31 - 1
+
+
+class SchedulerBusyError(Exception):
+    """Another run is in progress."""
+
+
+class RosterChangedError(Exception):
+    """The roster changed while the run was working, so nothing was saved."""
+
+
+@dataclass(frozen=True)
+class RunOutcome:
+    run: ScheduleRun
+    # People who have not sent the week, for the manager to check or set their number.
+    not_submitted: list[Employee]
+
+
+def run_week(
+    session: Session, manager: Employee, week_start: date, seed: int | None = None
+) -> RunOutcome:
+    """Fill the week's empty positions. `week_start` is a Sunday."""
+    require_manager(manager)
+    if local_time.week_start_of(week_start) != week_start:
+        raise ValueError("a week starts on Sunday")
+    if not session.scalar(select(func.pg_try_advisory_xact_lock(SCHEDULER_LOCK))):
+        raise SchedulerBusyError
+
+    shifts = _lock_shifts(session, week_start)
+    people = _lock_people(session)
+    held = _assignments_around(session, week_start, shifts)
+    taken = {assignment.roster_slot_id for assignment in held}
+    empty = {
+        slot.id: (shift, slot) for shift in shifts for slot in shift.slots if slot.id not in taken
+    }
+
+    seed = secrets.randbelow(MAX_SEED + 1) if seed is None else seed
+    problem = Problem(
+        slots=tuple(_slot(shift, slot) for shift, slot in empty.values()),
+        people=_people(session, people, week_start, shifts, held),
+        seed=seed,
+        time_limit_seconds=get_settings().scheduler_time_limit_seconds,
+    )
+    result = solve(problem)
+    _save_assignments(session, empty, result)
+
+    run = ScheduleRun(
+        week_start=week_start,
+        seed=seed,
+        algorithm=Algorithm.GREEDY,
+        run_by_id=manager.id,
+        ran_at=local_time.now(),
+        filled_count=len(result.assignments),
+        missing_count=len(result.missing),
+        timed_out=result.timed_out,
+        missing=[
+            {
+                "shift_id": empty[entry.slot_id][0].id,
+                "slot_id": entry.slot_id,
+                "job_role": empty[entry.slot_id][1].job_role.value,
+                "position": empty[entry.slot_id][1].position,
+                "reason": entry.reason,
+                "options": list(entry.options),
+            }
+            for entry in result.missing
+        ],
+    )
+    session.add(run)
+    session.flush()
+    audit.record(
+        session,
+        audit.Action.SCHEDULE_RUN,
+        manager,
+        audit.Subject.WEEK,
+        subject_name=week_start.isoformat(),
+        after={
+            "run_id": run.id,
+            "seed": seed,
+            "filled": run.filled_count,
+            "missing": run.missing_count,
+        },
+    )
+    return RunOutcome(run=run, not_submitted=submission_status(session, week_start).missing)
+
+
+def find_run(session: Session, manager: Employee, run_id: int) -> ScheduleRun | None:
+    require_manager(manager)
+    return session.get(ScheduleRun, run_id)
+
+
+def _lock_shifts(session: Session, week_start: date) -> list[ShiftDemand]:
+    """The week's coming shifts with their positions, locked in id order."""
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+    query = (
+        select(ShiftDemand)
+        .where(
+            ShiftDemand.report_at >= begins,
+            ShiftDemand.report_at < ends,
+            ShiftDemand.report_at > local_time.now(),
+            ShiftDemand.cancelled_at.is_(None),
+        )
+        .order_by(ShiftDemand.id)
+        .options(selectinload(ShiftDemand.slots))
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    )
+    return list(session.scalars(query))
+
+
+def _lock_people(session: Session) -> list[Employee]:
+    query = (
+        select(Employee)
+        .where(
+            Employee.deactivated_at.is_(None),
+            Employee.is_operator | Employee.is_technician,
+        )
+        .order_by(Employee.id)
+        # FOR NO KEY UPDATE, the lock `assignments.check_person` takes.
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return list(session.scalars(query))
+
+
+def _assignments_around(
+    session: Session, week_start: date, shifts: Sequence[ShiftDemand]
+) -> list[Assignment]:
+    """Every assignment that can matter: the whole week's, and any close enough to one of
+    the shifts to overlap it or cut its rest short.
+    """
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+    latest = max([ends, *(shift.end_at for shift in shifts)])
+    query = (
+        select(Assignment)
+        .where(
+            Assignment.start_at < latest + FULL_BREAK,
+            Assignment.end_at > begins - FULL_BREAK,
+        )
+        .execution_options(populate_existing=True)
+    )
+    return list(session.scalars(query))
+
+
+def _slot(shift: ShiftDemand, slot: RosterSlot) -> Slot:
+    return Slot(
+        id=slot.id,
+        shift_id=shift.id,
+        role=slot.job_role.value,
+        position=slot.position,
+        platform=shift.platform.value,
+        period=Period(shift.report_at, shift.end_at),
+        day=shift.report_at.astimezone(local_time.LOCAL_ZONE).date(),
+    )
+
+
+def _people(
+    session: Session,
+    employees: Sequence[Employee],
+    week_start: date,
+    shifts: Sequence[ShiftDemand],
+    held: Sequence[Assignment],
+) -> tuple[Person, ...]:
+    """Each employee as the algorithm sees them.
+
+    Constraints follow the submission rules of their own week (`week_entries_for`), so a
+    shift running into the next week also respects that week. The shift count and the
+    preferred days are the run week's.
+    """
+    weeks = {week_start} | {
+        week for shift in shifts for week in local_time.weeks_touched(shift.report_at, shift.end_at)
+    }
+    entries = {week: week_entries_for(session, employees, week) for week in sorted(weeks)}
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+
+    result = []
+    for employee in employees:
+        busy = set()
+        for of_week in entries.values():
+            found = of_week[employee.id]
+            blocking: list[EmployeeConstraint | Absence] = [*found.constraints, *found.absences]
+            busy |= {Period(entry.start_at, entry.end_at) for entry in blocking}
+        mine = [a for a in held if a.employee_id == employee.id]
+        week = entries[week_start][employee.id]
+        result.append(
+            Person(
+                id=employee.id,
+                is_operator=employee.is_operator,
+                is_technician=employee.is_technician,
+                operator_2c=employee.operator_2c,
+                operator_3b=employee.operator_3b,
+                technician_2c=employee.technician_2c,
+                technician_3b=employee.technician_3b,
+                is_shift_manager=employee.is_shift_manager,
+                is_technical_lead=employee.is_technical_lead,
+                busy=tuple(sorted(busy, key=lambda period: (period.start, period.end))),
+                booked=tuple(Period(a.start_at, a.end_at) for a in mine),
+                preferred_days=frozenset(preference.day for preference in week.preferences),
+                cap=week.desired_shifts,
+                # A lead shared between the two shifts of a mission is one shift of work.
+                already=sum(a.shared_with_id is None and begins <= a.start_at < ends for a in mine),
+            )
+        )
+    return tuple(result)
+
+
+def _save_assignments(
+    session: Session, empty: dict[int, tuple[ShiftDemand, RosterSlot]], result: Result
+) -> None:
+    rows = []
+    for slot_id, employee_id in sorted(result.assignments.items()):
+        shift, slot = empty[slot_id]
+        rows.append(new_assignment(slot, shift, employee_id))
+    try:
+        # A nested transaction, so that a rejected row leaves the session usable.
+        with session.begin_nested():
+            session.add_all(rows)
+    except IntegrityError as error:
+        refusals = (NO_OVERLAP_CONSTRAINT, "uq_assignment_roster_slot_id")
+        if any(name in str(error.orig) for name in refusals):
+            raise RosterChangedError from error
+        raise
