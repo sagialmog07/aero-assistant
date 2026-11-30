@@ -21,13 +21,15 @@ from app.models import (
     Employee,
     EmployeeConstraint,
     JobRole,
+    JointMission,
     Platform,
+    RosterSlot,
     ShiftDemand,
     ShiftType,
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, shift_changes, shifts
+from app.services import assignments, missions, shift_changes, shifts
 from app.services.shifts import Cancellation
 
 router = APIRouter(tags=["managers"])
@@ -179,10 +181,17 @@ class ConflictOut(BaseModel):
     reason: str
 
 
+class ShortBreakOut(BaseModel):
+    other_shift_id: int
+    minutes: int
+    level: str  # "red" under 6 hours, "yellow" under 12
+
+
 class PersonToAskOut(PersonOut):
     shift_id: int
     # Empty when nothing is entered for that time. They still need to be asked.
     conflicts: list[ConflictOut]
+    short_breaks: list[ShortBreakOut]
 
 
 class ChangeOut(BaseModel):
@@ -381,6 +390,58 @@ def _conflict_out(entry: EmployeeConstraint | Absence) -> ConflictOut:
     )
 
 
+def _break_out(found: assignments.ShortBreak) -> ShortBreakOut:
+    return ShortBreakOut(
+        other_shift_id=found.other_shift_id,
+        minutes=_minutes(found.length),
+        level=found.level,
+    )
+
+
+def _needs_confirmation(error: assignments.ConfirmationNeededError) -> ApiError:
+    """Every warning at once, so that the manager confirms with the whole picture."""
+    return ApiError(
+        status.HTTP_409_CONFLICT,
+        "needs_confirmation",
+        {
+            "conflicts": [
+                _conflict_out(entry).model_dump(mode="json") for entry in error.conflicts
+            ],
+            "short_breaks": [_break_out(found).model_dump() for found in error.short_breaks],
+        },
+    )
+
+
+def _assignment_refusal(error: Exception) -> ApiError:
+    if isinstance(error, assignments.ConfirmationNeededError):
+        return _needs_confirmation(error)
+    codes: dict[type[Exception], str] = {
+        assignments.CancelledShiftError: "shift_cancelled",
+        assignments.DeactivatedError: "employee_deactivated",
+        assignments.NotQualifiedError: "not_qualified",
+        assignments.OverlapError: "overlap",
+        assignments.SlotTakenError: "position_taken",
+    }
+    return ApiError(status.HTTP_409_CONFLICT, codes[type(error)])
+
+
+_ASSIGNMENT_REFUSALS = (
+    assignments.ConfirmationNeededError,
+    assignments.CancelledShiftError,
+    assignments.DeactivatedError,
+    assignments.NotQualifiedError,
+    assignments.OverlapError,
+    assignments.SlotTakenError,
+)
+
+
+def _slot(database: Session, shift: ShiftDemand, slot_id: int) -> RosterSlot:
+    slot = database.get(RosterSlot, slot_id)
+    if slot is None or slot.shift_demand_id != shift.id:
+        raise _not_found()
+    return slot
+
+
 # Requests
 
 
@@ -503,6 +564,7 @@ def change_shift(
                 last_name=person.employee.last_name,
                 shift_id=person.shift.id,
                 conflicts=[_conflict_out(entry) for entry in person.conflicts],
+                short_breaks=[_break_out(found) for found in person.short_breaks],
             )
             for person in change.to_ask
         ],
@@ -559,5 +621,149 @@ def remove_person(
     assignments.unassign(database, login.employee, assignment)
     changed = [shift, *(database.get_one(ShiftDemand, other) for other in copies)]
     result = _shifts_out(database, changed)
+    database.commit()
+    return result
+
+
+# Putting people on shifts
+
+
+class NewAssignment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    employee_id: int
+    # Set after the manager saw the warnings of a `needs_confirmation` answer.
+    confirm_unavailable: bool = False
+    # A short break needs both: the manager confirms, and records that the worker agreed.
+    confirm_short_break: bool = False
+    worker_agreed: bool = False
+
+
+@router.post("/shifts/{shift_id}/positions/{slot_id}/person")
+def assign_person(
+    shift_id: int,
+    slot_id: int,
+    body: NewAssignment,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> ShiftOut:
+    """Put a person on an empty position.
+
+    A constraint, absence or short break answers `needs_confirmation` with the details.
+    """
+    shift = _find(database, shift_id)
+    slot = _slot(database, shift, slot_id)
+    employee = database.get(Employee, body.employee_id)
+    if employee is None:
+        raise _not_found()
+    try:
+        assignments.assign(
+            database,
+            login.employee,
+            slot,
+            employee,
+            confirm_unavailable=body.confirm_unavailable,
+            confirm_short_break=body.confirm_short_break,
+            worker_agreed=body.worker_agreed,
+        )
+    except _ASSIGNMENT_REFUSALS as error:
+        raise _assignment_refusal(error) from None
+    [result] = _shifts_out(database, [shift])
+    database.commit()
+    return result
+
+
+class SharedLead(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # The person who already leads the other shift of the mission.
+    employee_id: int
+    confirm_unavailable: bool = False
+
+
+@router.post("/shifts/{shift_id}/positions/{slot_id}/shared-lead")
+def share_lead(
+    shift_id: int,
+    slot_id: int,
+    body: SharedLead,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> ShiftOut:
+    """Approve the person leading the other shift of a mission to lead this one too."""
+    shift = _find(database, shift_id)
+    slot = _slot(database, shift, slot_id)
+    original = database.scalars(
+        select(Assignment)
+        .join(ShiftDemand, ShiftDemand.id == Assignment.shift_demand_id)
+        .where(
+            Assignment.employee_id == body.employee_id,
+            Assignment.shared_with_id.is_(None),
+            ShiftDemand.id != shift.id,
+            ShiftDemand.joint_mission_id == shift.joint_mission_id,
+        )
+    ).first()
+    if shift.joint_mission_id is None or original is None:
+        raise ApiError(status.HTTP_409_CONFLICT, "not_the_same_mission")
+    try:
+        missions.share_lead(
+            database,
+            login.employee,
+            original,
+            slot,
+            confirm_unavailable=body.confirm_unavailable,
+        )
+    except missions.SharedLeadError as error:
+        raise ApiError(status.HTTP_409_CONFLICT, error.code) from None
+    except _ASSIGNMENT_REFUSALS as error:
+        raise _assignment_refusal(error) from None
+    [result] = _shifts_out(database, [shift])
+    database.commit()
+    return result
+
+
+# Two-platform missions
+
+
+class NewMission(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    shift_ids: list[int] = Field(min_length=2, max_length=2)
+
+
+@router.post("/missions", status_code=status.HTTP_201_CREATED)
+def link_shifts(body: NewMission, login: ManagerLogin, database: DatabaseSession) -> list[ShiftOut]:
+    """Join two shifts into one mission: different platforms, same report and end."""
+    first, second = (_find(database, shift_id) for shift_id in body.shift_ids)
+    try:
+        missions.link_shifts(database, login.employee, first, second)
+    except missions.InvalidMissionError as error:
+        raise ApiError(status.HTTP_409_CONFLICT, error.code) from None
+    except IntegrityError:
+        raise ApiError(status.HTTP_409_CONFLICT, "stale_data") from None
+    result = _shifts_out(database, [first, second])
+    database.commit()
+    return result
+
+
+@router.delete("/missions/{mission_id}")
+def unlink_shifts(
+    mission_id: int, login: ManagerLogin, database: DatabaseSession
+) -> list[ShiftOut]:
+    """Make the two shifts ordinary again. A shared lead has to be removed first."""
+    mission = database.get(JointMission, mission_id)
+    if mission is None:
+        raise _not_found()
+    linked = list(
+        database.scalars(
+            select(ShiftDemand)
+            .where(ShiftDemand.joint_mission_id == mission.id)
+            .order_by(ShiftDemand.id)
+        )
+    )
+    try:
+        missions.unlink_shifts(database, login.employee, mission)
+    except missions.SharedLeadError as error:
+        raise ApiError(status.HTTP_409_CONFLICT, error.code) from None
+    result = _shifts_out(database, linked)
     database.commit()
     return result

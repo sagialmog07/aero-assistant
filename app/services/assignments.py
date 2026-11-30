@@ -3,11 +3,17 @@
 - Blocked: wrong job role, missing platform certification, or not flagged for a lead
   position. Also a person already on an overlapping shift (the database rejects it).
 - Warned, and allowed after confirmation: a constraint or approved absence.
+- Warned, and allowed only if the manager confirms and records that the worker agreed:
+  a break shorter than 12 hours before or after another shift (red under 6, yellow from
+  6 to under 12).
 
 A shared lead on a two-platform mission is in `app/services/missions.py`.
 
 Functions flush but do not commit.
 """
+
+from dataclasses import dataclass
+from datetime import timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -27,8 +33,13 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
+from app.services import audit
 from app.services.permissions import require_manager
 from app.services.submissions import week_entries
+
+# Rest shorter than this before or after a shift needs approval; under the second, it is red.
+FULL_BREAK = timedelta(hours=12)
+RED_BREAK = timedelta(hours=6)
 
 
 class NotQualifiedError(Exception):
@@ -47,12 +58,39 @@ class OverlapError(Exception):
     """The person is already on a shift at that time."""
 
 
-class UnavailableError(Exception):
+@dataclass(frozen=True)
+class ShortBreak:
+    other_shift_id: int
+    length: timedelta  # between the end of one shift and the report time of the next
+
+    @property
+    def level(self) -> str:
+        return "red" if self.length < RED_BREAK else "yellow"
+
+
+class ConfirmationNeededError(Exception):
+    """Allowed, but not without confirmation. Carries every warning at once."""
+
+    def __init__(
+        self, conflicts: list[EmployeeConstraint | Absence], short_breaks: list[ShortBreak]
+    ) -> None:
+        super().__init__("the assignment needs confirmation")
+        self.conflicts = conflicts
+        self.short_breaks = short_breaks
+
+
+class UnavailableError(ConfirmationNeededError):
     """The person has constraints or absences then. The manager may confirm anyway."""
 
-    def __init__(self, conflicts: list[EmployeeConstraint | Absence]) -> None:
-        super().__init__("the employee is not available")
-        self.conflicts = conflicts
+
+class ShortBreakError(ConfirmationNeededError):
+    """Too little rest before or after another shift. The manager must confirm, and
+    record that the worker agreed.
+    """
+
+
+class SlotTakenError(Exception):
+    """Someone is already on this position. They have to be removed first."""
 
 
 def is_qualified(employee: Employee, slot: RosterSlot, platform: Platform) -> bool:
@@ -85,6 +123,29 @@ def find_conflicts(
     return list(conflicts.values())
 
 
+def find_short_breaks(session: Session, employee: Employee, shift: ShiftDemand) -> list[ShortBreak]:
+    """The person's other shifts that leave less than `FULL_BREAK` of rest before or
+    after this one. Overlapping shifts are not breaks: they are blocked.
+    """
+    query = (
+        select(Assignment)
+        .where(
+            Assignment.employee_id == employee.id,
+            Assignment.shift_demand_id != shift.id,
+            Assignment.shared_with_id.is_(None),
+            Assignment.start_at < shift.end_at + FULL_BREAK,
+            Assignment.end_at > shift.report_at - FULL_BREAK,
+        )
+        .order_by(Assignment.start_at)
+    )
+    breaks = []
+    for other in session.scalars(query):
+        length = max(other.start_at - shift.end_at, shift.report_at - other.end_at)
+        if timedelta(0) <= length < FULL_BREAK:
+            breaks.append(ShortBreak(other.shift_demand_id, length))
+    return breaks
+
+
 def check_person(
     session: Session,
     employee: Employee,
@@ -93,7 +154,10 @@ def check_person(
     *,
     confirm_unavailable: bool,
 ) -> None:
-    """Raise if the person may not take the slot, or is unavailable and unconfirmed."""
+    """Raise if the person may not take the slot, or is unavailable and unconfirmed.
+
+    Short breaks are checked by `assign`, because they need the worker's agreement too.
+    """
     # Read again under a shared lock, so that a change to the shift happening at this
     # moment (times, platform, cancellation) finishes first and is seen here.
     session.refresh(shift, with_for_update={"read": True})
@@ -101,7 +165,9 @@ def check_person(
         raise CancelledShiftError
     # Read again under a shared lock: a deactivation happening at this moment either
     # finishes first and is seen here, or waits and then removes the new assignment.
-    session.refresh(employee, with_for_update={"read": True})
+    # An exclusive lock (FOR NO KEY UPDATE), so that two assignments of one person made at
+    # the same moment take turns, and the second sees the short break the first created.
+    session.refresh(employee, with_for_update={"key_share": True})
     if employee.deactivated_at is not None:
         raise DeactivatedError
     if not is_qualified(employee, slot, shift.platform):
@@ -109,7 +175,7 @@ def check_person(
     if not confirm_unavailable:
         conflicts = find_conflicts(session, employee, shift)
         if conflicts:
-            raise UnavailableError(conflicts)
+            raise UnavailableError(conflicts, find_short_breaks(session, employee, shift))
 
 
 def new_assignment(slot: RosterSlot, shift: ShiftDemand, employee_id: int) -> Assignment:
@@ -131,10 +197,15 @@ def assign(
     employee: Employee,
     *,
     confirm_unavailable: bool = False,
+    confirm_short_break: bool = False,
+    worker_agreed: bool = False,
 ) -> Assignment:
     require_manager(manager)
     shift = session.get_one(ShiftDemand, slot.shift_demand_id)
     check_person(session, employee, slot, shift, confirm_unavailable=confirm_unavailable)
+    short_breaks = find_short_breaks(session, employee, shift)
+    if short_breaks and not (confirm_short_break and worker_agreed):
+        raise ShortBreakError([], short_breaks)
     assignment = new_assignment(slot, shift, employee.id)
     try:
         # A nested transaction, so that a rejected insert leaves the session usable.
@@ -143,7 +214,29 @@ def assign(
     except IntegrityError as error:
         if NO_OVERLAP_CONSTRAINT in str(error.orig):
             raise OverlapError from error
+        if "uq_assignment_roster_slot_id" in str(error.orig):
+            raise SlotTakenError from error
         raise
+    if short_breaks:
+        audit.record(
+            session,
+            audit.Action.SHORT_BREAK_APPROVED,
+            manager,
+            audit.Subject.SHIFT,
+            subject_id=shift.id,
+            after={
+                "employee_id": employee.id,
+                "worker_agreed": True,
+                "breaks": [
+                    {
+                        "other_shift_id": found.other_shift_id,
+                        "minutes": int(found.length.total_seconds() // 60),
+                        "level": found.level,
+                    }
+                    for found in short_breaks
+                ],
+            },
+        )
     return assignment
 
 

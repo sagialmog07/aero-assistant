@@ -113,7 +113,15 @@ def assign(
 ) -> Assignment:
     shift = session.get_one(ShiftDemand, shift_id)
     session.refresh(shift)
-    assignment = assignments.assign(session, boss, slot_of(shift, role, position), who)
+    # These tests are about changing shifts, so any short break is approved.
+    assignment = assignments.assign(
+        session,
+        boss,
+        slot_of(shift, role, position),
+        who,
+        confirm_short_break=True,
+        worker_agreed=True,
+    )
     session.commit()
     return assignment
 

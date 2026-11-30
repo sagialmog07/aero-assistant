@@ -71,6 +71,8 @@ Done means:
 - [x] Coordinator endpoints: create a shift from a type or by hand, list a week's shifts with their positions ("חסר" for empty ones) and vehicles (tested)
 - [x] Editing a shift's times or platform rechecks its assigned people and, for a two-platform mission, that the report and end times still match (tested). A constraint or absence does not block the change: the manager gets the list of people to ask. A clash with another shift or a missing certification blocks it until that person is removed
 - [x] Making a shift's crew smaller never removes a person by itself: when the positions are filled, the manager is told how many to remove and who is on them, and chooses (tested)
+- [x] Managers put people on positions by hand: unqualified, deactivated and overlapping are refused; a constraint or absence needs the manager's confirmation; a break under 12 hours needs the manager's confirmation and a record that the worker agreed (tested)
+- [x] Managers link and unlink the two shifts of a two-platform mission, and approve a shared lead (tested)
 - [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)

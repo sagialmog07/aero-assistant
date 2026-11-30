@@ -32,6 +32,7 @@ class Action(StrEnum):
     ABSENCE_CANCELLED = "absence_cancelled"
     DEADLINE_SET = "deadline_set"
     SHIFT_CANCELLED = "shift_cancelled"
+    SHORT_BREAK_APPROVED = "short_break_approved"
 
 
 class Subject(StrEnum):
