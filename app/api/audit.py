@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from app.api.deps import DatabaseSession, ManagerLogin
+from app.api.inputs import Limit
 from app.services import audit
 
 router = APIRouter(tags=["managers"])
@@ -36,7 +37,7 @@ class LogPage(BaseModel):
 def read_audit_log(
     login: ManagerLogin,
     database: DatabaseSession,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    limit: Limit = 50,
     older_than_id: Annotated[int | None, Query(ge=1)] = None,
 ) -> LogPage:
     # One more than asked for shows whether another page exists.

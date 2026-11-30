@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
+from app.api.inputs import AfterId, Limit
 from app.models import ApprovalStatus, Employee, Vehicle, VehicleKmUpdate, VehicleLicense
 from app.services import vehicles
 from app.services.approvals import AlreadyDecidedError
@@ -22,8 +23,6 @@ NAME_LENGTH = 100
 PLATE_LENGTH = 20
 MAX_KM = 10_000_000
 
-Limit = Annotated[int, Query(ge=1, le=100)]
-AfterId = Annotated[int | None, Query(ge=1)]
 Km = Annotated[int, Field(ge=0, le=MAX_KM)]
 
 

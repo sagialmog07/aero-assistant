@@ -156,7 +156,11 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/audit-log", None),
     ("POST", "/users/{user}/deactivate", None),
     ("POST", "/users/{user}/reactivate", None),
-    ("PUT", "/weeks/{week}/deadline", {"edit_deadline": "2027-01-08T12:00:00+02:00"}),
+    (
+        "PUT",
+        "/weeks/{week}/deadline",
+        {"edit_deadline": "2027-01-08T12:00:00+02:00", "version": None},
+    ),
     ("GET", "/weeks/{week}/status", None),
     ("GET", "/shift-types", None),
     ("POST", "/shift-types", SHIFT_TYPE),
@@ -264,15 +268,18 @@ def test_every_manager_request_is_covered_above() -> None:
 def test_lists_pending_signups(office: TestClient, pending: UserAccount) -> None:
     response = office.get("/signups")
 
-    assert response.json() == [
-        {
-            "account_id": pending.id,
-            "username": "new",
-            "first_name": "New",
-            "last_name": "Person",
-            "work_email": "new@example.com",
-        }
-    ]
+    assert response.json() == {
+        "signups": [
+            {
+                "account_id": pending.id,
+                "username": "new",
+                "first_name": "New",
+                "last_name": "Person",
+                "work_email": "new@example.com",
+            }
+        ],
+        "next_after_id": None,
+    }
 
 
 def test_approval_lets_the_new_user_log_in(
@@ -283,7 +290,7 @@ def test_approval_lets_the_new_user_log_in(
     assert response.status_code == 200
     employee = session.get_one(Employee, response.json()["employee_id"])
     assert (employee.work_email, employee.operator_2c) == ("new@example.com", True)
-    assert office.get("/signups").json() == []
+    assert office.get("/signups").json()["signups"] == []
     assert log_in(anonymous, "new").status_code == 200
 
 
@@ -338,7 +345,7 @@ def test_rejection_deletes_the_request(
 def test_lists_users_without_secrets(
     office: TestClient, worker: UserAccount, pending: UserAccount
 ) -> None:
-    users = office.get("/users").json()
+    users = office.get("/users").json()["users"]
 
     assert [user["username"] for user in users] == ["boss", "dana"]
     assert set(users[0]) == {
@@ -395,7 +402,7 @@ def test_blocking_logs_out_immediately_and_stops_login(
     session.expire_all()
     assert worker.blocked_by_id == boss.employee_id
     assert worker.blocked_at is not None
-    assert [u["blocked"] for u in office.get("/users").json()] == [False, True]
+    assert [u["blocked"] for u in office.get("/users").json()["users"]] == [False, True]
 
 
 def test_a_forged_block_from_another_site_is_refused(

@@ -55,7 +55,7 @@ Done means:
 Done means:
 - [x] Every request that changes data (POST, PUT, PATCH, DELETE) is refused unless its `Origin` header is the app's own address, and request bodies are accepted as JSON only (tested)
 - [x] One error format with stable codes, which the frontend turns into Hebrew text (D9)
-- [ ] Every text field has a maximum length and lists are paginated (request bodies are limited to 64 KB: done)
+- [x] Every text field has a maximum length and growing lists are paginated; what one worker can create is capped; request bodies are limited to 64 KB (tested)
 - [x] Security audit log: an append-only table for sign-up approvals and rejections, password resets, blocks, unblocks, unlocks, sign-up places, km and absence decisions and deadline changes; each row records who, when, and the before and after values; managers can read it
 - [x] Permission and certification changes are written to the audit log; deactivations already are (tested)
 - [x] The last active general manager cannot be demoted, blocked or deactivated (tested)
@@ -75,12 +75,12 @@ Done means:
 - [x] Managers link and unlink the two shifts of a two-platform mission, and approve a shared lead (tested)
 - [x] Managers edit an employee's details (the first manager starts with no job role, license or shifts), and everyone reads their own profile. A certification a coming shift depends on cannot be removed (tested)
 - [x] Vehicle endpoints: managers add, edit, retire and restore vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
-- [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
+- [x] Every endpoint checks role and ownership (`require_owner_or_manager`); a new request must be listed with who may use it (tested)
 - [x] Tests: an employee cannot read another employee's constraints
 - [x] Constraint reasons are visible only to the coordinator and the employee who wrote them; anyone else gets "not found" (tested)
 - [x] Calendar endpoints: events, absence requests and approvals, a month view and a list of what is coming (visibility and permissions tested)
 - [x] Coordinator view of submission status ("submitted 11/12") and per-employee open days and shift count (tested)
-- [ ] Stale writes return 409 Conflict through the `version` column (tested). Constraints and preferences are covered: each change sends the version it was based on
+- [x] Stale writes return 409 Conflict through the `version` column (tested): each change sends the version it was based on
 - [x] Time windows that cross midnight are validated and stored correctly (tested)
 - [x] Shifts on the nights Israel changes its clocks (daylight saving) are stored and checked correctly (tested)
 - [x] Coordinators can change any employee's constraints before and after the deadline (tested)

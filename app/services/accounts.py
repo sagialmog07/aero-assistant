@@ -6,7 +6,7 @@ Functions flush but do not commit, except where noted.
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, exists, func, select
+from sqlalchemy import ColumnElement, exists, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app import local_time
@@ -62,6 +62,10 @@ class ManagerExistsError(Exception):
 
 class LastManagerError(Exception):
     """There must always be a general manager who can use the app."""
+
+
+class UnknownAccountError(Exception):
+    """No user has this account id."""
 
 
 class NotAManagerAccountError(Exception):
@@ -254,19 +258,35 @@ def _set_temporary_password(
     )
 
 
-def pending_accounts(session: Session, manager: Employee) -> list[UserAccount]:
+def pending_accounts(
+    session: Session, manager: Employee, *, limit: int, after_id: int | None = None
+) -> list[UserAccount]:
+    """Sign-ups waiting for a decision, oldest first."""
     require_manager(manager)
-    query = select(UserAccount).where(UserAccount.employee_id.is_(None)).order_by(UserAccount.id)
-    return list(session.scalars(query))
+    query = select(UserAccount).where(UserAccount.employee_id.is_(None))
+    if after_id is not None:
+        query = query.where(UserAccount.id > after_id)
+    return list(session.scalars(query.order_by(UserAccount.id).limit(limit)))
 
 
-def approved_users(session: Session, manager: Employee) -> list[tuple[UserAccount, Employee]]:
+def approved_users(
+    session: Session, manager: Employee, *, limit: int, after_id: int | None = None
+) -> list[tuple[UserAccount, Employee]]:
+    """Every user, by name. `after_id` is the account that ended the previous page."""
     require_manager(manager)
-    query = (
-        select(UserAccount, Employee)
-        .join(Employee, UserAccount.employee_id == Employee.id)
-        .order_by(Employee.first_name, Employee.last_name, Employee.id)
-    )
+    order = (Employee.first_name, Employee.last_name, Employee.id)
+    query = select(UserAccount, Employee).join(Employee, UserAccount.employee_id == Employee.id)
+    if after_id is not None:
+        last = session.execute(
+            select(*order)
+            .join(UserAccount, UserAccount.employee_id == Employee.id)
+            .where(UserAccount.id == after_id)
+        ).first()
+        if last is None:
+            raise UnknownAccountError
+        # Rows that sort after that one. Comparing all three at once handles equal names.
+        query = query.where(tuple_(*order) > tuple_(*last))
+    query = query.order_by(*order).limit(limit)
     return [(account, employee) for account, employee in session.execute(query)]
 
 

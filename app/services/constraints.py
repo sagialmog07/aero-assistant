@@ -11,16 +11,23 @@ Manager entries are never overwritten by the owner (see `app/models/availability
 """
 
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.local_time import has_time_zone, week_start_of, weeks_touched
+from app.local_time import has_time_zone, start_of_day, week_start_of, weeks_touched
 from app.models import DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services.permissions import require_owner_or_manager
 from app.services.weeks import require_open_weeks
+
+# Far more than a real week needs; stops one account from filling the database.
+MAX_CONSTRAINTS_PER_WEEK = 50
+
+
+class TooManyConstraintsError(Exception):
+    """The employee already has the most constraints one week may hold."""
 
 
 class InvalidConstraintError(Exception):
@@ -58,6 +65,28 @@ def _weeks_of(entry: EmployeeConstraint | DayPreference) -> list[date]:
     return [week_start_of(entry.day)]
 
 
+def _require_room(session: Session, employee_id: int, weeks: list[date]) -> None:
+    """Refuse a constraint that would put one of these weeks over the cap.
+
+    Not locked: two requests at the same instant may pass the cap by one, which is harmless
+    for a limit that only guards against flooding.
+    """
+    if not weeks:
+        return
+    first, last = min(weeks), max(weeks)
+    rows = session.execute(
+        select(EmployeeConstraint.start_at, EmployeeConstraint.end_at).where(
+            EmployeeConstraint.employee_id == employee_id,
+            EmployeeConstraint.start_at < start_of_day(last + timedelta(days=7)),
+            EmployeeConstraint.end_at > start_of_day(first),
+        )
+    ).all()
+    for week in weeks:
+        begins, ends = start_of_day(week), start_of_day(week + timedelta(days=7))
+        if sum(a < ends and b > begins for a, b in rows) >= MAX_CONSTRAINTS_PER_WEEK:
+            raise TooManyConstraintsError
+
+
 def _linked_entries[Entry: (EmployeeConstraint, DayPreference)](
     session: Session, entry: Entry
 ) -> list[Entry]:
@@ -80,6 +109,10 @@ def _change[Entry: (EmployeeConstraint, DayPreference)](
     require_owner_or_manager(actor, entry.employee_id)
     # Both where the entry was and where it is moving to must be open.
     require_open_weeks(session, actor, [*_weeks_of(entry), *new_weeks])
+    if isinstance(entry, EmployeeConstraint):
+        # Only weeks it moves into: it already counts in the others.
+        entered = sorted(set(new_weeks) - set(_weeks_of(entry)))
+        _require_room(session, entry.employee_id, entered)
 
     if _is_manager(actor):
         # The manager's edit settles the matter, so the other version is removed.
@@ -119,7 +152,9 @@ def add_constraint(
 ) -> EmployeeConstraint:
     require_owner_or_manager(actor, employee_id)
     _require_time_zones(start_at, end_at)
-    require_open_weeks(session, actor, weeks_touched(start_at, end_at))
+    weeks = weeks_touched(start_at, end_at)
+    require_open_weeks(session, actor, weeks)
+    _require_room(session, employee_id, weeks)
     constraint = EmployeeConstraint(
         employee_id=employee_id,
         start_at=start_at,

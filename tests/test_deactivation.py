@@ -212,7 +212,7 @@ def test_deactivating_logs_out_at_once_and_stops_login(
     assert (refused.status_code, refused.json()["code"]) == (403, "account_deactivated")
     # Only the owner of the password learns the account's state.
     assert log_in(phone, "aviv", "Wrong-password").json()["code"] == "invalid_credentials"
-    assert [(u["username"], u["deactivated"]) for u in office.get("/users").json()] == [
+    assert [(u["username"], u["deactivated"]) for u in office.get("/users").json()["users"]] == [
         ("aviv", True),
         ("boss", False),
     ]

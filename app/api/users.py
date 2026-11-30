@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
+from app.api.inputs import AfterId, Limit
 from app.models import DriverLicense, PermissionRole, UserAccount
 from app.services import accounts, assignments
 from app.services.passwords import WeakPasswordError
@@ -55,6 +56,17 @@ class User(BaseModel):
     deactivated: bool
 
 
+class SignupPage(BaseModel):
+    signups: list[PendingSignup]
+    # Pass as `after_id` to get the next page. Empty on the last page.
+    next_after_id: int | None
+
+
+class UserPage(BaseModel):
+    users: list[User]
+    next_after_id: int | None
+
+
 class PasswordResetRequest(BaseModel):
     temporary_password: SecretStr = Field(max_length=1024)
 
@@ -95,8 +107,14 @@ def _already_approved() -> ApiError:
 
 
 @router.get("/signups")
-def list_signups(login: ManagerLogin, database: DatabaseSession) -> list[PendingSignup]:
-    return [
+def list_signups(
+    login: ManagerLogin, database: DatabaseSession, limit: Limit = 50, after_id: AfterId = None
+) -> SignupPage:
+    """Waiting for a decision, oldest first."""
+    # One more than asked for shows whether another page exists.
+    found = accounts.pending_accounts(database, login.employee, limit=limit + 1, after_id=after_id)
+    page = found[:limit]
+    signups = [
         PendingSignup.model_validate(
             {
                 "account_id": account.id,
@@ -106,8 +124,9 @@ def list_signups(login: ManagerLogin, database: DatabaseSession) -> list[Pending
                 "work_email": account.requested_email,
             }
         )
-        for account in accounts.pending_accounts(database, login.employee)
+        for account in page
     ]
+    return SignupPage(signups=signups, next_after_id=page[-1].id if len(found) > limit else None)
 
 
 @router.post("/signups/{account_id}/approve")
@@ -140,8 +159,18 @@ def reject_signup(account_id: int, login: ManagerLogin, database: DatabaseSessio
 
 
 @router.get("/users")
-def list_users(login: ManagerLogin, database: DatabaseSession) -> list[User]:
-    return [
+def list_users(
+    login: ManagerLogin, database: DatabaseSession, limit: Limit = 50, after_id: AfterId = None
+) -> UserPage:
+    """Everyone approved, by name."""
+    try:
+        found = accounts.approved_users(
+            database, login.employee, limit=limit + 1, after_id=after_id
+        )
+    except accounts.UnknownAccountError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cursor") from None
+    page = found[:limit]
+    users = [
         User(
             account_id=account.id,
             employee_id=employee.id,
@@ -152,8 +181,9 @@ def list_users(login: ManagerLogin, database: DatabaseSession) -> list[User]:
             blocked=account.blocked_at is not None,
             deactivated=employee.deactivated_at is not None,
         )
-        for account, employee in accounts.approved_users(database, login.employee)
+        for account, employee in page
     ]
+    return UserPage(users=users, next_after_id=page[-1][0].id if len(found) > limit else None)
 
 
 @router.post("/users/{account_id}/reset-password", status_code=status.HTTP_204_NO_CONTENT)

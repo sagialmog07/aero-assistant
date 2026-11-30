@@ -90,7 +90,7 @@ def set_deadline(
     return deadline
 
 
-def _find_submission(
+def find_submission(
     session: Session, employee_id: int, week_start: date
 ) -> WeeklySubmission | None:
     query = select(WeeklySubmission).where(
@@ -103,7 +103,7 @@ def _find_submission(
 def _get_or_add_submission(
     session: Session, employee_id: int, week_start: date
 ) -> WeeklySubmission:
-    submission = _find_submission(session, employee_id, week_start)
+    submission = find_submission(session, employee_id, week_start)
     if submission is None:
         submission = WeeklySubmission(employee_id=employee_id, week_start=week_start)
         session.add(submission)
@@ -201,6 +201,7 @@ class WeekView:
     desired_shifts: int | None  # the employee's own number
     manager_desired_shifts: int | None
     contract_shifts: int
+    submission_version: int | None  # empty until something is saved for the week
 
 
 def _week_rows(
@@ -237,7 +238,7 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
     if viewer.permission_role != PermissionRole.MANAGER:
         constraints = [row for row in constraints if not row.replaced_by_owner]
         preferences = [row for row in preferences if not row.replaced_by_owner]
-    submission = _find_submission(session, employee_id, week_start)
+    submission = find_submission(session, employee_id, week_start)
     deadline = find_deadline(session, week_start)
     try:
         require_open_weeks(session, viewer, [week_start])
@@ -259,6 +260,7 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
         desired_shifts=None if submission is None else submission.desired_shifts,
         manager_desired_shifts=None if submission is None else submission.manager_desired_shifts,
         contract_shifts=session.get_one(Employee, employee_id).shifts_per_week,
+        submission_version=None if submission is None else submission.version,
     )
 
 
@@ -275,6 +277,7 @@ class WeekOverview:
     """The manager's screen for a week: "submitted 11/12", and each person's week."""
 
     deadline: datetime | None
+    deadline_version: int | None
     employees: list[EmployeeWeekStatus]
 
 
@@ -304,7 +307,9 @@ def week_overview(session: Session, manager: Employee, week_start: date) -> Week
         )
     deadline = find_deadline(session, week_start)
     return WeekOverview(
-        deadline=None if deadline is None else deadline.edit_deadline, employees=rows
+        deadline=None if deadline is None else deadline.edit_deadline,
+        deadline_version=None if deadline is None else deadline.version,
+        employees=rows,
     )
 
 
@@ -316,7 +321,7 @@ def week_entries(session: Session, employee: Employee, week_start: date) -> Week
     """
     _require_sunday(week_start)
     next_week = week_start + timedelta(days=7)
-    submission = _find_submission(session, employee.id, week_start)
+    submission = find_submission(session, employee.id, week_start)
     submitted = submission is not None and submission.submitted_at is not None
     constraints, preferences = _week_rows(session, employee.id, week_start)
 
