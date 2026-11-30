@@ -46,7 +46,7 @@ jobs:
       # Hidden first line of the report. It tells this run's comment from older ones.
       REPORT_MARKER: "<!-- edge-case-hunt ${{ github.run_id }}-${{ github.run_attempt }} -->"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
