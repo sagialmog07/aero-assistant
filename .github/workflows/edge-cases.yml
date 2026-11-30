@@ -3,6 +3,7 @@ name: Edge case hunt
 # Runs Claude Code with the edge-case-hunter skill (.claude/skills/edge-case-hunter)
 # on every pull request that touches Python code. Claude reports findings as one PR
 # comment and never pushes commits; the regular CI workflow (ci.yml) is unchanged.
+# The job fails if that comment is missing, so a green check means there is a report.
 
 on:
   pull_request:
@@ -42,6 +43,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero
       TEST_DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero_test
+      # Hidden first line of the report. It tells this run's comment from older ones.
+      REPORT_MARKER: "<!-- edge-case-hunt ${{ github.run_id }}-${{ github.run_attempt }} -->"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,6 +61,9 @@ jobs:
           # the CLAUDE_CODE_OAUTH_TOKEN repo secret. To pay per call instead, swap for:
           # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # TEMPORARY, while finding why a run ends without a report: prints everything
+          # Claude reads and runs into the job log. Remove once that is fixed.
+          show_full_output: true
           prompt: |
             Use the edge-case-hunter skill on pull request #${{ github.event.pull_request.number }}.
             Follow CLAUDE.md, especially the scheduler's hard and soft rules.
@@ -79,6 +85,20 @@ jobs:
             Post ONE comment on the PR (gh pr comment) with: bugs found
             (input, expected vs actual), the coverage matrix, the missing tests as
             ready-to-paste code, and what you deliberately left untested.
+            Post it even if you found nothing or could not finish a step, and say so.
+            The comment's first line must be exactly: ${{ env.REPORT_MARKER }}
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(uv run pytest:*),Bash(uv run --with:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # Claude can end "successfully" without commenting, so check for the report itself.
+      - name: Check that the report was posted
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          comments=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[].body')
+          if ! grep -qF -- "$REPORT_MARKER" <<< "$comments"; then
+            echo "::error::Claude finished without posting the edge-case report on the pull request."
+            exit 1
+          fi
