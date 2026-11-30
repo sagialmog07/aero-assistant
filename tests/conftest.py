@@ -4,6 +4,7 @@ from datetime import datetime
 import pytest
 from alembic import command
 from alembic.config import Config
+from argon2 import PasswordHasher
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,17 @@ from app.local_time import LOCAL_ZONE
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
+@pytest.fixture(autouse=True)
+def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real settings make each hash slow on purpose, and most tests create users.
+
+    Same algorithm with the lowest cost, in tests only. `test_passwords.py` checks that
+    the app itself keeps the recommended settings.
+    """
+    cheap = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    monkeypatch.setattr("app.services.passwords._hasher", cheap)
+
+
 def check_safe_to_erase(url: str) -> None:
     """Refuse to erase anything that is not clearly a local test database."""
     parsed = make_url(url)
@@ -22,21 +34,23 @@ def check_safe_to_erase(url: str) -> None:
         raise RuntimeError("TEST_DATABASE_URL must be a local database whose name ends in '_test'")
 
 
-@pytest.fixture
-def empty_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Recreate the test database from nothing and point the app at it."""
-    url = get_settings().test_database_url
+def recreate_database(url: str, *, template: str | None = None) -> None:
+    """Drop the database and create it again, empty or as a copy of `template`."""
     check_safe_to_erase(url)
     name = make_url(url).database
+    source = "" if template is None else f' TEMPLATE "{template}"'
 
     # A database cannot be dropped while connected to it, so connect to the built-in
     # "postgres" database. DROP and CREATE DATABASE cannot run inside a transaction.
     admin = create_engine(make_url(url).set(database="postgres"), isolation_level="AUTOCOMMIT")
     with admin.connect() as connection:
         connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        connection.execute(text(f'CREATE DATABASE "{name}"'))
+        connection.execute(text(f'CREATE DATABASE "{name}"{source}'))
     admin.dispose()
 
+
+def use_database(monkeypatch: pytest.MonkeyPatch, url: str) -> Iterator[str]:
+    """Point the app at this database while a test runs."""
     monkeypatch.setenv("DATABASE_URL", url)
     # The engine is cached, so clear it before and after to avoid leaking between tests.
     get_engine.cache_clear()
@@ -45,11 +59,37 @@ def empty_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     get_engine.cache_clear()
 
 
+@pytest.fixture(scope="session")
+def migrated_template() -> str:
+    """The name of a database built by the real migrations, once per test run.
+
+    Copying it is far faster than migrating again for every test. No test connects to it,
+    because Postgres cannot copy a database that someone is connected to.
+    """
+    test_url = make_url(get_settings().test_database_url)
+    name = f"{(test_url.database or '').removesuffix('_test')}_template_test"
+    url = test_url.set(database=name).render_as_string(hide_password=False)
+    recreate_database(url)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("DATABASE_URL", url)
+        command.upgrade(Config("alembic.ini"), "head")
+    return name
+
+
 @pytest.fixture
-def migrated_database(empty_database: str) -> str:
+def empty_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    """Recreate the test database from nothing and point the app at it."""
+    url = get_settings().test_database_url
+    recreate_database(url)
+    yield from use_database(monkeypatch, url)
+
+
+@pytest.fixture
+def migrated_database(monkeypatch: pytest.MonkeyPatch, migrated_template: str) -> Iterator[str]:
     """A test database built by the real migrations, the same way production is built."""
-    command.upgrade(Config("alembic.ini"), "head")
-    return empty_database
+    url = get_settings().test_database_url
+    recreate_database(url, template=migrated_template)
+    yield from use_database(monkeypatch, url)
 
 
 @pytest.fixture
