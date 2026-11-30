@@ -139,6 +139,12 @@ NEW_VEHICLE: dict[str, Any] = {
     "license_required": "c1",
 }
 
+NEW_EVENT: dict[str, Any] = {
+    "title": "Safety briefing",
+    "start_at": "2027-03-01T08:00:00+02:00",
+    "end_at": "2027-03-01T10:00:00+02:00",
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -178,6 +184,12 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/km-updates/pending", None),
     ("POST", "/km-updates/{update}/approve?version=1", None),
     ("POST", "/km-updates/{update}/reject?version=1", None),
+    ("POST", "/calendar/events", NEW_EVENT),
+    ("PUT", "/calendar/events/{event}", NEW_EVENT | {"version": 1}),
+    ("DELETE", "/calendar/events/{event}?version=1", None),
+    ("GET", "/absences/pending", None),
+    ("POST", "/absences/{absence}/approve?version=1", None),
+    ("POST", "/absences/{absence}/reject?version=1", None),
 ]
 
 
@@ -202,6 +214,8 @@ def test_only_a_general_manager_may_use_these_requests(
         mission=1,
         vehicle=1,
         update=1,
+        event=1,
+        absence=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -237,6 +251,8 @@ def test_every_manager_request_is_covered_above() -> None:
                 mission="{mission_id}",
                 vehicle="{vehicle_id}",
                 update="{update_id}",
+                event="{event_id}",
+                absence="{absence_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

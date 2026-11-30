@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -72,6 +73,22 @@ def _invalid_input(request: Request, error: Exception) -> JSONResponse:
     )
 
 
+def _unstorable_value(request: Request, error: Exception) -> JSONResponse:
+    """The database cannot hold a value that was sent: a number too big, or a zero byte.
+
+    Handled here once, so that every id, version and text field is covered, new ones too.
+    Only the kind of error is logged: its message contains the values that were sent.
+    """
+    assert isinstance(error, DataError)
+    logger.warning(
+        "unstorable value on %s %s: %s",
+        request.method,
+        request.url.path,
+        type(error.orig).__name__,
+    )
+    return error_response(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_input")
+
+
 def _stale_write(request: Request, error: Exception) -> JSONResponse:
     """Someone else saved the record first (optimistic locking)."""
     return error_response(status.HTTP_409_CONFLICT, "stale_data")
@@ -97,6 +114,7 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _framework_error)
     app.add_exception_handler(RequestValidationError, _invalid_input)
     app.add_exception_handler(StaleDataError, _stale_write)
+    app.add_exception_handler(DataError, _unstorable_value)
     app.add_exception_handler(NotAManagerError, _not_a_manager)
     app.add_exception_handler(RetiredVehicleError, _retired_vehicle)
     app.add_exception_handler(Exception, _server_error)

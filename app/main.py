@@ -7,6 +7,7 @@ from app.api import (
     audit,
     auth,
     availability,
+    calendar,
     employees,
     errors,
     shift_types,
@@ -29,6 +30,8 @@ app.include_router(shift_types.router)
 app.include_router(shifts.router)
 app.include_router(vehicles.router)
 app.include_router(vehicles.managers_router)
+app.include_router(calendar.router)
+app.include_router(calendar.managers_router)
 # Optional add-ons, each switched on by its own setting.
 features.install_enabled(app)
 

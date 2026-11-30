@@ -3,17 +3,18 @@ cancelling and deleting them, and removing a person from a position. General man
 only: employees see shifts only in a published roster.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Query, status
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
+from app.api.inputs import Day, Moment
 from app.local_time import LOCAL_ZONE
 from app.models import (
     Absence,
@@ -78,10 +79,10 @@ class NewShift(BaseModel):
     operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
     technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
     location: str = Field(min_length=1, max_length=LOCATION_LENGTH)
-    report_at: AwareDatetime
-    takeoff_at: AwareDatetime
-    landing_at: AwareDatetime
-    end_at: AwareDatetime
+    report_at: Moment
+    takeoff_at: Moment
+    landing_at: Moment
+    end_at: Moment
     vehicles: list[VehicleChoice] | None = Field(default=None, max_length=MAX_VEHICLES)
 
     @model_validator(mode="after")
@@ -98,10 +99,10 @@ class ChangedShift(BaseModel):
     version: int
     platform: Platform
     location: str = Field(min_length=1, max_length=LOCATION_LENGTH)
-    report_at: AwareDatetime
-    takeoff_at: AwareDatetime
-    landing_at: AwareDatetime
-    end_at: AwareDatetime
+    report_at: Moment
+    takeoff_at: Moment
+    landing_at: Moment
+    end_at: Moment
     operators: int = Field(ge=1, le=MAX_CREW)
     technicians: int = Field(ge=1, le=MAX_CREW)
 
@@ -447,7 +448,7 @@ def _slot(database: Session, shift: ShiftDemand, slot_id: int) -> RosterSlot:
 
 @router.get("/weeks/{week_start}/shifts")
 def list_week_shifts(
-    week_start: date, login: ManagerLogin, database: DatabaseSession
+    week_start: Day, login: ManagerLogin, database: DatabaseSession
 ) -> list[ShiftOut]:
     """Every shift touching the week (`week_start` is a Sunday), by report time.
 

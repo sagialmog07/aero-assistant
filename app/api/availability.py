@@ -13,12 +13,13 @@ from datetime import date, datetime
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Query, status
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
+from app.api.inputs import Day, Moment
 from app.local_time import LOCAL_ZONE
 from app.models import Absence, DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services import constraints, submissions
@@ -44,9 +45,8 @@ class _Strict(BaseModel):
 
 
 class ConstraintFields(_Strict):
-    # AwareDatetime refuses a time without a time zone: the moment would be ambiguous.
-    start_at: AwareDatetime
-    end_at: AwareDatetime
+    start_at: Moment
+    end_at: Moment
     reason: str = Field(min_length=1, max_length=REASON_LENGTH)
     details: str | None = Field(default=None, max_length=DETAILS_LENGTH)
 
@@ -68,7 +68,7 @@ class ChangedConstraint(ConstraintFields):
 
 
 class PreferenceFields(_Strict):
-    day: date
+    day: Day
     note: str | None = Field(default=None, max_length=NOTE_LENGTH)
 
 
@@ -246,14 +246,14 @@ def _week(database: Session, viewer: Employee, employee_id: int, week_start: dat
 
 
 @router.get("/me/weeks/{week_start}")
-def my_week(week_start: date, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
+def my_week(week_start: Day, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
     """`week_start` is a Sunday."""
     return _week(database, login.employee, login.employee.id, week_start)
 
 
 @router.get("/employees/{employee_id}/weeks/{week_start}")
 def employee_week(
-    employee_id: int, week_start: date, login: ReadyLogin, database: DatabaseSession
+    employee_id: int, week_start: Day, login: ReadyLogin, database: DatabaseSession
 ) -> WeekOut:
     """For general managers (and for the employee themselves)."""
     if database.get(Employee, employee_id) is None:
@@ -413,7 +413,7 @@ def _set_desired(
 
 @router.put("/me/weeks/{week_start}/desired-shifts")
 def set_my_desired_shifts(
-    week_start: date, body: DesiredShifts, login: ReadyLogin, database: DatabaseSession
+    week_start: Day, body: DesiredShifts, login: ReadyLogin, database: DatabaseSession
 ) -> WeekOut:
     """From 0 to 7, even above the contract; the manager decides."""
     return _set_desired(database, login.employee, login.employee.id, week_start, body.count)
@@ -422,7 +422,7 @@ def set_my_desired_shifts(
 @router.put("/employees/{employee_id}/weeks/{week_start}/desired-shifts")
 def set_employee_desired_shifts(
     employee_id: int,
-    week_start: date,
+    week_start: Day,
     body: DesiredShifts,
     login: ReadyLogin,
     database: DatabaseSession,
@@ -434,7 +434,7 @@ def set_employee_desired_shifts(
 
 
 @router.post("/me/weeks/{week_start}/submit")
-def submit_my_week(week_start: date, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
+def submit_my_week(week_start: Day, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
     """The "send" button. Only the employee presses it; editing stays open until the
     deadline, and changes after "send" need no second "send".
     """
@@ -449,7 +449,7 @@ def submit_my_week(week_start: date, login: ReadyLogin, database: DatabaseSessio
 
 
 class DeadlineIn(_Strict):
-    edit_deadline: AwareDatetime
+    edit_deadline: Moment
 
 
 class DeadlineOut(BaseModel):
@@ -459,7 +459,7 @@ class DeadlineOut(BaseModel):
 
 @managers_router.put("/weeks/{week_start}/deadline")
 def set_deadline(
-    week_start: date, body: DeadlineIn, login: ManagerLogin, database: DatabaseSession
+    week_start: Day, body: DeadlineIn, login: ManagerLogin, database: DatabaseSession
 ) -> DeadlineOut:
     """Set or move the week's deadline. Moving it later opens the week again."""
     try:
@@ -496,7 +496,7 @@ class WeekStatusOut(BaseModel):
 
 
 @managers_router.get("/weeks/{week_start}/status")
-def week_status(week_start: date, login: ManagerLogin, database: DatabaseSession) -> WeekStatusOut:
+def week_status(week_start: Day, login: ManagerLogin, database: DatabaseSession) -> WeekStatusOut:
     """ "Submitted 11/12", and for each person: sent or not, shift count and open days.
 
     General managers and deactivated people are not counted. No reasons are shown here.
