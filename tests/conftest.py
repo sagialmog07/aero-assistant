@@ -5,7 +5,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from argon2 import PasswordHasher
-from sqlalchemy import create_engine, make_url, text
+from sqlalchemy import create_engine, event, make_url, text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -108,3 +108,23 @@ def set_now(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
     # Monday 28 December 2026: the weeks of 3 and 10 January are open to employees.
     apply(datetime(2026, 12, 28, 12, 0, tzinfo=LOCAL_ZONE))
     return apply
+
+
+@pytest.fixture
+def count_queries(migrated_database: str) -> Callable[[Callable[[], object]], int]:
+    """How many statements the app sends to the database while something runs."""
+
+    def count(action: Callable[[], object]) -> int:
+        statements: list[str] = []
+
+        def note(connection: object, cursor: object, statement: str, *rest: object) -> None:
+            statements.append(statement)
+
+        event.listen(get_engine(), "before_cursor_execute", note)
+        try:
+            action()
+        finally:
+            event.remove(get_engine(), "before_cursor_execute", note)
+        return len(statements)
+
+    return count

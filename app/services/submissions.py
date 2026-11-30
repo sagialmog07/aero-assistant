@@ -3,6 +3,7 @@
 Functions that change data flush but do not commit.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -205,14 +206,16 @@ class WeekView:
 
 
 def _week_rows(
-    session: Session, employee_id: int, week_start: date
+    session: Session, employee_ids: Sequence[int], week_start: date
 ) -> tuple[list[EmployeeConstraint], list[DayPreference]]:
-    """Every constraint and preference row in the week, before any submission rule."""
+    """These employees' constraint and preference rows in the week, before any submission
+    rule.
+    """
     next_week = week_start + timedelta(days=7)
     constraints = session.scalars(
         select(EmployeeConstraint)
         .where(
-            EmployeeConstraint.employee_id == employee_id,
+            EmployeeConstraint.employee_id.in_(employee_ids),
             EmployeeConstraint.start_at < local_time.start_of_day(next_week),
             EmployeeConstraint.end_at > local_time.start_of_day(week_start),
         )
@@ -221,7 +224,7 @@ def _week_rows(
     preferences = session.scalars(
         select(DayPreference)
         .where(
-            DayPreference.employee_id == employee_id,
+            DayPreference.employee_id.in_(employee_ids),
             DayPreference.day >= week_start,
             DayPreference.day < next_week,
         )
@@ -234,7 +237,7 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
     """For the owner and general managers only. Raises `NotOwnerError` for anyone else."""
     require_owner_or_manager(viewer, employee_id)
     _require_sunday(week_start)
-    constraints, preferences = _week_rows(session, employee_id, week_start)
+    constraints, preferences = _week_rows(session, [employee_id], week_start)
     if viewer.permission_role != PermissionRole.MANAGER:
         constraints = [row for row in constraints if not row.replaced_by_owner]
         preferences = [row for row in preferences if not row.replaced_by_owner]
@@ -250,7 +253,7 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
         preferences=preferences,
         absences=approved_absences(
             session,
-            employee_id,
+            [employee_id],
             local_time.start_of_day(week_start),
             local_time.start_of_day(week_start + timedelta(days=7)),
         ),
@@ -282,10 +285,7 @@ class WeekOverview:
 
 
 def week_overview(session: Session, manager: Employee, week_start: date) -> WeekOverview:
-    """For general managers. Covers the people expected to submit (see `submission_status`).
-
-    One query set per employee: fine for a department, worth batching if it grows large.
-    """
+    """For general managers. Covers the people expected to submit (see `submission_status`)."""
     require_manager(manager)
     _require_sunday(week_start)
     status = submission_status(session, week_start)
@@ -294,9 +294,10 @@ def week_overview(session: Session, manager: Employee, week_start: date) -> Week
         [*status.submitted, *status.missing],
         key=lambda employee: (employee.first_name, employee.last_name, employee.id),
     )
+    entries_of = week_entries_for(session, people, week_start)
     rows = []
     for employee in people:
-        entries = week_entries(session, employee, week_start)
+        entries = entries_of[employee.id]
         rows.append(
             EmployeeWeekStatus(
                 employee=employee,
@@ -314,32 +315,61 @@ def week_overview(session: Session, manager: Employee, week_start: date) -> Week
 
 
 def week_entries(session: Session, employee: Employee, week_start: date) -> WeekEntries:
-    """Apply the submission rules to one employee's week.
+    """`week_entries_for` one employee."""
+    return week_entries_for(session, [employee], week_start)[employee.id]
+
+
+def week_entries_for(
+    session: Session, employees: Sequence[Employee], week_start: date
+) -> dict[int, WeekEntries]:
+    """Apply the submission rules to each employee's week. Keyed by employee id.
 
     Submitted: the employee's view counts. Not submitted: only what managers entered,
     and the shift count from the contract unless a manager set one.
+
+    Everyone's rows are read together, so the number of queries does not grow with the
+    number of employees.
     """
     _require_sunday(week_start)
     next_week = week_start + timedelta(days=7)
-    submission = find_submission(session, employee.id, week_start)
-    submitted = submission is not None and submission.submitted_at is not None
-    constraints, preferences = _week_rows(session, employee.id, week_start)
-
-    desired = None
-    if submission is not None:
-        if submitted:
-            desired = submission.desired_shifts
-        if desired is None:
-            desired = submission.manager_desired_shifts
-
-    return WeekEntries(
-        constraints=counted_entries(constraints, submitted=submitted),
-        absences=approved_absences(
-            session,
-            employee.id,
-            local_time.start_of_day(week_start),
-            local_time.start_of_day(next_week),
-        ),
-        preferences=counted_entries(preferences, submitted=submitted),
-        desired_shifts=employee.shifts_per_week if desired is None else desired,
+    ids = [employee.id for employee in employees]
+    submissions = {
+        row.employee_id: row
+        for row in session.scalars(
+            select(WeeklySubmission).where(
+                WeeklySubmission.employee_id.in_(ids),
+                WeeklySubmission.week_start == week_start,
+            )
+        )
+    }
+    constraints, preferences = _week_rows(session, ids, week_start)
+    absences = approved_absences(
+        session,
+        ids,
+        local_time.start_of_day(week_start),
+        local_time.start_of_day(next_week),
     )
+
+    result = {}
+    for employee in employees:
+        submission = submissions.get(employee.id)
+        submitted = submission is not None and submission.submitted_at is not None
+        desired = None
+        if submission is not None:
+            if submitted:
+                desired = submission.desired_shifts
+            if desired is None:
+                desired = submission.manager_desired_shifts
+        result[employee.id] = WeekEntries(
+            constraints=counted_entries(
+                [row for row in constraints if row.employee_id == employee.id],
+                submitted=submitted,
+            ),
+            absences=[row for row in absences if row.employee_id == employee.id],
+            preferences=counted_entries(
+                [row for row in preferences if row.employee_id == employee.id],
+                submitted=submitted,
+            ),
+            desired_shifts=employee.shifts_per_week if desired is None else desired,
+        )
+    return result

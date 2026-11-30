@@ -149,18 +149,31 @@ def week_shifts(session: Session, manager: Employee, week_start: date) -> list[S
 
 
 def cancellation_of(session: Session, shift: ShiftDemand) -> Cancellation | None:
-    if shift.cancelled_at is None:
-        return None
-    workers = session.scalars(
+    return cancellations_of(session, [shift]).get(shift.id)
+
+
+def cancellations_of(session: Session, shifts: Sequence[ShiftDemand]) -> dict[int, Cancellation]:
+    """The cancelled ones among these shifts, keyed by shift id, read with one query."""
+    cancelled = {shift.id: shift for shift in shifts if shift.cancelled_at is not None}
+    if not cancelled:
+        return {}
+    workers: dict[int, list[CancelledAssignment]] = {shift_id: [] for shift_id in cancelled}
+    query = (
         select(CancelledAssignment)
-        .where(CancelledAssignment.shift_demand_id == shift.id)
+        .where(CancelledAssignment.shift_demand_id.in_(cancelled))
         .order_by(CancelledAssignment.job_role, CancelledAssignment.position)
     )
-    return Cancellation(
-        cancelled_at=shift.cancelled_at,
-        notice=shift.report_at - shift.cancelled_at,
-        workers=list(workers),
-    )
+    for worker in session.scalars(query):
+        workers[worker.shift_demand_id].append(worker)
+    result = {}
+    for shift_id, shift in cancelled.items():
+        assert shift.cancelled_at is not None  # how it got into `cancelled`
+        result[shift_id] = Cancellation(
+            cancelled_at=shift.cancelled_at,
+            notice=shift.report_at - shift.cancelled_at,
+            workers=workers[shift_id],
+        )
+    return result
 
 
 def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Cancellation:
