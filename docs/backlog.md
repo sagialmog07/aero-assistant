@@ -92,8 +92,8 @@ Done means:
 Done means:
 - [x] Dependabot for Python packages and GitHub Actions (npm is added in slice 9)
 - [x] `pip-audit` runs in CI and fails on a known vulnerability
-- [ ] GitHub secret scanning with push protection, and CodeQL code scanning
-- [ ] Branch protection on `main`: a pull request with passing CI is required to merge (the owner sets it in GitHub settings; steps in the README)
+- [x] GitHub secret scanning with push protection, and CodeQL code scanning
+- [x] Branch protection on `main`: a pull request with passing CI is required to merge (the owner sets it in GitHub settings; steps in the README)
 - [x] Tests count the database queries behind the main screens (week status, a week's shifts, the calendar) and fail if the count grows with the number of rows
 
 ## 6. Greedy scheduler
