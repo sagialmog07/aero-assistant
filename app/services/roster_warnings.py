@@ -38,6 +38,7 @@ from app.services import scheduling
 from app.services.assignments import ShortBreak
 from app.services.permissions import require_manager
 from app.services.submissions import submission_status
+from app.services.weeks import require_week_start
 
 
 @dataclass(frozen=True)
@@ -94,8 +95,7 @@ class WeekWarnings:
 def week_warnings(session: Session, manager: Employee, week_start: date) -> WeekWarnings:
     """`week_start` is a Sunday."""
     require_manager(manager)
-    if local_time.week_start_of(week_start) != week_start:
-        raise ValueError("a week starts on Sunday")
+    require_week_start(week_start)
     shifts = _week_shifts(session, week_start)
     held = scheduling.assignments_around(session, week_start, shifts)
     people = {

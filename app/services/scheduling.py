@@ -52,6 +52,7 @@ from app.services import audit
 from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
 from app.services.submissions import submission_status, week_entries_for
+from app.services.weeks import require_week_start
 
 # Any fixed number: it names "the scheduler" among Postgres advisory locks.
 SCHEDULER_LOCK = 0x5C4ED
@@ -79,8 +80,7 @@ def run_week(
 ) -> RunOutcome:
     """Fill the week's empty positions. `week_start` is a Sunday."""
     require_manager(manager)
-    if local_time.week_start_of(week_start) != week_start:
-        raise ValueError("a week starts on Sunday")
+    require_week_start(week_start)
     if not session.scalar(select(func.pg_try_advisory_xact_lock(SCHEDULER_LOCK))):
         raise SchedulerBusyError
 

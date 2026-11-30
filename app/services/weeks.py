@@ -13,6 +13,15 @@ from app.models import Employee, PermissionRole, WeekDeadline
 WEEKS_AHEAD = 2
 
 
+class NotAWeekStartError(ValueError):
+    """A week is named by its Sunday."""
+
+
+def require_week_start(day: date) -> None:
+    if local_time.week_start_of(day) != day:
+        raise NotAWeekStartError("a week starts on Sunday")
+
+
 class WeekNotOpenError(Exception):
     """Employees may edit only the coming weeks."""
 

@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.local_time import LOCAL_ZONE
 from app.models import DriverLicense, Employee, Platform, ShiftDemand, Vehicle, VehicleLicense
 from app.services import assignments, constraints, roster_warnings, shifts, submissions
 from app.services.permissions import NotAManagerError
@@ -169,6 +170,36 @@ def test_a_short_break_across_the_start_of_the_week(session: Session, boss: Empl
     assert [w.employee.id for w in warnings(session, boss).short_breaks] == [dana.id]
 
 
+def test_three_close_shifts_report_each_pair(session: Session, boss: Employee) -> None:
+    dana = lead(session, "dana")
+    first, second, third = (
+        add_shift(session, boss, MONDAY + timedelta(hours=hours)) for hours in (0, 14, 28)
+    )
+    for shift in (first, second, third):
+        put(session, boss, shift, dana, 1)
+
+    found = warnings(session, boss).short_breaks
+
+    assert [(w.first_shift_id, w.rest.other_shift_id) for w in found] == [
+        (first.id, second.id),
+        (second.id, third.id),
+    ]
+
+
+def test_a_short_break_across_the_end_of_the_week(session: Session, boss: Employee) -> None:
+    dana = lead(session, "dana")
+    # Saturday 16:00 to midnight, then Sunday 06:00, which is next week's shift.
+    saturday = datetime(2027, 1, 16, 16, 0, tzinfo=LOCAL_ZONE)
+    last = add_shift(session, boss, saturday)
+    following = add_shift(session, boss, saturday + timedelta(hours=14))
+    put(session, boss, last, dana, 1)
+    put(session, boss, following, dana, 1)
+
+    [found] = warnings(session, boss).short_breaks
+
+    assert (found.first_shift_id, found.rest.other_shift_id) == (last.id, following.id)
+
+
 def add_vehicle(session: Session) -> Vehicle:
     vehicle = Vehicle(name="D-Max", plate_number="12-345-67", license_required=REGULAR)
     session.add(vehicle)
@@ -276,6 +307,37 @@ def test_the_request_shows_every_kind(session: Session, office: TestClient) -> N
     ]
     assert body["missing_drivers"] and body["single_drivers"]
     assert body["no_leads"] and body["not_sent"]
+
+
+def test_only_a_manager_reads_the_warnings(session: Session, office: TestClient) -> None:
+    new_user(session, "dana", is_shift_manager=True, operator_2c=True)
+
+    with new_client() as client:
+        assert client.get(f"/weeks/{WEEK}/warnings").status_code == 401
+        assert log_in(client, "dana").status_code == 200
+        response = client.get(f"/weeks/{WEEK}/warnings")
+
+    assert (response.status_code, response.json()["code"]) == (403, "not_a_manager")
+
+
+@pytest.mark.parametrize("day", ["not-a-date", "2027-13-40"])
+def test_a_date_that_is_not_one_is_refused(office: TestClient, day: str) -> None:
+    response = office.get(f"/weeks/{day}/warnings")
+
+    assert (response.status_code, response.json()["code"]) == (422, "invalid_input")
+
+
+def test_another_value_error_is_not_called_a_bad_week(
+    office: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*args: object) -> None:
+        raise ValueError("something else")
+
+    monkeypatch.setattr(roster_warnings, "week_warnings", broken)
+
+    # The test client raises what the server would log and answer with 500.
+    with pytest.raises(ValueError, match="something else"):
+        office.get(f"/weeks/{WEEK}/warnings")
 
 
 def test_the_request_needs_a_sunday(office: TestClient) -> None:

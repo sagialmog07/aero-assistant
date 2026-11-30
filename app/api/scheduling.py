@@ -14,6 +14,7 @@ from app.api.errors import ApiError
 from app.api.inputs import Day
 from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
 from app.services import roster_warnings, scheduling
+from app.services.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
 
@@ -99,7 +100,7 @@ def run_scheduler(
         raise ApiError(status.HTTP_409_CONFLICT, "schedule_running") from None
     except scheduling.RosterChangedError:
         raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
-    except ValueError:
+    except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
     result = NewRunOut(
         **_run_out(database, outcome.run).model_dump(),
@@ -174,7 +175,7 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
     """About the roster as it is now. None of these blocks anything."""
     try:
         found = roster_warnings.week_warnings(database, login.employee, week_start)
-    except ValueError:
+    except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
     return WarningsOut(
         week_start=week_start,
