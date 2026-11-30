@@ -25,7 +25,7 @@ CI and Dependabot are configured by files in `.github/`. These settings live on 
 **Settings → Branches → Add branch protection rule**, for the branch `main`:
 
 1. **Require a pull request before merging**, with "Require approvals" **unticked** (you cannot approve your own pull request).
-2. **Require status checks to pass before merging**, and choose `lint-and-test` and `audit`. A check appears in the list only after it has run once.
+2. **Require status checks to pass before merging**, and choose `lint-and-test`, `frontend` and `audit`. A check appears in the list only after it has run once.
 3. **Do not allow bypassing the above settings**, so the rules apply to the owner too.
 4. Leave force pushes and deletions not allowed (the default).
 
@@ -44,7 +44,7 @@ A blocked manager who also forgot the password needs both.
 
 ## Planned stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT, React, PWA.
+Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT; React, TypeScript and Mantine, as a PWA.
 
 ## Run locally
 
@@ -59,6 +59,16 @@ uv run python -m app.cli create-manager   # once, to create the first manager
 uv run uvicorn app.main:app --reload   # then open http://localhost:8000/health
 ```
 
+The screens need [Node.js](https://nodejs.org/) 22.12 or later. In a second terminal:
+
+```
+cd frontend
+npm ci
+npm run dev    # then open http://localhost:5173 and log in as the manager
+```
+
+The app forwards `/api` to the backend on port 8000, so both must run. `APP_ORIGIN` in `.env` must be `http://localhost:5173` (as in `.env.example`), or saving anything is refused as a request from another site.
+
 Tests need the database container running; they use a separate `aero_test` database and erase it on every run.
 
-Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`. CI also checks the dependencies for known vulnerabilities (the command is in `CLAUDE.md`).
+Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`, and in `frontend/`: `npm run lint && npm run typecheck && npm test && npm run build`. CI also checks the dependencies for known vulnerabilities (the command is in `CLAUDE.md`).

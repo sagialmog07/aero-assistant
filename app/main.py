@@ -42,3 +42,11 @@ features.install_enabled(app)
 def health() -> dict[str, str]:
     """Liveness check: lets hosting and monitoring ask "is the app up?"."""
     return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    # `uv run python -m app.main > frontend/openapi.json`: the API description, from which
+    # the frontend's types are generated (`npm run api-types`).
+    import json
+
+    print(json.dumps(app.openapi(), indent=2, ensure_ascii=False, sort_keys=True))
