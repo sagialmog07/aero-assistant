@@ -101,7 +101,7 @@ Done means:
 **Goal:** generate a weekly roster that never breaks a hard rule and honors preferences where possible.
 
 Done means:
-- [ ] Heap-based greedy that fills the hardest-to-fill slots first
+- [x] Heap-based greedy that fills the hardest-to-fill slots first
 - [ ] Hard rules: no assignment during a constraint or an approved absence; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
 - [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
 - [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
@@ -110,7 +110,7 @@ Done means:
 - [ ] The manager is prompted about a non-submitter and may set their shift count, up to the contract
 - [ ] Deactivated employees are never scheduled
 - [ ] Ties are broken randomly with a seed, and the seed is stored with the run
-- [ ] A run has a time limit, and a test with realistic sizes stays within it
+- [x] A run has a time limit, and a test with realistic sizes stays within it
 - [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
 ## 7. Staffing suggestions (optional, AI)

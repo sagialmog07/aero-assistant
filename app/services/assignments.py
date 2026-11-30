@@ -28,17 +28,16 @@ from app.models import (
     Assignment,
     Employee,
     EmployeeConstraint,
-    JobRole,
     Platform,
     RosterSlot,
     ShiftDemand,
 )
+from app.scheduler.rules import FULL_BREAK, qualifies
 from app.services import audit
 from app.services.permissions import require_manager
 from app.services.submissions import week_entries
 
-# Rest shorter than this before or after a shift needs approval; under the second, it is red.
-FULL_BREAK = timedelta(hours=12)
+# Rest shorter than `FULL_BREAK` before or after a shift needs approval; under this, it is red.
 RED_BREAK = timedelta(hours=6)
 
 
@@ -94,15 +93,11 @@ class SlotTakenError(Exception):
 
 
 def is_qualified(employee: Employee, slot: RosterSlot, platform: Platform) -> bool:
-    """Job role, platform certification and, for position 1, the lead flag."""
-    if slot.job_role == JobRole.OPERATOR:
-        has_role, is_lead = employee.is_operator, employee.is_shift_manager
-        certified = {Platform.P2C: employee.operator_2c, Platform.P3B: employee.operator_3b}
-    else:
-        has_role, is_lead = employee.is_technician, employee.is_technical_lead
-        certified = {Platform.P2C: employee.technician_2c, Platform.P3B: employee.technician_3b}
-    may_take_position = is_lead or slot.position != LEAD_POSITION
-    return has_role and certified[platform] and may_take_position
+    """Job role, platform certification and, for position 1, the lead flag.
+
+    The same rule the scheduler uses (`app/scheduler/rules.py`).
+    """
+    return qualifies(employee, slot.job_role, platform, lead=slot.position == LEAD_POSITION)
 
 
 def find_conflicts(
