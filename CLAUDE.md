@@ -40,7 +40,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 ## Working rules
 
 1. **Small vertical slices.** One feature per branch, one small PR. Plan first, implement second. Do not build "the whole app" in one go.
-2. **Tests with every feature.** The scheduling logic needs tests for edge cases: shifts crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference.
+2. **Tests with every feature.** The scheduling logic needs tests for edge cases: shifts crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference. Use the `edge-case-hunter` skill (`.claude/skills/edge-case-hunter/`) to find and test them; the `Edge case hunt` workflow runs it on every PR and posts its findings as a comment.
 3. **No secrets in code or in git.** Config comes from environment variables. `.env` is git-ignored. Never print or log secrets.
 4. **Never touch a production database.** Development and tests use the local Docker database or a dedicated dev database.
 5. **Authorization is enforced on the server.** Every endpoint checks the caller's role and ownership. An employee must never be able to read another employee's constraints or an unpublished roster. Add a test for each such rule.

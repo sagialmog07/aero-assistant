@@ -1,0 +1,84 @@
+name: Edge case hunt
+
+# Runs Claude Code with the edge-case-hunter skill (.claude/skills/edge-case-hunter)
+# on every pull request that touches Python code. Claude reports findings as one PR
+# comment and never pushes commits; the regular CI workflow (ci.yml) is unchanged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+    paths:
+      - "app/**.py"
+      - "tests/**.py"
+
+concurrency:
+  group: edge-cases-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  edge-cases:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    # Same throwaway Postgres as ci.yml, so Claude can run the real test suite.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aero
+          POSTGRES_PASSWORD: aero
+          POSTGRES_DB: aero
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aero -d aero"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero
+      TEST_DATABASE_URL: postgresql+psycopg://aero:aero@localhost:5432/aero_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          # Uses a Claude Pro/Max token: run `claude setup-token` locally and save it as
+          # the CLAUDE_CODE_OAUTH_TOKEN repo secret. To pay per call instead, swap for:
+          # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Use the edge-case-hunter skill on pull request #${{ github.event.pull_request.number }}.
+            Follow CLAUDE.md, especially the scheduler's hard and soft rules.
+
+            Scope: only the Python files changed in this PR
+            (git diff origin/${{ github.base_ref }}...HEAD).
+
+            1. Map the attack surface of the changed code.
+            2. Enumerate and prioritize edge cases (Must/Should/Could/Won't),
+               applying the scheduling and FastAPI/Postgres domain packs.
+            3. Check which Must/Should cases the existing tests in tests/ already cover.
+            4. For uncovered Must cases, write the tests in tests/test_edge_scratch.py,
+               run them, and report which ones FAIL against the current code -
+               those are real bugs. Do not commit or push anything.
+            5. Run the full suite with
+               `uv run --with pytest-cov --with hypothesis pytest --cov=app --cov-branch`
+               and note uncovered branches in the changed files.
+
+            Post ONE comment on the PR (gh pr comment) with: bugs found
+            (input, expected vs actual), the coverage matrix, the missing tests as
+            ready-to-paste code, and what you deliberately left untested.
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(uv run pytest:*),Bash(uv run --with:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
