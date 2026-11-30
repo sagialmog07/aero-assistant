@@ -28,6 +28,7 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import audit
+from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
 
@@ -55,6 +56,13 @@ def shift_vehicle(choice: Vehicle | VehicleLicense) -> ShiftVehicle:
     if isinstance(choice, Vehicle):
         return ShiftVehicle(vehicle_id=choice.id, license_required=choice.license_required)
     return ShiftVehicle(license_required=choice)
+
+
+def require_in_use(session: Session, chosen: Sequence[Vehicle]) -> None:
+    """Refuse a retired vehicle. Locks the vehicles (see `vehicles.lock_for_use`)."""
+    fleet.lock_for_use(session, chosen)
+    if any(vehicle.retired_at is not None for vehicle in chosen):
+        raise fleet.RetiredVehicleError
 
 
 def create_shift(
@@ -92,6 +100,8 @@ def create_shift(
     if not all(has_time_zone(moment) for moment in (report_at, takeoff_at, landing_at, end_at)):
         raise InvalidShiftError("times must include a time zone")
 
+    chosen = DEFAULT_VEHICLES if vehicles is None else vehicles
+    require_in_use(session, [choice for choice in chosen if isinstance(choice, Vehicle)])
     crew = ((JobRole.OPERATOR, operators), (JobRole.TECHNICIAN, technicians))
     shift = ShiftDemand(
         shift_type_id=None if shift_type is None else shift_type.id,
@@ -106,9 +116,7 @@ def create_shift(
             for role, count in crew
             for position in range(LEAD_POSITION, LEAD_POSITION + count)
         ],
-        vehicles=[
-            shift_vehicle(choice) for choice in (DEFAULT_VEHICLES if vehicles is None else vehicles)
-        ],
+        vehicles=[shift_vehicle(choice) for choice in chosen],
     )
     session.add(shift)
     session.flush()
@@ -120,6 +128,7 @@ def choose_vehicle(
 ) -> None:
     """Pick the saved vehicle for a shift. Its license replaces the requirement."""
     require_manager(manager)
+    require_in_use(session, [vehicle])
     row.vehicle_id = vehicle.id
     row.license_required = vehicle.license_required
     session.flush()

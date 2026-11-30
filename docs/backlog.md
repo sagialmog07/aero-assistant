@@ -74,7 +74,7 @@ Done means:
 - [x] Managers put people on positions by hand: unqualified, deactivated and overlapping are refused; a constraint or absence needs the manager's confirmation; a break under 12 hours needs the manager's confirmation and a record that the worker agreed (tested)
 - [x] Managers link and unlink the two shifts of a two-platform mission, and approve a shared lead (tested)
 - [x] Managers edit an employee's details (the first manager starts with no job role, license or shifts), and everyone reads their own profile. A certification a coming shift depends on cannot be removed (tested)
-- [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
+- [x] Vehicle endpoints: managers add, edit, retire and restore vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
 - [x] Tests: an employee cannot read another employee's constraints
 - [x] Constraint reasons are visible only to the coordinator and the employee who wrote them; anyone else gets "not found" (tested)

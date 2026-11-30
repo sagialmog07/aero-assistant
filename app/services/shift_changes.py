@@ -46,6 +46,7 @@ from app.services.assignments import (
 )
 from app.services.permissions import require_manager
 from app.services.shifts import InvalidShiftError, shift_vehicle
+from app.services.vehicles import RetiredVehicleError, lock_for_use
 
 
 class SamePlatformError(Exception):
@@ -383,8 +384,14 @@ def replace_vehicles(
     choices: Sequence[Vehicle | VehicleLicense],
 ) -> None:
     require_manager(manager)
+    saved = [choice for choice in choices if isinstance(choice, Vehicle)]
+    lock_for_use(session, saved)  # before the shift lock
     _lock(session, shift)
     _require_not_cancelled(shift)
+    # A retired vehicle already on this shift (one that has started) may stay.
+    already_on = {row.vehicle_id for row in shift.vehicles}
+    if any(v.retired_at is not None and v.id not in already_on for v in saved):
+        raise RetiredVehicleError
     shift.vehicles.clear()
     session.flush()  # frees a vehicle that stays, before it is added again
     shift.vehicles.extend(shift_vehicle(choice) for choice in choices)

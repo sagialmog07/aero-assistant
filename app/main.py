@@ -12,6 +12,7 @@ from app.api import (
     shift_types,
     shifts,
     users,
+    vehicles,
 )
 from app.api.protection import RequestProtection
 
@@ -26,6 +27,8 @@ app.include_router(audit.router)
 app.include_router(availability.router)
 app.include_router(shift_types.router)
 app.include_router(shifts.router)
+app.include_router(vehicles.router)
+app.include_router(vehicles.managers_router)
 # Optional add-ons, each switched on by its own setting.
 features.install_enabled(app)
 
