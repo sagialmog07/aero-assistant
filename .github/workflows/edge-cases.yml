@@ -1,26 +1,26 @@
 name: Edge case hunt
 
 # Runs Claude Code with the edge-case-hunter skill (.claude/skills/edge-case-hunter)
-# on every pull request that touches Python code. Claude reports findings as one PR
-# comment and never pushes commits; the regular CI workflow (ci.yml) is unchanged.
+# only when someone adds the `edge-cases` label to a pull request: normally the pull
+# request that finishes a backlog slice. Claude reports findings as one PR comment and
+# never pushes commits; the regular CI workflow (ci.yml) is unchanged.
+# To run it again, remove the label and add it back.
 # The job fails if that comment is missing, so a green check means there is a report.
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review]
-    paths:
-      - "app/**.py"
-      - "tests/**.py"
+    types: [labeled]
 
 concurrency:
-  group: edge-cases-${{ github.event.pull_request.number }}
+  # The label is part of the group, so adding some other label does not cancel a run.
+  group: edge-cases-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   edge-cases:
-    if: github.event.pull_request.draft == false
+    if: github.event.label.name == 'edge-cases'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       pull-requests: write
@@ -61,14 +61,13 @@ jobs:
           # the CLAUDE_CODE_OAUTH_TOKEN repo secret. To pay per call instead, swap for:
           # anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # TEMPORARY, while finding why a run ends without a report: prints everything
-          # Claude reads and runs into the job log. Remove once that is fixed.
-          show_full_output: true
           prompt: |
             Use the edge-case-hunter skill on pull request #${{ github.event.pull_request.number }}.
             Follow CLAUDE.md, especially the scheduler's hard and soft rules.
 
-            Scope: only the Python files changed in this PR
+            Scope: if this PR ticks the last open box of a slice in docs/backlog.md,
+            review all the Python code that slice added (use docs/backlog.md and git log
+            to find it). Otherwise review only the Python files changed in this PR
             (git diff origin/${{ github.base_ref }}...HEAD).
 
             1. Map the attack surface of the changed code.
@@ -80,7 +79,7 @@ jobs:
                those are real bugs. Do not commit or push anything.
             5. Run the full suite with
                `uv run --with pytest-cov --with hypothesis pytest --cov=app --cov-branch`
-               and note uncovered branches in the changed files.
+               and note uncovered branches in the files in scope.
 
             Post ONE comment on the PR (gh pr comment) with: bugs found
             (input, expected vs actual), the coverage matrix, the missing tests as
@@ -88,7 +87,7 @@ jobs:
             Post it even if you found nothing or could not finish a step, and say so.
             The comment's first line must be exactly: ${{ env.REPORT_MARKER }}
           claude_args: >-
-            --max-turns 40
+            --max-turns 60
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(uv run pytest:*),Bash(uv run --with:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
 
       # Claude can end "successfully" without commenting, so check for the report itself.
