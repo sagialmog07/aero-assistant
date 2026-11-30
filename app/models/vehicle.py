@@ -26,11 +26,19 @@ class Vehicle(Base):
     license_required: Mapped[VehicleLicense] = mapped_column(
         text_enum(VehicleLicense, "license_required")
     )
+    # Set when the vehicle leaves the department. A retired vehicle cannot be put on a
+    # shift, and stays on the shifts it already served. Cleared if it comes back.
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retired_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     version: Mapped[int] = mapped_column()
 
     __mapper_args__ = {"version_id_col": version}
 
     __table_args__ = (
+        CheckConstraint(
+            "(retired_at IS NULL) = (retired_by_id IS NULL)",
+            name="retirement_records_who_and_when",
+        ),
         Index("uq_vehicle_plate_number_lower", func.lower(plate_number), unique=True),
         CheckConstraint("trim(name) <> ''", name="name_not_blank"),
         CheckConstraint("trim(plate_number) <> ''", name="plate_number_not_blank"),
@@ -40,7 +48,7 @@ class Vehicle(Base):
 class VehicleKmUpdate(Base):
     """One reported kilometer reading, and the manager's decision about it.
 
-    The vehicle's current reading is the most recently approved row. Storing it only
+    The vehicle's current reading is the approved row that was reported last. Storing it only
     here means it can never disagree with its own history.
     """
 

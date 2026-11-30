@@ -35,6 +35,8 @@ class Action(StrEnum):
     SHORT_BREAK_APPROVED = "short_break_approved"
     PERMISSION_CHANGED = "permission_changed"
     CERTIFICATIONS_CHANGED = "certifications_changed"
+    VEHICLE_RETIRED = "vehicle_retired"
+    VEHICLE_RESTORED = "vehicle_restored"
 
 
 class Subject(StrEnum):
@@ -45,6 +47,7 @@ class Subject(StrEnum):
     ABSENCE = "absence"
     WEEK = "week"
     SHIFT = "shift"
+    VEHICLE = "vehicle"
 
 
 def record(

@@ -133,6 +133,12 @@ PROFILE: dict[str, Any] = APPROVAL | {
     "version": 1,
 }
 
+NEW_VEHICLE: dict[str, Any] = {
+    "name": "D-Max 334",
+    "plate_number": "12-345-67",
+    "license_required": "c1",
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -164,6 +170,14 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("DELETE", "/missions/{mission}", None),
     ("GET", "/users/{user}", None),
     ("PUT", "/users/{user}", PROFILE),
+    ("POST", "/vehicles", NEW_VEHICLE | {"km": 0}),
+    ("PUT", "/vehicles/{vehicle}", NEW_VEHICLE | {"version": 1}),
+    ("POST", "/vehicles/{vehicle}/retire?version=1", None),
+    ("POST", "/vehicles/{vehicle}/restore?version=1", None),
+    ("GET", "/vehicles/retired", None),
+    ("GET", "/km-updates/pending", None),
+    ("POST", "/km-updates/{update}/approve?version=1", None),
+    ("POST", "/km-updates/{update}/reject?version=1", None),
 ]
 
 
@@ -179,7 +193,15 @@ def test_only_a_general_manager_may_use_these_requests(
     body: dict[str, Any] | None,
 ) -> None:
     url = path.format(
-        pending=pending.id, user=boss.id, week="2027-01-10", type=1, shift=1, slot=1, mission=1
+        pending=pending.id,
+        user=boss.id,
+        week="2027-01-10",
+        type=1,
+        shift=1,
+        slot=1,
+        mission=1,
+        vehicle=1,
+        update=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -213,6 +235,8 @@ def test_every_manager_request_is_covered_above() -> None:
                 shift="{shift_id}",
                 slot="{slot_id}",
                 mission="{mission_id}",
+                vehicle="{vehicle_id}",
+                update="{update_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS
