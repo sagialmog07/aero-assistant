@@ -102,16 +102,16 @@ Done means:
 
 Done means:
 - [x] Heap-based greedy that fills the hardest-to-fill slots first
-- [ ] Hard rules: no assignment during a constraint or an approved absence; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
-- [ ] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
+- [x] Hard rules: no assignment during a constraint or an approved absence; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
+- [x] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
 - [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
 - [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
 - [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited, which stand as the manager left them), and the manager is warned about each of their assignments
-- [ ] The manager is prompted about a non-submitter and may set their shift count, up to the contract
-- [ ] Deactivated employees are never scheduled
-- [ ] Ties are broken randomly with a seed, and the seed is stored with the run
+- [x] The manager is prompted about a non-submitter and may set their shift count, up to the contract
+- [x] Deactivated employees are never scheduled
+- [x] Ties are broken randomly with a seed, and the seed is stored with the run
 - [x] A run has a time limit, and a test with realistic sizes stays within it
-- [ ] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
+- [x] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
 ## 7. Staffing suggestions (optional, AI)
 
@@ -186,7 +186,7 @@ Done means:
 **Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5).
 
 Done means:
-- [ ] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
+- [x] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
 - [ ] The scheduler runs as a background job (slice 8) and the UI shows progress
 - [ ] Manual roster edits are written to the audit log
 - [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)

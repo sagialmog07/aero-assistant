@@ -94,6 +94,7 @@ def url_of(path: str) -> str:
         "mission",
         "update",
         "event",
+        "run",
     ]
     return path.format(week_start="2027-01-10", **{f"{name}_id": 1 for name in names})
 

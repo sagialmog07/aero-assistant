@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,6 +18,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # The app's own address. Browsers may change data only from a page at this address (D9).
     app_origin: str = "http://localhost:8000"
+    # After this long, a scheduler run stops and leaves the remaining positions missing.
+    scheduler_time_limit_seconds: float = Field(default=10, gt=0, le=60)
 
 
 def get_settings() -> Settings:

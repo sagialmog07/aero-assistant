@@ -37,6 +37,7 @@ class Action(StrEnum):
     CERTIFICATIONS_CHANGED = "certifications_changed"
     VEHICLE_RETIRED = "vehicle_retired"
     VEHICLE_RESTORED = "vehicle_restored"
+    SCHEDULE_RUN = "schedule_run"
 
 
 class Subject(StrEnum):
