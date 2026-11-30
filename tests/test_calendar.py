@@ -223,7 +223,7 @@ def test_rejected_absence_does_not_count(
 ) -> None:
     calendar.reject_absence(session, manager, absence)
 
-    found = calendar.approved_absences(session, worker.id, VACATION, VACATION + timedelta(days=1))
+    found = calendar.approved_absences(session, [worker.id], VACATION, VACATION + timedelta(days=1))
 
     assert found == []
 
