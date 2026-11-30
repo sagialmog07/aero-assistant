@@ -1,5 +1,7 @@
 """Input types shared by requests.
 
+Lists that keep growing come in pages: `limit` rows, starting after the row `after_id`.
+
 Python accepts dates from year 1 to 9999. At either end, adding a day or converting to
 Israel time overflows, so requests accept only years a roster could really use.
 """
@@ -7,10 +9,14 @@ Israel time overflows, so requests accept only years a roster could really use.
 from datetime import date
 from typing import Annotated
 
+from fastapi import Query
 from pydantic import AfterValidator, AwareDatetime
 
 FIRST_YEAR = 2000
 LAST_YEAR = 2100
+
+Limit = Annotated[int, Query(ge=1, le=100)]
+AfterId = Annotated[int | None, Query(ge=1)]
 
 
 def _in_range[Value: date](value: Value) -> Value:

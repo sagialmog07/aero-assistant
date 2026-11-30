@@ -463,10 +463,13 @@ def test_an_employee_may_ask_for_more_than_their_contract_up_to_seven(
 ) -> None:
     assert aviv.shifts_per_week == 4
 
-    shown = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 7}).json()
+    shown = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 7, "version": None}).json()
 
     assert (shown["desired_shifts"], shown["contract_shifts"]) == (7, 4)
-    too_many = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 8})
+    too_many = mine.put(
+        f"/me/weeks/{WEEK}/desired-shifts",
+        json={"count": 8, "version": shown["submission_version"]},
+    )
     assert code(too_many) == (422, "too_many_shifts")
 
 
@@ -475,8 +478,8 @@ def test_a_manager_sets_a_count_up_to_the_contract(
 ) -> None:
     url = f"/employees/{aviv.id}/weeks/{WEEK}/desired-shifts"
 
-    above = office.put(url, json={"count": 5})
-    shown = office.put(url, json={"count": 2}).json()
+    above = office.put(url, json={"count": 5, "version": None})
+    shown = office.put(url, json={"count": 2, "version": None}).json()
 
     assert code(above) == (422, "too_many_shifts")
     assert (shown["manager_desired_shifts"], shown["desired_shifts"]) == (2, None)
@@ -484,14 +487,16 @@ def test_a_manager_sets_a_count_up_to_the_contract(
 
 
 def test_nobody_else_sets_an_employees_count(other: TestClient, aviv: Employee) -> None:
-    response = other.put(f"/employees/{aviv.id}/weeks/{WEEK}/desired-shifts", json={"count": 1})
+    response = other.put(
+        f"/employees/{aviv.id}/weeks/{WEEK}/desired-shifts", json={"count": 1, "version": None}
+    )
 
     assert code(response) == (404, "not_found")
 
 
 @pytest.mark.parametrize("count", [-1, "three"])
 def test_a_count_must_be_a_whole_number(mine: TestClient, count: object) -> None:
-    response = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": count})
+    response = mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": count, "version": None})
 
     assert code(response) == (422, "invalid_input")
 
@@ -535,9 +540,12 @@ def test_send_only_for_an_open_week(mine: TestClient) -> None:
 
 
 def test_a_manager_sets_and_moves_the_deadline(office: TestClient, mine: TestClient) -> None:
-    first = office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00Z"})
+    first = office.put(
+        f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00Z", "version": None}
+    )
     moved = office.put(
-        f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-02T20:00:00+02:00"}
+        f"/weeks/{WEEK}/deadline",
+        json={"edit_deadline": "2027-01-02T20:00:00+02:00", "version": first.json()["version"]},
     )
 
     assert first.status_code == moved.status_code == 200
@@ -548,22 +556,34 @@ def test_a_manager_sets_and_moves_the_deadline(office: TestClient, mine: TestCli
 
 
 def test_moving_the_deadline_earlier_closes_the_week(office: TestClient, mine: TestClient) -> None:
-    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2026-12-28T11:00:00+02:00"})
+    closed = office.put(
+        f"/weeks/{WEEK}/deadline",
+        json={"edit_deadline": "2026-12-28T11:00:00+02:00", "version": None},
+    ).json()
 
     assert code(mine.post("/constraints", json=constraint_body())) == (403, "deadline_passed")
 
-    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00+02:00"})
+    office.put(
+        f"/weeks/{WEEK}/deadline",
+        json={"edit_deadline": "2027-01-01T12:00:00+02:00", "version": closed["version"]},
+    )
     add(mine)  # open again
 
 
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        (f"/weeks/{WEEK}/deadline", {"edit_deadline": "2027-01-01T12:00:00"}),  # no time zone
-        ("/weeks/2027-01-04/deadline", {"edit_deadline": "2027-01-01T12:00:00+02:00"}),
+        (
+            f"/weeks/{WEEK}/deadline",
+            {"edit_deadline": "2027-01-01T12:00:00", "version": None},
+        ),  # no time zone
+        (
+            "/weeks/2027-01-04/deadline",
+            {"edit_deadline": "2027-01-01T12:00:00+02:00", "version": None},
+        ),
     ],
 )
-def test_a_bad_deadline_is_refused(office: TestClient, path: str, body: dict[str, str]) -> None:
+def test_a_bad_deadline_is_refused(office: TestClient, path: str, body: dict[str, Any]) -> None:
     assert office.put(path, json=body).status_code == 422
 
 
@@ -583,9 +603,12 @@ def test_the_manager_sees_who_submitted_their_counts_and_open_days(
     friday = datetime(2027, 1, 8, 9, 0, tzinfo=LOCAL_ZONE)
     add(mine, start_at=monday.isoformat(), end_at=(monday + timedelta(hours=24)).isoformat())
     add(mine, start_at=friday.isoformat(), end_at=(friday + timedelta(hours=2)).isoformat())
-    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 5})
+    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 5, "version": None})
     mine.post(f"/me/weeks/{WEEK}/submit")
-    office.put(f"/weeks/{WEEK}/deadline", json={"edit_deadline": "2027-01-01T12:00:00+02:00"})
+    office.put(
+        f"/weeks/{WEEK}/deadline",
+        json={"edit_deadline": "2027-01-01T12:00:00+02:00", "version": None},
+    )
 
     status = office.get(f"/weeks/{WEEK}/status").json()
 
@@ -611,7 +634,7 @@ def test_a_non_submitters_own_entries_do_not_count_in_the_view(
 ) -> None:
     monday = datetime(2027, 1, 4, 0, 0, tzinfo=LOCAL_ZONE)
     add(mine, start_at=monday.isoformat(), end_at=(monday + timedelta(hours=24)).isoformat())
-    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 1})
+    mine.put(f"/me/weeks/{WEEK}/desired-shifts", json={"count": 1, "version": None})
 
     [aviv_row] = [
         row

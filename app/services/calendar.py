@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import Select, select, tuple_
+from sqlalchemy import Select, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app import local_time
@@ -23,6 +23,14 @@ class InvalidPeriodError(Exception):
 
 class AbsenceStartedError(Exception):
     """A worker can request and cancel only absences that have not started."""
+
+
+class TooManyPendingError(Exception):
+    """The worker already has the most absence requests that may wait at once."""
+
+
+# Far more than anyone plans ahead; stops one account from filling the managers' list.
+MAX_PENDING_ABSENCES = 20
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,26 @@ def delete_event(session: Session, manager: Employee, event: CalendarEvent) -> N
     session.flush()
 
 
+def _require_room_for_request(session: Session, employee_id: int) -> None:
+    """Refuse a worker who already has the most requests waiting for an answer.
+
+    Requests whose time has passed do not count: the worker cannot cancel them.
+    Not locked, like the cap on constraints.
+    """
+    waiting = session.scalar(
+        select(func.count())
+        .select_from(Absence)
+        .where(
+            Absence.employee_id == employee_id,
+            Absence.status == ApprovalStatus.PENDING,
+            Absence.end_at > local_time.now(),
+        )
+    )
+    assert waiting is not None  # a count always returns a number
+    if waiting >= MAX_PENDING_ABSENCES:
+        raise TooManyPendingError
+
+
 def add_absence(
     session: Session,
     actor: Employee,
@@ -114,6 +142,8 @@ def add_absence(
         decide(actor, absence, ApprovalStatus.APPROVED)
     elif start_at <= local_time.now():
         raise AbsenceStartedError
+    else:
+        _require_room_for_request(session, employee_id)
     session.add(absence)
     session.flush()
     if absence.status == ApprovalStatus.APPROVED:

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
-from app.api.inputs import Day, Moment
+from app.api.inputs import AfterId, Day, Limit, Moment
 from app.models import (
     Absence,
     ApprovalStatus,
@@ -37,8 +37,6 @@ DETAILS_LENGTH = 500
 # About two months: enough for a month view with the days around it.
 MAX_RANGE_DAYS = 62
 
-Limit = Annotated[int, Query(ge=1, le=100)]
-AfterId = Annotated[int | None, Query(ge=1)]
 Version = Annotated[int, Query()]
 
 
@@ -282,6 +280,8 @@ def request_absence(body: NewAbsence, login: ReadyLogin, database: DatabaseSessi
         )
     except calendar.AbsenceStartedError:
         raise _started() from None
+    except calendar.TooManyPendingError:
+        raise ApiError(status.HTTP_409_CONFLICT, "too_many_pending") from None
     result = _absences_out(database, [absence])[0]
     database.commit()
     return result

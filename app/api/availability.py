@@ -23,8 +23,8 @@ from app.api.inputs import Day, Moment
 from app.local_time import LOCAL_ZONE
 from app.models import Absence, DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services import constraints, submissions
-from app.services.permissions import NotOwnerError
-from app.services.weeks import DeadlinePassedError, WeekNotOpenError
+from app.services.permissions import NotOwnerError, require_owner_or_manager
+from app.services.weeks import DeadlinePassedError, WeekNotOpenError, find_deadline
 
 router = APIRouter(tags=["availability"])
 # General managers only; tagged so that tests/test_users_api.py checks each one.
@@ -127,6 +127,8 @@ class WeekOut(BaseModel):
     desired_shifts: int | None
     manager_desired_shifts: int | None
     contract_shifts: int
+    # Send back as `version` when saving the shift count. Empty if nothing is saved yet.
+    submission_version: int | None
     constraints: list[ConstraintOut]
     preferences: list[PreferenceOut]
     absences: list[AbsenceOut]
@@ -214,10 +216,17 @@ def _week_refusal(error: Exception) -> ApiError:
         return ApiError(status.HTTP_403_FORBIDDEN, "week_not_open")
     if isinstance(error, constraints.ReplacedEntryError):
         return _not_found()
+    if isinstance(error, constraints.TooManyConstraintsError):
+        return ApiError(status.HTTP_409_CONFLICT, "too_many_constraints")
     raise error
 
 
-_REFUSALS = (DeadlinePassedError, WeekNotOpenError, constraints.ReplacedEntryError)
+_REFUSALS = (
+    DeadlinePassedError,
+    WeekNotOpenError,
+    constraints.ReplacedEntryError,
+    constraints.TooManyConstraintsError,
+)
 
 
 # The week
@@ -239,6 +248,7 @@ def _week(database: Session, viewer: Employee, employee_id: int, week_start: dat
         desired_shifts=view.desired_shifts,
         manager_desired_shifts=view.manager_desired_shifts,
         contract_shifts=view.contract_shifts,
+        submission_version=view.submission_version,
         constraints=[_constraint_out(row) for row in view.constraints],
         preferences=[_preference_out(row) for row in view.preferences],
         absences=[_absence_out(row) for row in view.absences],
@@ -392,13 +402,39 @@ def delete_preference(
 class DesiredShifts(_Strict):
     # The service applies the real limit: 7 for the employee, the contract for a manager.
     count: int = Field(ge=0, le=100)
+    # `submission_version` from the week the screen showed; null if it had none.
+    version: int | None
+
+
+# Two saves that both create the week's first record: the second one hits these.
+_SUBMISSION_UNIQUE = "uq_weekly_submission"
+_DEADLINE_UNIQUE = "uq_week_deadline"
+
+
+def _stale() -> ApiError:
+    return ApiError(status.HTTP_409_CONFLICT, "stale_data")
+
+
+def _created_meanwhile(error: IntegrityError, constraint: str) -> ApiError:
+    """Someone else created the record a moment ago: the screen is out of date."""
+    if constraint in str(error.orig):
+        return _stale()
+    raise error
 
 
 def _set_desired(
-    database: Session, actor: Employee, employee_id: int, week_start: date, count: int
+    database: Session, actor: Employee, employee_id: int, week_start: date, body: DesiredShifts
 ) -> WeekOut:
     try:
-        submissions.set_desired_shifts(database, actor, employee_id, week_start, count)
+        # Checked before the version, so that a stranger learns nothing from the answer.
+        require_owner_or_manager(actor, employee_id)
+        found = submissions.find_submission(database, employee_id, week_start)
+        if body.version != (None if found is None else found.version):
+            raise _stale()
+        submissions.set_desired_shifts(database, actor, employee_id, week_start, body.count)
+        database.commit()
+    except IntegrityError as error:
+        raise _created_meanwhile(error, _SUBMISSION_UNIQUE) from None
     except NotOwnerError:
         raise _not_found() from None
     except submissions.TooManyShiftsError:
@@ -407,7 +443,6 @@ def _set_desired(
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
     except _REFUSALS as error:
         raise _week_refusal(error) from None
-    database.commit()
     return _week(database, actor, employee_id, week_start)
 
 
@@ -416,7 +451,7 @@ def set_my_desired_shifts(
     week_start: Day, body: DesiredShifts, login: ReadyLogin, database: DatabaseSession
 ) -> WeekOut:
     """From 0 to 7, even above the contract; the manager decides."""
-    return _set_desired(database, login.employee, login.employee.id, week_start, body.count)
+    return _set_desired(database, login.employee, login.employee.id, week_start, body)
 
 
 @router.put("/employees/{employee_id}/weeks/{week_start}/desired-shifts")
@@ -430,7 +465,7 @@ def set_employee_desired_shifts(
     """For a general manager: from 0 up to the worker's contract, at any time."""
     if database.get(Employee, employee_id) is None:
         raise _not_found()
-    return _set_desired(database, login.employee, employee_id, week_start, body.count)
+    return _set_desired(database, login.employee, employee_id, week_start, body)
 
 
 @router.post("/me/weeks/{week_start}/submit")
@@ -440,21 +475,26 @@ def submit_my_week(week_start: Day, login: ReadyLogin, database: DatabaseSession
     """
     try:
         submissions.submit_week(database, login.employee, login.employee.id, week_start)
+        database.commit()
+    except IntegrityError as error:
+        raise _created_meanwhile(error, _SUBMISSION_UNIQUE) from None
     except ValueError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
     except _REFUSALS as error:
         raise _week_refusal(error) from None
-    database.commit()
     return _week(database, login.employee, login.employee.id, week_start)
 
 
 class DeadlineIn(_Strict):
     edit_deadline: Moment
+    # The version the screen showed; null if no deadline was set yet.
+    version: int | None
 
 
 class DeadlineOut(BaseModel):
     week_start: date
     edit_deadline: datetime
+    version: int
 
 
 @managers_router.put("/weeks/{week_start}/deadline")
@@ -462,14 +502,23 @@ def set_deadline(
     week_start: Day, body: DeadlineIn, login: ManagerLogin, database: DatabaseSession
 ) -> DeadlineOut:
     """Set or move the week's deadline. Moving it later opens the week again."""
+    found = find_deadline(database, week_start)
+    if body.version != (None if found is None else found.version):
+        raise _stale()
     try:
         deadline = submissions.set_deadline(
             database, login.employee, week_start, body.edit_deadline
         )
+        result = DeadlineOut(
+            week_start=week_start,
+            edit_deadline=_local(deadline.edit_deadline),
+            version=deadline.version,
+        )
+        database.commit()
+    except IntegrityError as error:
+        raise _created_meanwhile(error, _DEADLINE_UNIQUE) from None
     except ValueError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
-    result = DeadlineOut(week_start=week_start, edit_deadline=_local(deadline.edit_deadline))
-    database.commit()
     return result
 
 
@@ -490,6 +539,8 @@ class EmployeeStatusOut(BaseModel):
 class WeekStatusOut(BaseModel):
     week_start: date
     deadline: datetime | None
+    # Send back as `version` when moving the deadline.
+    deadline_version: int | None
     submitted_count: int
     expected_count: int
     employees: list[EmployeeStatusOut]
@@ -519,6 +570,7 @@ def week_status(week_start: Day, login: ManagerLogin, database: DatabaseSession)
     return WeekStatusOut(
         week_start=week_start,
         deadline=None if overview.deadline is None else _local(overview.deadline),
+        deadline_version=overview.deadline_version,
         submitted_count=sum(row.submitted for row in rows),
         expected_count=len(rows),
         employees=rows,
