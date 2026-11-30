@@ -1,6 +1,10 @@
 import pytest
+from argon2 import PasswordHasher
 
 from app.services import passwords
+
+# Read when the file is loaded, before the fixture that makes hashing cheap for tests.
+APP_HASHER = passwords._hasher
 
 GOOD = "Correct-horse"
 
@@ -45,6 +49,16 @@ def test_stores_a_salted_argon2_hash() -> None:
     assert first.startswith("$argon2id$")
     assert GOOD not in first
     assert first != second  # a different salt each time
+
+
+def test_the_app_hashes_with_the_recommended_cost() -> None:
+    recommended = PasswordHasher()
+
+    assert (APP_HASHER.time_cost, APP_HASHER.memory_cost, APP_HASHER.parallelism) == (
+        recommended.time_cost,
+        recommended.memory_cost,
+        recommended.parallelism,
+    )
 
 
 def test_verifies_only_the_right_password() -> None:
