@@ -1,0 +1,21 @@
+# Dependabot opens a pull request when a dependency has a newer version, and one at once
+# when GitHub knows of a vulnerability in a version we use. CI runs on each like any other.
+version: 2
+updates:
+  - package-ecosystem: uv # pyproject.toml and uv.lock
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Small updates arrive together. A major version gets its own pull request, because
+      # it may need code changes.
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions # the "uses:" lines in .github/workflows
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]

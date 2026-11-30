@@ -12,6 +12,25 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
 
+## GitHub settings
+
+CI and Dependabot are configured by files in `.github/`. These settings live on GitHub, so the repository's owner sets them once. All of them are free for a public repository.
+
+**Settings → Advanced Security** (named "Code security" on some accounts), turn on:
+
+1. Dependency graph, Dependabot alerts and Dependabot security updates.
+2. CodeQL analysis: **Set up → Default**.
+3. Secret Protection (secret scanning), including **Push protection**, which refuses a push that contains a secret.
+
+**Settings → Branches → Add branch protection rule**, for the branch `main`:
+
+1. **Require a pull request before merging**, with "Require approvals" **unticked** (you cannot approve your own pull request).
+2. **Require status checks to pass before merging**, and choose `lint-and-test` and `audit`. A check appears in the list only after it has run once.
+3. **Do not allow bypassing the above settings**, so the rules apply to the owner too.
+4. Leave force pushes and deletions not allowed (the default).
+
+The edge case hunt is not a required check: it runs only when its label is added.
+
 ## When every manager is locked out
 
 Run these on the server. Both work on general managers' accounts only, and are written to the audit log.
@@ -42,4 +61,4 @@ uv run uvicorn app.main:app --reload   # then open http://localhost:8000/health
 
 Tests need the database container running; they use a separate `aero_test` database and erase it on every run.
 
-Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`.
+Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`. CI also checks the dependencies for known vulnerabilities (the command is in `CLAUDE.md`).

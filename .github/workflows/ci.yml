@@ -4,9 +4,38 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Mondays 05:00 UTC: a vulnerability can be published while nothing changes here.
+    - cron: "0 5 * * 1"
+
+# The jobs only read the code. Nothing here may write to the repository.
+permissions:
+  contents: read
 
 jobs:
+  # Fails if a locked dependency has a known vulnerability.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      # The exact versions from uv.lock, development tools included.
+      - name: List the locked dependencies
+        run: >-
+          uv export --locked --all-groups --no-emit-project
+          --output-file "$RUNNER_TEMP/requirements.txt"
+
+      # The tool's version is pinned, so a new release cannot change CI by surprise.
+      - name: Check them for known vulnerabilities
+        run: >-
+          uvx pip-audit@2.10.1 --require-hashes --disable-pip
+          --requirement "$RUNNER_TEMP/requirements.txt"
+
   lint-and-test:
+    # The weekly run is only for the audit: the code has not changed.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     # A throwaway Postgres that exists only during this job. Same major version as
     # docker-compose.yml. The password is not a secret: nothing outside the job can use it.
