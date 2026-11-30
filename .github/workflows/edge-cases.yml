@@ -55,7 +55,20 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
+      # The whole suite takes minutes. Run here, so that Claude never has to wait for it:
+      # a session that stops while a command is still running ends without a report.
+      - name: Run the tests with coverage
+        continue-on-error: true # a failing test is something for the report to say
+        run: |
+          uv run --with pytest-cov --with hypothesis pytest \
+            --cov=app --cov-branch --cov-report=term-missing > coverage.txt 2>&1
+
       - uses: anthropics/claude-code-action@v1
+        env:
+          # Nothing runs in the background, and a command may take up to 10 minutes.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          BASH_DEFAULT_TIMEOUT_MS: "600000"
+          BASH_MAX_TIMEOUT_MS: "600000"
         with:
           # Uses a Claude Pro/Max token: run `claude setup-token` locally and save it as
           # the CLAUDE_CODE_OAUTH_TOKEN repo secret. To pay per call instead, swap for:
@@ -77,9 +90,12 @@ jobs:
             4. For uncovered Must cases, write the tests in tests/test_edge_scratch.py,
                run them, and report which ones FAIL against the current code -
                those are real bugs. Do not commit or push anything.
-            5. Run the full suite with
-               `uv run --with pytest-cov --with hypothesis pytest --cov=app --cov-branch`
-               and note uncovered branches in the files in scope.
+            5. The full suite has already run: read coverage.txt for its result and note
+               uncovered branches in the files in scope. Do not run the full suite again;
+               run only the test files you need.
+
+            Nobody is watching this run, and it ends the moment you stop. Wait for each
+            command to finish, and do not stop before the comment is posted.
 
             Post ONE comment on the PR (gh pr comment) with: bugs found
             (input, expected vs actual), the coverage matrix, the missing tests as
