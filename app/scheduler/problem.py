@@ -32,6 +32,10 @@ class Slot:
     platform: str  # "2c" or "3b"
     period: Period  # from the report time to the end of the shift
     day: date  # the day it reports on, in Israel time, for preferred days
+    # The license each of the shift's vehicles needs ("c1" or "regular"), and the
+    # licenses of the people already on the shift. The same on all of a shift's slots.
+    vehicles: tuple[str, ...] = ()
+    crew_licenses: tuple[str, ...] = ()
 
     @property
     def is_lead(self) -> bool:
@@ -51,6 +55,7 @@ class Person:
     technician_3b: bool = False
     is_shift_manager: bool = False
     is_technical_lead: bool = False
+    license: str = "none"  # "c1", "regular" or "none"
     # Constraints and approved absences that count this week: never scheduled then.
     busy: tuple[Period, ...] = ()
     # Shifts they already hold, also outside the week: no overlap, and full rest around them.

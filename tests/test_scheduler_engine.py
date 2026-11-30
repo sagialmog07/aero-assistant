@@ -1,6 +1,7 @@
 """The greedy scheduler on plain data, without a database (`app/scheduler`)."""
 
 import time
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -10,9 +11,11 @@ from hypothesis import strategies as st
 
 from app.scheduler.greedy import solve
 from app.scheduler.problem import Missing, Period, Person, Problem, Slot
+from app.scheduler.rules import driver_shortage
 from tests.scheduler_check import violations
 
 MONDAY = datetime(2027, 1, 11, tzinfo=UTC)
+LICENSES = ["c1", "regular", "none"]
 
 
 def at(hours: float) -> datetime:
@@ -165,6 +168,75 @@ def test_the_hardest_position_is_filled_first() -> None:
         assert run(slots, people, seed) == {1: 11, 2: 10}
 
 
+# Drivers: each vehicle needs its own
+
+
+@pytest.mark.parametrize(
+    ("vehicles", "licenses", "missing"),
+    [
+        ((), (), (0, 0)),
+        (("regular", "c1"), (), (1, 1)),
+        (("regular", "c1"), ("c1",), (0, 1)),  # one person drives one vehicle
+        (("regular", "c1"), ("c1", "regular"), (0, 0)),
+        (("regular", "c1"), ("c1", "c1"), (0, 0)),  # C1 drives a regular vehicle too
+        (("c1",), ("regular", "regular"), (1, 0)),
+        (("c1", "c1"), ("c1", "none"), (1, 0)),
+        (("regular",), ("none",), (0, 1)),
+    ],
+)
+def test_counts_missing_drivers(
+    vehicles: tuple[str, ...], licenses: tuple[str, ...], missing: tuple[int, int]
+) -> None:
+    assert driver_shortage(vehicles, licenses) == missing
+
+
+def driven(slots: int, *vehicles: str, crew: tuple[str, ...] = ()) -> list[Slot]:
+    """One shift's operator positions, with these vehicles."""
+    return [replace(slot(n, shift=1), vehicles=vehicles, crew_licenses=crew) for n in range(slots)]
+
+
+def test_covering_a_vehicle_beats_a_preferred_day() -> None:
+    keen = operator(10, preferred_days=frozenset({MONDAY.date()}))
+    driver = operator(11, license="c1")
+
+    for seed in range(10):
+        assert run(driven(1, "c1"), [keen, driver], seed) == {0: 11}
+
+
+def test_both_vehicles_get_a_driver() -> None:
+    people = [operator(10, license="regular"), operator(11, license="regular")]
+    people += [operator(12), operator(13, license="c1")]
+
+    for seed in range(10):
+        chosen = set(run(driven(2, "c1", "regular"), people, seed).values())
+        assert 13 in chosen and chosen & {10, 11}
+
+
+def test_once_covered_a_second_driver_is_preferred() -> None:
+    walker, driver = operator(10), operator(11, license="regular")
+
+    for seed in range(10):
+        assert run(driven(1, "regular", crew=("regular",)), [walker, driver], seed) == {0: 11}
+
+
+def test_a_preferred_day_beats_a_second_driver() -> None:
+    keen = operator(10, preferred_days=frozenset({MONDAY.date()}))
+    driver = operator(11, license="regular")
+
+    for seed in range(10):
+        assert run(driven(1, "regular", crew=("regular",)), [keen, driver], seed) == {0: 10}
+
+
+def test_a_driver_just_placed_counts_for_the_next_position() -> None:
+    people = [operator(10, license="c1"), operator(11, license="c1"), operator(12)]
+    people += [operator(13, license="regular")]
+
+    for seed in range(10):
+        # One C1 holder covers the C1 vehicle; the regular one must not be left to chance.
+        chosen = set(run(driven(2, "c1", "regular"), people, seed).values())
+        assert chosen & {10, 11} and len(chosen & {10, 11, 13}) == 2
+
+
 # Running out of time, and bad input
 
 
@@ -209,26 +281,32 @@ def problems(draw: st.DrawFn) -> Problem:
         "is_shift_manager is_technical_lead"
     ).split()
     days = [MONDAY.date() + timedelta(days=n) for n in range(8)]
-    people = tuple(
-        Person(
+
+    def person(person_id: int) -> Person:
+        flagged: dict[str, Any] = {flag: draw(st.booleans()) for flag in flags}
+        return Person(
             id=person_id,
-            **{flag: draw(st.booleans()) for flag in flags},
+            **flagged,
+            license=draw(st.sampled_from(LICENSES)),
             busy=tuple(stretch() for _ in range(draw(st.integers(0, 3)))),
             booked=tuple(stretch() for _ in range(draw(st.integers(0, 2)))),
             preferred_days=frozenset(draw(st.lists(st.sampled_from(days), max_size=3))),
             cap=draw(st.integers(0, 4)),
             already=draw(st.integers(0, 2)),
         )
-        for person_id in range(draw(st.integers(0, 10)))
-    )
+
+    people = tuple(person(person_id) for person_id in range(draw(st.integers(0, 10))))
     slots: list[Slot] = []
     for shift_id in range(draw(st.integers(0, 8))):
         shift = stretch()
         platform = draw(st.sampled_from(["2c", "3b"]))
+        vehicles = tuple(draw(st.lists(st.sampled_from(LICENSES[:2]), max_size=3)))
+        crew = tuple(draw(st.lists(st.sampled_from(LICENSES), max_size=2)))
         for role in ("operator", "technician"):
             for position in range(1, draw(st.integers(1, 3)) + 1):
                 day: date = shift.start.date()
-                slots.append(Slot(len(slots), shift_id, role, position, platform, shift, day))
+                new = Slot(len(slots), shift_id, role, position, platform, shift, day)
+                slots.append(replace(new, vehicles=vehicles, crew_licenses=crew))
     return Problem(slots=tuple(slots), people=people, seed=draw(st.integers(0, 2**32)))
 
 

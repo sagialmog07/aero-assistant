@@ -104,9 +104,9 @@ Done means:
 - [x] Heap-based greedy that fills the hardest-to-fill slots first
 - [x] Hard rules: no assignment during a constraint or an approved absence; role and certification fit; shift manager and technical lead slots only for flagged people; exactly one of each per shift
 - [x] A slot nobody can fill is left empty and marked missing, never filled by breaking a hard rule
-- [ ] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
-- [ ] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
-- [ ] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited, which stand as the manager left them), and the manager is warned about each of their assignments
+- [x] Soft rules: desired shift count, contract type, preferred days, two drivers per vehicle type
+- [x] Warnings for the manager: missing drivers, a single driver for a vehicle type, not enough shift managers or technical leads, breaks of 6 to under 12 hours (yellow) or under 6 (red), one vehicle on two overlapping shifts
+- [x] An employee who did not submit by the deadline is treated as available all week (constraints entered but not submitted are ignored, except those a manager entered or edited, which stand as the manager left them), and the manager is warned about each of their assignments
 - [x] The manager is prompted about a non-submitter and may set their shift count, up to the contract
 - [x] Deactivated employees are never scheduled
 - [x] Ties are broken randomly with a seed, and the seed is stored with the run

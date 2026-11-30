@@ -2,6 +2,7 @@
 manager's manual assignment (`app/services/assignments.py`), so the two cannot disagree.
 """
 
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
@@ -44,6 +45,26 @@ def qualifies(person: Qualifications, role: str, platform: str, *, lead: bool) -
     else:
         raise ValueError(f"unknown job role {role!r}")
     return has_role and certified[platform] and (is_lead or not lead)
+
+
+def can_drive(license: str, vehicle: str) -> bool:
+    """A C1 license also drives a regular vehicle."""
+    return license == "c1" or (license == "regular" and vehicle == "regular")
+
+
+def driver_shortage(vehicles: Sequence[str], licenses: Sequence[str]) -> tuple[int, int]:
+    """How many C1 drivers and regular drivers are missing, one person per vehicle.
+
+    C1 vehicles are given to C1 holders first, because nobody else can drive them. C1
+    holders left over then count for the regular vehicles.
+    """
+    c1_needed, regular_needed = vehicles.count("c1"), vehicles.count("regular")
+    c1_have, regular_have = licenses.count("c1"), licenses.count("regular")
+    spare_c1 = max(0, c1_have - c1_needed)
+    return (
+        max(0, c1_needed - c1_have),
+        max(0, regular_needed - regular_have - spare_c1),
+    )
 
 
 def rested(shift: Period, other: Period) -> bool:
