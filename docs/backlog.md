@@ -87,13 +87,14 @@ Done means:
 
 ## 5. CI hardening
 
-**Goal:** known-vulnerable dependencies, leaked secrets and unchecked merges are caught automatically.
+**Goal:** known-vulnerable dependencies, leaked secrets, unchecked merges and screens that slow down as data grows are caught automatically.
 
 Done means:
 - [ ] Dependabot for Python packages and GitHub Actions (npm is added in slice 9)
 - [ ] `pip-audit` runs in CI and fails on a known vulnerability
 - [ ] GitHub secret scanning with push protection, and CodeQL code scanning
 - [ ] Branch protection on `main`: a pull request with passing CI is required to merge (the owner sets it in GitHub settings; steps in the README)
+- [ ] Tests count the database queries behind the main screens (week status, a week's shifts, the calendar) and fail if the count grows with the number of rows. The week status (a few queries per employee) and a week's cancelled shifts (one per shift) are changed to pass them
 
 ## 6. Greedy scheduler
 
@@ -212,6 +213,7 @@ Done means:
 - [ ] Migrations run as part of the release step, and each one stays compatible with the previous app version so a release can be rolled back
 - [ ] Point-in-time restore is set up, and a restore has been tested once
 - [ ] Structured logs with a request ID and no secrets or constraint reasons; error tracking with personal data removed
+- [ ] The app and the database run in the same region, and the response times of the main screens are measured in the cloud, including the first request after a quiet period; what is found and done about it is recorded in `docs/decisions.md`
 - [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both
 - [ ] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md`
 - [ ] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager
