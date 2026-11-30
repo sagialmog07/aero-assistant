@@ -3,7 +3,16 @@
 from fastapi import FastAPI
 
 from app import features
-from app.api import audit, auth, availability, errors, shift_types, shifts, users
+from app.api import (
+    audit,
+    auth,
+    availability,
+    employees,
+    errors,
+    shift_types,
+    shifts,
+    users,
+)
 from app.api.protection import RequestProtection
 
 app = FastAPI(title="Aero-Assistant")
@@ -11,6 +20,8 @@ app.add_middleware(RequestProtection)
 errors.install(app)
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(employees.router)
+app.include_router(employees.managers_router)
 app.include_router(audit.router)
 app.include_router(availability.router)
 app.include_router(shift_types.router)

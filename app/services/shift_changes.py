@@ -161,6 +161,21 @@ def _assignments(session: Session, shift: ShiftDemand) -> list[Assignment]:
     return list(session.scalars(query))
 
 
+def _lock_people(session: Session, employee_ids: list[int]) -> None:
+    """Read these people again under a shared lock, in id order.
+
+    A change to their certifications made at the same moment either finishes first and is
+    seen here, or waits and then sees the new platform (`employees.update`).
+    """
+    session.scalars(
+        select(Employee)
+        .where(Employee.id.in_(employee_ids))
+        .order_by(Employee.id)
+        .with_for_update(read=True)
+        .execution_options(populate_existing=True)
+    ).all()
+
+
 def _partner(session: Session, shift: ShiftDemand) -> ShiftDemand | None:
     if shift.joint_mission_id is None:
         return None
@@ -201,6 +216,8 @@ def _find_blockers(
 ) -> Blockers:
     blockers = Blockers()
     current = _assignments(session, shift)
+    if details.platform != shift.platform:
+        _lock_people(session, [a.employee_id for a in current])
     people = {a.employee_id: session.get_one(Employee, a.employee_id) for a in current}
 
     # Certifications matter only when the platform changes.

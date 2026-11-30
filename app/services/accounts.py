@@ -278,7 +278,7 @@ def block(session: Session, manager: Employee, account: UserAccount) -> None:
     if account.employee_id == manager.id:
         raise CannotBlockSelfError
 
-    _lock_and_check_actor(session, manager, account.employee_id)
+    lock_and_check_actor(session, manager, account.employee_id)
 
     if account.blocked_at is None:
         account.blocked_at = local_time.now()
@@ -328,7 +328,7 @@ def deactivate(session: Session, manager: Employee, account: UserAccount) -> lis
     if account.employee_id == manager.id:
         raise CannotDeactivateSelfError
 
-    _lock_and_check_actor(session, manager, account.employee_id)
+    lock_and_check_actor(session, manager, account.employee_id)
     employee = session.get_one(Employee, account.employee_id)
     # Locked until the end of the transaction, so that no new assignment slips in between
     # the removal below and the commit (see `assignments.check_person`).
@@ -364,7 +364,7 @@ def reactivate(session: Session, manager: Employee, account: UserAccount) -> Non
     require_manager(manager)
     if account.employee_id is None:
         raise NotApprovedError
-    _lock_and_check_actor(session, manager, account.employee_id)
+    lock_and_check_actor(session, manager, account.employee_id)
     employee = session.get_one(Employee, account.employee_id)
     session.refresh(employee, with_for_update=True)
     if employee.deactivated_at is None:
@@ -424,10 +424,11 @@ def _lock_accounts(session: Session, target_employee_id: int) -> list[UserAccoun
     return list(session.scalars(query))
 
 
-def _lock_and_check_actor(session: Session, manager: Employee, target_employee_id: int) -> None:
-    """Refuse a manager who lost access a moment ago.
+def lock_and_check_actor(session: Session, manager: Employee, target_employee_id: int) -> None:
+    """Lock the accounts, and refuse a manager who lost access or permission a moment ago.
 
-    Without this, two managers could block or deactivate each other at the same moment.
+    Without this, two managers could block, deactivate or demote each other at the same
+    moment.
     """
     locked = _lock_accounts(session, target_employee_id)
     if any(row.employee_id == manager.id and row.blocked_at is not None for row in locked):
@@ -435,6 +436,7 @@ def _lock_and_check_actor(session: Session, manager: Employee, target_employee_i
     session.refresh(manager)
     if manager.deactivated_at is not None:
         raise ManagerDeactivatedError
+    require_manager(manager)
 
 
 def server_reset_password(session: Session, username: str, temporary_password: str) -> None:

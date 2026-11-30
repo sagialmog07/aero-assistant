@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.services.permissions import NotAManagerError
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,6 +76,11 @@ def _stale_write(request: Request, error: Exception) -> JSONResponse:
     return error_response(status.HTTP_409_CONFLICT, "stale_data")
 
 
+def _not_a_manager(request: Request, error: Exception) -> JSONResponse:
+    """The permission was taken away while the request was running."""
+    return error_response(status.HTTP_403_FORBIDDEN, "not_a_manager")
+
+
 def _server_error(request: Request, error: Exception) -> JSONResponse:
     # The details go to the server log only, never to the client.
     logger.error("unhandled error on %s %s", request.method, request.url.path, exc_info=error)
@@ -85,4 +92,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _framework_error)
     app.add_exception_handler(RequestValidationError, _invalid_input)
     app.add_exception_handler(StaleDataError, _stale_write)
+    app.add_exception_handler(NotAManagerError, _not_a_manager)
     app.add_exception_handler(Exception, _server_error)
