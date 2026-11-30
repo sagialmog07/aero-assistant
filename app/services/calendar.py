@@ -5,8 +5,9 @@ Every change receives the employee who is acting. Functions flush but do not com
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import Select, select, tuple_
 from sqlalchemy.orm import Session
 
 from app import local_time
@@ -193,15 +194,93 @@ def approved_absences(
     return list(session.scalars(query))
 
 
+def _visible_absences(viewer: Employee) -> Select[Absence]:
+    """The one place that decides whose absences a user sees.
+
+    Managers see everyone's. Anyone else sees only their own, because an absence carries a
+    personal reason.
+    """
+    query = select(Absence)
+    if viewer.permission_role != PermissionRole.MANAGER:
+        query = query.where(Absence.employee_id == viewer.id)
+    return query
+
+
 def view_calendar(
     session: Session, viewer: Employee, start: datetime, end: datetime
 ) -> CalendarView:
     """Everyone sees all events. Only managers see other people's absences."""
     events = select(CalendarEvent).where(CalendarEvent.start_at < end, CalendarEvent.end_at > start)
-    absences = select(Absence).where(Absence.start_at < end, Absence.end_at > start)
-    if viewer.permission_role != PermissionRole.MANAGER:
-        absences = absences.where(Absence.employee_id == viewer.id)
+    absences = _visible_absences(viewer).where(Absence.start_at < end, Absence.end_at > start)
     return CalendarView(
         events=list(session.scalars(events.order_by(CalendarEvent.start_at, CalendarEvent.id))),
         absences=list(session.scalars(absences.order_by(Absence.start_at, Absence.id))),
     )
+
+
+EntryKind = Literal["event", "absence"]
+# At the same start time, events come before absences.
+_KIND_ORDER: dict[EntryKind, int] = {"event": 0, "absence": 1}
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where a page of the upcoming list ended: the last entry's start time, kind and id.
+
+    The list mixes two tables, so an id alone cannot say where to continue. Sorting by
+    (start, kind, id) gives every entry one fixed place, and the next page starts after it.
+    """
+
+    start_at: datetime
+    kind: EntryKind
+    id: int
+
+
+def place_of(entry: CalendarEvent | Absence) -> Place:
+    kind: EntryKind = "event" if isinstance(entry, CalendarEvent) else "absence"
+    return Place(entry.start_at, kind, entry.id)
+
+
+def upcoming(
+    session: Session, viewer: Employee, *, limit: int, after: Place | None = None
+) -> list[CalendarEvent | Absence]:
+    """Events and visible absences that have not ended yet, by start time.
+
+    Each table is read up to `limit` rows past `after`, and the two lists are merged; the
+    first `limit` of the merge are the page.
+    """
+    now = local_time.now()
+    events = select(CalendarEvent).where(CalendarEvent.end_at > now)
+    absences = _visible_absences(viewer).where(Absence.end_at > now)
+    if after is not None:
+        if after.kind == "event":
+            events = events.where(
+                tuple_(CalendarEvent.start_at, CalendarEvent.id) > (after.start_at, after.id)
+            )
+            absences = absences.where(Absence.start_at >= after.start_at)
+        else:
+            events = events.where(CalendarEvent.start_at > after.start_at)
+            absences = absences.where(
+                tuple_(Absence.start_at, Absence.id) > (after.start_at, after.id)
+            )
+    found: list[CalendarEvent | Absence] = [
+        *session.scalars(events.order_by(CalendarEvent.start_at, CalendarEvent.id).limit(limit)),
+        *session.scalars(absences.order_by(Absence.start_at, Absence.id).limit(limit)),
+    ]
+
+    def order(entry: CalendarEvent | Absence) -> tuple[datetime, int, int]:
+        place = place_of(entry)
+        return place.start_at, _KIND_ORDER[place.kind], place.id
+
+    return sorted(found, key=order)[:limit]
+
+
+def pending_absences(
+    session: Session, manager: Employee, *, limit: int, after_id: int | None = None
+) -> list[Absence]:
+    """Requests waiting for a decision, oldest first."""
+    require_manager(manager)
+    query = select(Absence).where(Absence.status == ApprovalStatus.PENDING)
+    if after_id is not None:
+        query = query.where(Absence.id > after_id)
+    return list(session.scalars(query.order_by(Absence.id).limit(limit)))

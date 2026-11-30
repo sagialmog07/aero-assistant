@@ -78,7 +78,7 @@ Done means:
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
 - [x] Tests: an employee cannot read another employee's constraints
 - [x] Constraint reasons are visible only to the coordinator and the employee who wrote them; anyone else gets "not found" (tested)
-- [ ] Calendar endpoints: events, absence requests and approvals (visibility and permissions tested)
+- [x] Calendar endpoints: events, absence requests and approvals, a month view and a list of what is coming (visibility and permissions tested)
 - [x] Coordinator view of submission status ("submitted 11/12") and per-employee open days and shift count (tested)
 - [ ] Stale writes return 409 Conflict through the `version` column (tested). Constraints and preferences are covered: each change sends the version it was based on
 - [x] Time windows that cross midnight are validated and stored correctly (tested)
@@ -165,7 +165,7 @@ Done means:
 - [ ] Employees are shown the constraint editing deadline
 - [ ] Notification inbox in the app, and a prompt to allow phone notifications
 - [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
-- [ ] Calendar screen in both modes: events, absence requests, and approving them for managers
+- [ ] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [ ] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [ ] Installable on a phone as a PWA
 
