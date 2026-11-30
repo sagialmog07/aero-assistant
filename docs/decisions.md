@@ -22,6 +22,9 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 - The problem is a variant of the nurse rostering problem, which is NP-hard in general.
 - Tie-breaking is random with a stored seed, so every run is reproducible.
+- **How the greedy one works** (`app/scheduler/greedy.py`): each empty slot goes on a heap keyed by how many people could still take it, fewest first. Assigning someone can lower other slots' counts; those are pushed again with a new version number, and an outdated entry is skipped when it comes up (Python's `heapq` cannot change a key in place). Among the people allowed, it prefers a preferred day, then whoever has the most of their requested number still open, then a seeded random draw.
+- **What it never does:** break a hard rule; give someone more shifts than they asked for (their own number, else the manager's, else the contract); leave anyone less than 12 hours of rest, which needs the worker's agreement. A slot it cannot fill stays missing, with the people stopped only by their number listed as options.
+- **Pure:** the algorithm takes plain data and never touches the database, so it is tested on its own, including a property test that checks hundreds of random weeks against an independent rule checker.
 - An LLM is **not** used as the scheduler: it cannot guarantee hard constraints. Possible later use: parsing free-text constraints and explaining assignments, always validated by the solver.
 
 ## D3. Application format: PWA

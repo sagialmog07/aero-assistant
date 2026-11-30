@@ -1,0 +1,291 @@
+"""The greedy scheduler on plain data, without a database (`app/scheduler`)."""
+
+import time
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from app.scheduler.greedy import solve
+from app.scheduler.problem import Missing, Period, Person, Problem, Slot
+from tests.scheduler_check import violations
+
+MONDAY = datetime(2027, 1, 11, tzinfo=UTC)
+
+
+def at(hours: float) -> datetime:
+    return MONDAY + timedelta(hours=hours)
+
+
+def period(start: float, end: float) -> Period:
+    return Period(at(start), at(end))
+
+
+def slot(
+    slot_id: int,
+    start: float = 8,
+    end: float = 16,
+    *,
+    shift: int | None = None,
+    role: str = "operator",
+    position: int = 2,
+    platform: str = "2c",
+) -> Slot:
+    return Slot(
+        id=slot_id,
+        shift_id=slot_id if shift is None else shift,
+        role=role,
+        position=position,
+        platform=platform,
+        period=period(start, end),
+        day=at(start).date(),
+    )
+
+
+def operator(person_id: int, **fields: Any) -> Person:
+    """A 2c operator who asked for five shifts. Each test changes what it is about."""
+    values: dict[str, Any] = {"is_operator": True, "operator_2c": True, "cap": 5}
+    return Person(id=person_id, **(values | fields))
+
+
+def run(slots: list[Slot], people: list[Person], seed: int = 1) -> dict[int, int]:
+    problem = Problem(slots=tuple(slots), people=tuple(people), seed=seed)
+    result = solve(problem)
+    assert violations(problem, result) == []
+    return result.assignments
+
+
+# Hard rules
+
+
+def test_fills_a_shift_with_its_lead() -> None:
+    slots = [slot(1, shift=1, position=1), slot(2, shift=1, position=2)]
+    people = [operator(10), operator(11, is_shift_manager=True)]
+
+    assert run(slots, people) == {1: 11, 2: 10}
+
+
+def test_a_lead_position_needs_the_lead_flag() -> None:
+    assert run([slot(1, position=1)], [operator(10)]) == {}
+
+
+def test_a_shift_crossing_midnight_is_blocked_by_a_constraint_the_next_morning() -> None:
+    night = slot(1, 22, 30)  # 22:00 to 06:00 the next day
+    busy_next_morning = operator(10, busy=(period(29, 31),))
+    free_until_it_starts = operator(11, busy=(period(12, 22),))  # ends as the shift starts
+
+    assert run([night], [busy_next_morning, free_until_it_starts]) == {1: 11}
+
+
+def test_no_valid_roster_leaves_everything_missing() -> None:
+    slots = [slot(1, role="technician"), slot(2, platform="3b")]
+    problem = Problem(slots=tuple(slots), people=(operator(10),), seed=1)
+
+    result = solve(problem)
+
+    assert result.assignments == {}
+    assert result.missing == (Missing(1, "no_candidate"), Missing(2, "no_candidate"))
+
+
+def test_one_person_is_never_on_two_overlapping_shifts() -> None:
+    assert len(run([slot(1, 8, 16), slot(2, 12, 20)], [operator(10)])) == 1
+
+
+def test_a_shift_they_already_hold_counts_too() -> None:
+    assert run([slot(1, 8, 16)], [operator(10, booked=(period(-10, -2),))]) == {}
+
+
+@pytest.mark.parametrize(("gap", "both"), [(11.5, False), (12, True)])
+def test_never_less_than_twelve_hours_of_rest(gap: float, both: bool) -> None:
+    slots = [slot(1, 8, 16), slot(2, 16 + gap, 24 + gap)]
+
+    assert len(run(slots, [operator(10)])) == (2 if both else 1)
+
+
+# The weekly number
+
+
+def test_never_more_shifts_than_asked_for() -> None:
+    slots = [slot(1, 0, 8), slot(2, 24, 32), slot(3, 48, 56)]
+
+    assert len(run(slots, [operator(10, cap=3, already=1)])) == 2
+
+
+def test_a_person_at_their_number_is_an_option_on_the_missing_slot() -> None:
+    full = operator(10, cap=2, already=2)
+    busy = operator(11, cap=0, busy=(period(0, 24),))
+    problem = Problem(slots=(slot(1),), people=(full, busy), seed=1)
+
+    assert solve(problem).missing == (Missing(1, "no_candidate", options=(10,)),)
+
+
+def test_the_one_with_more_of_their_number_open_goes_first() -> None:
+    for seed in range(10):
+        assert run([slot(1)], [operator(10, cap=3, already=2), operator(11, cap=3)], seed) == {
+            1: 11
+        }
+
+
+# Preferences and ties
+
+
+def test_a_preferred_day_wins() -> None:
+    monday = MONDAY.date()
+    for seed in range(10):
+        people = [operator(10), operator(11, preferred_days=frozenset({monday}))]
+        assert run([slot(1)], people, seed) == {1: 11}
+
+
+def test_a_tie_is_decided_by_the_seed() -> None:
+    monday = MONDAY.date()
+    people = [operator(p, preferred_days=frozenset({monday})) for p in (10, 11)]
+
+    winners = {seed: run([slot(1)], people, seed)[1] for seed in range(20)}
+
+    assert set(winners.values()) == {10, 11}  # either may win
+    assert all(run([slot(1)], people, seed)[1] == winners[seed] for seed in range(20))
+
+
+def test_the_same_seed_gives_the_same_roster() -> None:
+    slots = [slot(i, 24 * (i % 5), 24 * (i % 5) + 8, shift=i % 5) for i in range(10)]
+    people = [operator(p, cap=2) for p in range(8)]
+
+    assert run(slots, people, seed=42) == run(slots, people, seed=42)
+
+
+def test_the_hardest_position_is_filled_first() -> None:
+    # Slot 1 comes earlier and both could take it; only 10 can lead slot 2, at the same
+    # time. Taking the earlier slot first would leave slot 2 without a lead.
+    slots = [slot(1, 8, 16), slot(2, 9, 17, position=1)]
+    people = [operator(10, is_shift_manager=True), operator(11)]
+
+    for seed in range(10):
+        assert run(slots, people, seed) == {1: 11, 2: 10}
+
+
+# Running out of time, and bad input
+
+
+def test_stops_at_the_time_limit() -> None:
+    ticks = iter([0.0, 0.0, 99.0, 99.0])
+    problem = Problem(
+        slots=(slot(1, 0, 8), slot(2, 24, 32)), people=(operator(10),), seed=1, time_limit_seconds=1
+    )
+
+    result = solve(problem, clock=lambda: next(ticks))
+
+    assert result.timed_out
+    assert [entry.reason for entry in result.missing] == ["time_limit"]
+    assert len(result.assignments) == 1
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: Problem(slots=(slot(1), slot(1)), people=(), seed=1),
+        lambda: Problem(slots=(), people=(operator(1), operator(1)), seed=1),
+        lambda: Problem(slots=(), people=(), seed=1, time_limit_seconds=0),
+        lambda: period(8, 8),
+    ],
+)
+def test_bad_input_is_refused(build: Any) -> None:
+    with pytest.raises(ValueError):
+        build()
+
+
+# Random weeks: whatever comes in, no hard rule is broken
+
+
+@st.composite
+def problems(draw: st.DrawFn) -> Problem:
+    def stretch() -> Period:
+        start = draw(st.integers(0, 7 * 24))
+        return period(start, start + draw(st.integers(1, 16)))
+
+    flags = (
+        "is_operator is_technician operator_2c operator_3b technician_2c technician_3b "
+        "is_shift_manager is_technical_lead"
+    ).split()
+    days = [MONDAY.date() + timedelta(days=n) for n in range(8)]
+    people = tuple(
+        Person(
+            id=person_id,
+            **{flag: draw(st.booleans()) for flag in flags},
+            busy=tuple(stretch() for _ in range(draw(st.integers(0, 3)))),
+            booked=tuple(stretch() for _ in range(draw(st.integers(0, 2)))),
+            preferred_days=frozenset(draw(st.lists(st.sampled_from(days), max_size=3))),
+            cap=draw(st.integers(0, 4)),
+            already=draw(st.integers(0, 2)),
+        )
+        for person_id in range(draw(st.integers(0, 10)))
+    )
+    slots: list[Slot] = []
+    for shift_id in range(draw(st.integers(0, 8))):
+        shift = stretch()
+        platform = draw(st.sampled_from(["2c", "3b"]))
+        for role in ("operator", "technician"):
+            for position in range(1, draw(st.integers(1, 3)) + 1):
+                day: date = shift.start.date()
+                slots.append(Slot(len(slots), shift_id, role, position, platform, shift, day))
+    return Problem(slots=tuple(slots), people=people, seed=draw(st.integers(0, 2**32)))
+
+
+@settings(max_examples=300, deadline=None)
+@given(problems())
+def test_no_hard_rule_is_ever_broken(problem: Problem) -> None:
+    result = solve(problem)
+
+    assert violations(problem, result) == []
+    assert solve(problem) == result  # and the same input gives the same roster
+
+
+def test_the_checker_finds_a_broken_rule() -> None:
+    problem = Problem(slots=(slot(1, position=1),), people=(operator(10),), seed=1)
+    wrong = solve(problem).__class__(assignments={1: 10})
+
+    assert violations(problem, wrong) == ["10 is not qualified for slot 1"]
+
+
+# Size
+
+
+def test_a_realistic_week_is_fast() -> None:
+    """About 80 people and 150 shifts of six positions: 900 slots."""
+    people = []
+    for person_id in range(80):
+        technician = person_id % 2 == 1
+        people.append(
+            Person(
+                id=person_id,
+                is_operator=not technician,
+                is_technician=technician,
+                operator_2c=not technician,
+                operator_3b=not technician and person_id % 3 == 0,
+                technician_2c=technician,
+                technician_3b=technician and person_id % 3 == 0,
+                is_shift_manager=not technician and person_id % 4 == 0,
+                is_technical_lead=technician and person_id % 4 == 1,
+                busy=(period(24 * (person_id % 7), 24 * (person_id % 7) + 10),),
+                cap=5,
+            )
+        )
+    slots: list[Slot] = []
+    for shift_id in range(150):
+        start = (shift_id * 7) % (7 * 24)
+        for role in ("operator", "technician"):
+            for position in (1, 2, 3):
+                hours = (start, start + 8)
+                new = slot(len(slots), *hours, shift=shift_id, role=role, position=position)
+                slots.append(new)
+    problem = Problem(slots=tuple(slots), people=tuple(people), seed=7)
+
+    began = time.monotonic()
+    result = solve(problem)
+    elapsed = time.monotonic() - began
+
+    assert not result.timed_out
+    assert violations(problem, result) == []
+    assert len(result.assignments) > 300
+    assert elapsed < 5  # well under the 10-second limit; usually a fraction of a second

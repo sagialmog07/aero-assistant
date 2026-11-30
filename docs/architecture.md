@@ -26,6 +26,7 @@ Each layer may use the layers above it in this table, never the ones below:
 | `models` | `db` | services, api, features | Columns, foreign keys, CHECK and exclusion constraints, `version` for optimistic locking |
 | `services` | models, `local_time` | api, features | Rules and permission checks. Functions take the acting `Employee`, **flush but do not commit**, and raise plain exceptions |
 | `api` | services, models | features | Turns HTTP into service calls: checks login (`deps.py`), maps exceptions to error codes (`ApiError`), **commits** |
+| `scheduler` | nothing in `app` | everything else in `app` | The scheduling algorithm on plain data (dataclasses in, dataclasses out). Pure, so it is tested without a database and CP-SAT can share its input |
 | `features/<name>` | everything above | another feature | An optional add-on, connected only through `features.install_enabled` |
 
 `tests/test_architecture.py` fails if an import breaks these rules.

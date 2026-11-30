@@ -22,6 +22,18 @@ FORBIDDEN: dict[str, set[str]] = {
     "services": {"app.api", "app.features"},
     # Core requests never depend on an optional feature, so it can be removed.
     "api": {"app.features"},
+    # The algorithm takes plain data, so it can be tested and compared without a database.
+    "scheduler": {
+        "app.models",
+        "app.services",
+        "app.api",
+        "app.features",
+        "app.db",
+        "app.config",
+        "app.local_time",
+        "app.cli",
+        "app.main",
+    },
     "cli.py": {"app.api", "app.features"},
     "config.py": {"app.models", "app.services", "app.api", "app.features"},
     "db.py": {"app.models", "app.services", "app.api", "app.features"},

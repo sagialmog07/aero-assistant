@@ -1,0 +1,51 @@
+"""The hard rules about one person and one position, shared by the scheduler and by a
+manager's manual assignment (`app/services/assignments.py`), so the two cannot disagree.
+"""
+
+from datetime import timedelta
+from typing import Protocol
+
+from app.scheduler.problem import Period
+
+# Less rest than this between two shifts needs the worker's agreement, so the scheduler
+# never creates it. A manager may, with the worker's agreement.
+FULL_BREAK = timedelta(hours=12)
+
+
+class Qualifications(Protocol):
+    """An employee row or a scheduler `Person`: anything with these flags."""
+
+    @property
+    def is_operator(self) -> bool: ...
+    @property
+    def is_technician(self) -> bool: ...
+    @property
+    def operator_2c(self) -> bool: ...
+    @property
+    def operator_3b(self) -> bool: ...
+    @property
+    def technician_2c(self) -> bool: ...
+    @property
+    def technician_3b(self) -> bool: ...
+    @property
+    def is_shift_manager(self) -> bool: ...
+    @property
+    def is_technical_lead(self) -> bool: ...
+
+
+def qualifies(person: Qualifications, role: str, platform: str, *, lead: bool) -> bool:
+    """Job role, platform certification and, for the lead position, the lead flag."""
+    if role == "operator":
+        has_role, is_lead = person.is_operator, person.is_shift_manager
+        certified = {"2c": person.operator_2c, "3b": person.operator_3b}
+    elif role == "technician":
+        has_role, is_lead = person.is_technician, person.is_technical_lead
+        certified = {"2c": person.technician_2c, "3b": person.technician_3b}
+    else:
+        raise ValueError(f"unknown job role {role!r}")
+    return has_role and certified[platform] and (is_lead or not lead)
+
+
+def rested(shift: Period, other: Period) -> bool:
+    """No overlap, and at least `FULL_BREAK` between the two, in either order."""
+    return other.end + FULL_BREAK <= shift.start or shift.end + FULL_BREAK <= other.start

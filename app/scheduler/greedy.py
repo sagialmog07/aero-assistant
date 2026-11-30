@@ -1,0 +1,122 @@
+"""Greedy scheduling with a priority queue: the hardest position first (D2).
+
+1. For each slot, list the people who fit it at all: qualified, and not busy then.
+2. Put every slot on a heap, keyed by how many people could take it right now. The slot
+   with the fewest goes first ("most constrained variable"): if only one person can lead
+   a shift, that slot is filled before the same person is used up elsewhere.
+3. Pop a slot. Keep the people still allowed: under the number of shifts they asked for,
+   no overlap and full rest from every shift they hold. Choose by:
+     - a day they preferred,
+     - then the most of their number still open, which spreads shifts fairly,
+     - then a random draw from the seeded generator.
+   Nobody allowed: the slot is missing, and the people stopped only by their number are
+   listed as options.
+4. Choosing someone may leave other slots with fewer people. Those slots are pushed again
+   with their new count. Python's heap cannot change a key in place, so each slot has a
+   version number, and an entry with an old number is skipped when it comes up.
+
+Every hard rule is checked before a person is chosen, so no result can break one. Being
+greedy, it never takes a choice back, so it may leave a slot missing that a cleverer
+search would fill. Step 10 compares it with CP-SAT for exactly that.
+"""
+
+import heapq
+import random
+import time
+from collections import defaultdict
+from collections.abc import Callable
+from datetime import datetime
+
+from app.scheduler.problem import Missing, Person, Problem, Result, Slot
+from app.scheduler.rules import qualifies, rested
+
+# Count of people who could take it, start time, random order between equals,
+# version, slot id.
+_Entry = tuple[int, datetime, float, int, int]
+
+
+def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Result:
+    """Fill as many slots as the rules allow. Deterministic for a given seed."""
+    deadline = clock() + problem.time_limit_seconds
+    rng = random.Random(problem.seed)
+    # Sorted, so the generator's draws happen in the same order on every run.
+    slots = sorted(problem.slots, key=lambda slot: slot.id)
+    people = {person.id: person for person in sorted(problem.people, key=lambda p: p.id)}
+    held = {person.id: list(person.booked) for person in people.values()}
+    count = {person.id: person.already for person in people.values()}
+
+    def free(person_id: int, slot: Slot) -> bool:
+        return all(rested(slot.period, other) for other in held[person_id])
+
+    def allowed(person_id: int, slot: Slot) -> bool:
+        return count[person_id] < people[person_id].cap and free(person_id, slot)
+
+    fits = {slot.id: [p.id for p in people.values() if _fits(p, slot)] for slot in slots}
+    slots_of: defaultdict[int, list[Slot]] = defaultdict(list)
+    for slot in slots:
+        for person_id in fits[slot.id]:
+            slots_of[person_id].append(slot)
+
+    size = {slot.id: sum(allowed(p, slot) for p in fits[slot.id]) for slot in slots}
+    order = {slot.id: rng.random() for slot in slots}
+    version = dict.fromkeys(size, 0)
+    by_id = {slot.id: slot for slot in slots}
+    heap: list[_Entry] = [(size[s.id], s.period.start, order[s.id], 0, s.id) for s in slots]
+    heapq.heapify(heap)
+
+    unfilled = set(by_id)
+    assignments: dict[int, int] = {}
+    missing: list[Missing] = []
+    honored = 0
+    timed_out = False
+    while heap:
+        _, _, _, entry_version, slot_id = heapq.heappop(heap)
+        if entry_version != version[slot_id]:
+            continue  # pushed again since, with a smaller count
+        if clock() > deadline:
+            timed_out = True
+            break
+        slot = by_id[slot_id]
+        unfilled.discard(slot_id)
+        candidates = [p for p in fits[slot_id] if allowed(p, slot)]
+        if not candidates:
+            options = tuple(p for p in fits[slot_id] if count[p] >= people[p].cap and free(p, slot))
+            missing.append(Missing(slot_id, "no_candidate", options))
+            continue
+
+        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, int]:
+            person = people[person_id]
+            return slot.day not in person.preferred_days, count[person_id] - person.cap
+
+        best = min(rank(p) for p in candidates)
+        chosen = rng.choice([p for p in candidates if rank(p) == best])
+
+        # The open slots this person could take before, to see which ones they leave.
+        before = [other for other in slots_of[chosen] if other.id in unfilled]
+        before = [other for other in before if allowed(chosen, other)]
+        held[chosen].append(slot.period)
+        count[chosen] += 1
+        assignments[slot_id] = chosen
+        honored += slot.day in people[chosen].preferred_days
+        for other in before:
+            if not allowed(chosen, other):
+                size[other.id] -= 1
+                version[other.id] += 1
+                entry = (size[other.id], other.period.start, order[other.id])
+                heapq.heappush(heap, (*entry, version[other.id], other.id))
+
+    if timed_out:
+        missing += [Missing(slot_id, "time_limit") for slot_id in unfilled]
+    return Result(
+        assignments=assignments,
+        missing=tuple(sorted(missing, key=lambda found: found.slot_id)),
+        preferred_days_honored=honored,
+        timed_out=timed_out,
+    )
+
+
+def _fits(person: Person, slot: Slot) -> bool:
+    """What never changes during a run: qualified for the slot, and not busy then."""
+    return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
+        busy.overlaps(slot.period) for busy in person.busy
+    )

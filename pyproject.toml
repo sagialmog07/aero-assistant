@@ -19,6 +19,7 @@ dev = [
     "httpx",
     "ruff",
     "mypy",
+    "hypothesis>=6.170.26",
 ]
 
 [tool.ruff]
