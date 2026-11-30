@@ -57,8 +57,8 @@ Done means:
 - [x] One error format with stable codes, which the frontend turns into Hebrew text (D9)
 - [ ] Every text field has a maximum length and lists are paginated (request bodies are limited to 64 KB: done)
 - [x] Security audit log: an append-only table for sign-up approvals and rejections, password resets, blocks, unblocks, unlocks, sign-up places, km and absence decisions and deadline changes; each row records who, when, and the before and after values; managers can read it
-- [ ] Permission and certification changes are written to the audit log (with the requests that make them); deactivations already are
-- [ ] The last active general manager cannot be demoted, blocked or deactivated (tested). Blocking and deactivating are covered; demoting must call the shared check when it is built
+- [x] Permission and certification changes are written to the audit log; deactivations already are (tested)
+- [x] The last active general manager cannot be demoted, blocked or deactivated (tested)
 - [x] Break-glass commands `reset-manager-password` and `unblock` in `app.cli`, for when every manager is locked out
 - [x] Sessions record when they were last used and the device; "my devices" lists them and lets the user log out one of them
 - [x] A manager can deactivate an employee who leaves, and reactivate them: their sessions end, they cannot log in or be assigned, shifts that have not started are emptied, and their history stays (tested)
@@ -73,7 +73,7 @@ Done means:
 - [x] Making a shift's crew smaller never removes a person by itself: when the positions are filled, the manager is told how many to remove and who is on them, and chooses (tested)
 - [x] Managers put people on positions by hand: unqualified, deactivated and overlapping are refused; a constraint or absence needs the manager's confirmation; a break under 12 hours needs the manager's confirmation and a record that the worker agreed (tested)
 - [x] Managers link and unlink the two shifts of a two-platform mission, and approve a shared lead (tested)
-- [ ] Managers can edit an employee's details (the first manager starts with no job role, license or shifts)
+- [x] Managers edit an employee's details (the first manager starts with no job role, license or shifts), and everyone reads their own profile. A certification a coming shift depends on cannot be removed (tested)
 - [ ] Vehicle endpoints: managers add vehicles and approve or reject km updates; every user lists vehicles and submits readings (permissions tested)
 - [ ] Every endpoint checks role and ownership (`require_owner_or_manager`)
 - [x] Tests: an employee cannot read another employee's constraints

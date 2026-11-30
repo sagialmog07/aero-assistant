@@ -120,6 +120,19 @@ NEW_SHIFT: dict[str, Any] = {
     "end_at": "2027-01-12T16:00:00+02:00",
 }
 
+PROFILE: dict[str, Any] = APPROVAL | {
+    "first_name": "Dana",
+    "last_name": "Levi",
+    "work_email": "dana.levi@example.com",
+    "is_technician": False,
+    "operator_3b": False,
+    "technician_2c": False,
+    "technician_3b": False,
+    "is_shift_manager": False,
+    "is_technical_lead": False,
+    "version": 1,
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -149,6 +162,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/shifts/{shift}/positions/{slot}/shared-lead", {"employee_id": 1}),
     ("POST", "/missions", {"shift_ids": [1, 2]}),
     ("DELETE", "/missions/{mission}", None),
+    ("GET", "/users/{user}", None),
+    ("PUT", "/users/{user}", PROFILE),
 ]
 
 
