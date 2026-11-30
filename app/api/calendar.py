@@ -4,17 +4,18 @@ Everyone sees every event. An absence carries a personal reason, so a worker see
 own; asking for someone else's gets the same "not found" as a missing one.
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Query, status
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
+from app.api.inputs import Day, Moment
 from app.models import (
     Absence,
     ApprovalStatus,
@@ -49,9 +50,8 @@ class _Strict(BaseModel):
 
 
 class _Period(_Strict):
-    # AwareDatetime refuses a time without a time zone: the moment would be ambiguous.
-    start_at: AwareDatetime
-    end_at: AwareDatetime
+    start_at: Moment
+    end_at: Moment
 
     @model_validator(mode="after")
     def _ends_after_start(self) -> Self:
@@ -230,7 +230,7 @@ def _decode(text: str) -> calendar.Place:
 
 @router.get("/calendar")
 def view_calendar(
-    login: ReadyLogin, database: DatabaseSession, from_day: date, to_day: date
+    login: ReadyLogin, database: DatabaseSession, from_day: Day, to_day: Day
 ) -> CalendarOut:
     """Events and visible absences that touch these days (both included, Israel time)."""
     if to_day < from_day or (to_day - from_day).days >= MAX_RANGE_DAYS:
