@@ -6,7 +6,9 @@
    a shift, that slot is filled before the same person is used up elsewhere.
 3. Pop a slot. Keep the people still allowed: under the number of shifts they asked for,
    no overlap and full rest from every shift they hold. Choose by:
-     - a day they preferred,
+     - covering a vehicle that has no driver yet (one person per vehicle),
+     - then a day they preferred,
+     - then giving a vehicle type its second driver,
      - then the most of their number still open, which spreads shifts fairly,
      - then a random draw from the seeded generator.
    Nobody allowed: the slot is missing, and the people stopped only by their number are
@@ -28,7 +30,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from app.scheduler.problem import Missing, Person, Problem, Result, Slot
-from app.scheduler.rules import qualifies, rested
+from app.scheduler.rules import can_drive, driver_shortage, qualifies, rested
 
 # Count of people who could take it, start time, random order between equals,
 # version, slot id.
@@ -43,6 +45,7 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
     slots = sorted(problem.slots, key=lambda slot: slot.id)
     people = {person.id: person for person in sorted(problem.people, key=lambda p: p.id)}
     held = {person.id: list(person.booked) for person in people.values()}
+    crew = {slot.shift_id: list(slot.crew_licenses) for slot in slots}
     count = {person.id: person.already for person in people.values()}
 
     def free(person_id: int, slot: Slot) -> bool:
@@ -84,9 +87,16 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
             missing.append(Missing(slot_id, "no_candidate", options))
             continue
 
-        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, int]:
+        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, bool, bool, int]:
             person = people[person_id]
-            return slot.day not in person.preferred_days, count[person_id] - person.cap
+            on_shift = crew[slot.shift_id]
+            # False sorts first, so each part says what the person does *not* bring.
+            return (
+                not _covers_a_vehicle(person.license, slot.vehicles, on_shift),
+                slot.day not in person.preferred_days,
+                not _adds_second_driver(person.license, slot.vehicles, on_shift),
+                count[person_id] - person.cap,
+            )
 
         best = min(rank(p) for p in candidates)
         chosen = rng.choice([p for p in candidates if rank(p) == best])
@@ -95,6 +105,7 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
         before = [other for other in slots_of[chosen] if other.id in unfilled]
         before = [other for other in before if allowed(chosen, other)]
         held[chosen].append(slot.period)
+        crew[slot.shift_id].append(people[chosen].license)
         count[chosen] += 1
         assignments[slot_id] = chosen
         honored += slot.day in people[chosen].preferred_days
@@ -119,4 +130,31 @@ def _fits(person: Person, slot: Slot) -> bool:
     """What never changes during a run: qualified for the slot, and not busy then."""
     return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
         busy.overlaps(slot.period) for busy in person.busy
+    )
+
+
+def who_can_take(slot: Slot, people: tuple[Person, ...]) -> tuple[list[int], list[int]]:
+    """For one slot as things stand: who may be placed on it, and who fits and is free but
+    already holds the shifts they asked for.
+    """
+    free = [
+        person
+        for person in people
+        if _fits(person, slot) and all(rested(slot.period, other) for other in person.booked)
+    ]
+    return (
+        [person.id for person in free if person.already < person.cap],
+        [person.id for person in free if person.already >= person.cap],
+    )
+
+
+def _covers_a_vehicle(license: str, vehicles: tuple[str, ...], crew: list[str]) -> bool:
+    return sum(driver_shortage(vehicles, [*crew, license])) < sum(driver_shortage(vehicles, crew))
+
+
+def _adds_second_driver(license: str, vehicles: tuple[str, ...], crew: list[str]) -> bool:
+    """Two drivers for each vehicle type are preferred, so that one does not drive it all."""
+    return any(
+        can_drive(license, vehicle) and sum(can_drive(other, vehicle) for other in crew) < 2
+        for vehicle in set(vehicles)
     )

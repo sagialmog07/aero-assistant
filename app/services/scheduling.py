@@ -84,18 +84,19 @@ def run_week(
     if not session.scalar(select(func.pg_try_advisory_xact_lock(SCHEDULER_LOCK))):
         raise SchedulerBusyError
 
-    shifts = _lock_shifts(session, week_start)
-    people = _lock_people(session)
-    held = _assignments_around(session, week_start, shifts)
+    shifts = coming_shifts(session, week_start, lock=True)
+    people = schedulable_people(session, lock=True)
+    held = assignments_around(session, week_start, shifts)
     taken = {assignment.roster_slot_id for assignment in held}
     empty = {
         slot.id: (shift, slot) for shift in shifts for slot in shift.slots if slot.id not in taken
     }
 
     seed = secrets.randbelow(MAX_SEED + 1) if seed is None else seed
+    licenses = {person.id: person.driver_license.value for person in people}
     problem = Problem(
-        slots=tuple(_slot(shift, slot) for shift, slot in empty.values()),
-        people=_people(session, people, week_start, shifts, held),
+        slots=tuple(as_slot(shift, slot, held, licenses) for shift, slot in empty.values()),
+        people=as_people(session, people, week_start, shifts, held),
         seed=seed,
         time_limit_seconds=get_settings().scheduler_time_limit_seconds,
     )
@@ -146,8 +147,11 @@ def find_run(session: Session, manager: Employee, run_id: int) -> ScheduleRun | 
     return session.get(ScheduleRun, run_id)
 
 
-def _lock_shifts(session: Session, week_start: date) -> list[ShiftDemand]:
-    """The week's coming shifts with their positions, locked in id order."""
+def coming_shifts(session: Session, week_start: date, *, lock: bool) -> list[ShiftDemand]:
+    """The week's shifts that can still be filled, with their positions and vehicles.
+
+    With `lock`, they are locked in id order until the transaction ends.
+    """
     begins = local_time.start_of_day(week_start)
     ends = local_time.start_of_day(week_start + timedelta(days=7))
     query = (
@@ -159,14 +163,16 @@ def _lock_shifts(session: Session, week_start: date) -> list[ShiftDemand]:
             ShiftDemand.cancelled_at.is_(None),
         )
         .order_by(ShiftDemand.id)
-        .options(selectinload(ShiftDemand.slots))
-        .with_for_update(read=True)
+        .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
         .execution_options(populate_existing=True)
     )
+    if lock:
+        query = query.with_for_update(read=True)
     return list(session.scalars(query))
 
 
-def _lock_people(session: Session) -> list[Employee]:
+def schedulable_people(session: Session, *, lock: bool) -> list[Employee]:
+    """Everyone who may be placed: not deactivated, with a job role."""
     query = (
         select(Employee)
         .where(
@@ -174,14 +180,15 @@ def _lock_people(session: Session) -> list[Employee]:
             Employee.is_operator | Employee.is_technician,
         )
         .order_by(Employee.id)
-        # FOR NO KEY UPDATE, the lock `assignments.check_person` takes.
-        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
+    if lock:
+        # FOR NO KEY UPDATE, the lock `assignments.check_person` takes.
+        query = query.with_for_update(key_share=True)
     return list(session.scalars(query))
 
 
-def _assignments_around(
+def assignments_around(
     session: Session, week_start: date, shifts: Sequence[ShiftDemand]
 ) -> list[Assignment]:
     """Every assignment that can matter: the whole week's, and any close enough to one of
@@ -201,7 +208,13 @@ def _assignments_around(
     return list(session.scalars(query))
 
 
-def _slot(shift: ShiftDemand, slot: RosterSlot) -> Slot:
+def as_slot(
+    shift: ShiftDemand,
+    slot: RosterSlot,
+    held: Sequence[Assignment],
+    licenses: dict[int, str],
+) -> Slot:
+    """`licenses` maps employee id to driver's license."""
     return Slot(
         id=slot.id,
         shift_id=shift.id,
@@ -210,10 +223,16 @@ def _slot(shift: ShiftDemand, slot: RosterSlot) -> Slot:
         platform=shift.platform.value,
         period=Period(shift.report_at, shift.end_at),
         day=shift.report_at.astimezone(local_time.LOCAL_ZONE).date(),
+        vehicles=tuple(vehicle.license_required.value for vehicle in shift.vehicles),
+        crew_licenses=tuple(
+            licenses[a.employee_id]
+            for a in held
+            if a.shift_demand_id == shift.id and a.employee_id in licenses
+        ),
     )
 
 
-def _people(
+def as_people(
     session: Session,
     employees: Sequence[Employee],
     week_start: date,
@@ -253,6 +272,7 @@ def _people(
                 technician_3b=employee.technician_3b,
                 is_shift_manager=employee.is_shift_manager,
                 is_technical_lead=employee.is_technical_lead,
+                license=employee.driver_license.value,
                 busy=tuple(sorted(busy, key=lambda period: (period.start, period.end))),
                 booked=tuple(Period(a.start_at, a.end_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),

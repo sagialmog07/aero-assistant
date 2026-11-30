@@ -1,6 +1,7 @@
-"""Running the scheduler. General managers only."""
+"""Running the scheduler, and the warnings about a week's roster. General managers only."""
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,8 +12,8 @@ from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
-from app.models import Algorithm, Employee, JobRole, ScheduleRun
-from app.services import scheduling
+from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
+from app.services import roster_warnings, scheduling
 
 router = APIRouter(tags=["managers"])
 
@@ -114,3 +115,105 @@ def read_run(run_id: int, login: ManagerLogin, database: DatabaseSession) -> Run
     if run is None:
         raise ApiError(status.HTTP_404_NOT_FOUND, "not_found")
     return _run_out(database, run)
+
+
+# Warnings
+
+
+class MissingDriversOut(BaseModel):
+    shift_id: int
+    # How many more drivers the shift's vehicles need, by license. Shown in red.
+    c1: int
+    regular: int
+
+
+class SingleDriverOut(BaseModel):
+    shift_id: int
+    license: VehicleLicense
+    person: PersonOut
+
+
+class NoLeadOut(BaseModel):
+    shift_id: int
+    slot_id: int
+    job_role: JobRole
+    options: list[PersonOut]
+
+
+class ShortRestOut(BaseModel):
+    person: PersonOut
+    first_shift_id: int
+    second_shift_id: int
+    minutes: int
+    level: Literal["red", "yellow"]  # red under 6 hours, yellow under 12
+
+
+class VehicleTwiceOut(BaseModel):
+    vehicle_id: int
+    vehicle_name: str
+    shift_ids: list[int]
+
+
+class NotSentOut(BaseModel):
+    shift_id: int
+    person: PersonOut
+
+
+class WarningsOut(BaseModel):
+    week_start: Day
+    missing_drivers: list[MissingDriversOut]
+    single_drivers: list[SingleDriverOut]
+    no_leads: list[NoLeadOut]
+    short_breaks: list[ShortRestOut]
+    vehicles_twice: list[VehicleTwiceOut]
+    not_sent: list[NotSentOut]
+
+
+@router.get("/weeks/{week_start}/warnings")
+def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSession) -> WarningsOut:
+    """About the roster as it is now. None of these blocks anything."""
+    try:
+        found = roster_warnings.week_warnings(database, login.employee, week_start)
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    return WarningsOut(
+        week_start=week_start,
+        missing_drivers=[
+            MissingDriversOut(shift_id=w.shift_id, c1=w.c1, regular=w.regular)
+            for w in found.missing_drivers
+        ],
+        single_drivers=[
+            SingleDriverOut(shift_id=w.shift_id, license=w.license, person=_person(w.employee))
+            for w in found.single_drivers
+        ],
+        no_leads=[
+            NoLeadOut(
+                shift_id=w.shift_id,
+                slot_id=w.slot_id,
+                job_role=w.job_role,
+                options=[_person(employee) for employee in w.options],
+            )
+            for w in found.no_leads
+        ],
+        short_breaks=[
+            ShortRestOut(
+                person=_person(w.employee),
+                first_shift_id=w.first_shift_id,
+                second_shift_id=w.rest.other_shift_id,
+                minutes=int(w.rest.length.total_seconds() // 60),
+                level="red" if w.rest.level == "red" else "yellow",
+            )
+            for w in found.short_breaks
+        ],
+        vehicles_twice=[
+            VehicleTwiceOut(
+                vehicle_id=w.vehicle.id,
+                vehicle_name=w.vehicle.name,
+                shift_ids=list(w.shift_ids),
+            )
+            for w in found.vehicles_twice
+        ],
+        not_sent=[
+            NotSentOut(shift_id=w.shift_id, person=_person(w.employee)) for w in found.not_sent
+        ],
+    )
