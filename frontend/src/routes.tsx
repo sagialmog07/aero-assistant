@@ -5,11 +5,13 @@ import { LoginPage } from "./auth/LoginPage";
 import { RequireLogin } from "./auth/RequireLogin";
 import { SignupPage } from "./auth/SignupPage";
 import { Shell } from "./layout/Shell";
+import { CalendarPage } from "./pages/CalendarPage";
 import { ComingSoon } from "./pages/ComingSoon";
 import { EmployeeConstraintsPage } from "./pages/EmployeeConstraintsPage";
 import { HomePage } from "./pages/HomePage";
 import { MyWeekPage } from "./pages/MyWeekPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { VehiclesPage } from "./pages/VehiclesPage";
 import { WeekConstraintsPage } from "./pages/WeekConstraintsPage";
 import { WeekDemandPage } from "./pages/WeekDemandPage";
 import { WeekPlanPage } from "./pages/WeekPlanPage";
@@ -31,6 +33,8 @@ export const routes: RouteObject[] = [
           { path: "weeks/:which/constraints", element: <WeekConstraintsPage /> },
           { path: "weeks/:which/constraints/:employeeId", element: <EmployeeConstraintsPage /> },
           { path: "me/weeks/:which", element: <MyWeekPage /> },
+          { path: "vehicles", element: <VehiclesPage /> },
+          { path: "calendar", element: <CalendarPage /> },
           { path: "*", element: <ComingSoon /> },
         ],
       },
