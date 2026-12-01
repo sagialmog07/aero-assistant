@@ -1,0 +1,19 @@
+{
+  "name": "Aero-Assistant",
+  "short_name": "Aero",
+  "description": "מערכת שיבוץ משמרות לצוות UAV",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1c7ed6",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

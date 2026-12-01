@@ -19,6 +19,9 @@ build/
 node_modules/
 .vite/
 coverage/
+# Playwright
+test-results/
+playwright-report/
 
 # Editors and OS
 .idea/
