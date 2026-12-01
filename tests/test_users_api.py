@@ -197,6 +197,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/weeks/{week}/schedule", {}),
     ("GET", "/schedule-runs/{run}", None),
     ("GET", "/weeks/{week}/warnings", None),
+    ("POST", "/weeks/{week}/publish", None),
 ]
 
 

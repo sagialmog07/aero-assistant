@@ -148,6 +148,19 @@ def week_shifts(session: Session, manager: Employee, week_start: date) -> list[S
     return list(session.scalars(query))
 
 
+def week_shifts_public(session: Session, week_start: date) -> list[ShiftDemand]:
+    """Like week_shifts but requires no manager role — for a published roster."""
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+    query = (
+        select(ShiftDemand)
+        .where(ShiftDemand.report_at < ends, ShiftDemand.end_at > begins)
+        .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
+        .order_by(ShiftDemand.report_at, ShiftDemand.id)
+    )
+    return list(session.scalars(query))
+
+
 def cancellation_of(session: Session, shift: ShiftDemand) -> Cancellation | None:
     return cancellations_of(session, [shift]).get(shift.id)
 

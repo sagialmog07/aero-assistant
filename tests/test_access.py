@@ -39,6 +39,8 @@ ANY_USER: set[Route] = {
     ("POST", "/vehicles/{vehicle_id}/km"),
     ("GET", "/calendar"),
     ("GET", "/calendar/upcoming"),
+    ("GET", "/weeks/{week_start}/publication"),
+    ("GET", "/weeks/{week_start}/public-shifts"),
 }
 # The record's owner and general managers. Anyone else gets "not found".
 OWNER_OR_MANAGER: set[Route] = {

@@ -38,6 +38,7 @@ class Action(StrEnum):
     VEHICLE_RETIRED = "vehicle_retired"
     VEHICLE_RESTORED = "vehicle_restored"
     SCHEDULE_RUN = "schedule_run"
+    ROSTER_PUBLISHED = "roster_published"
 
 
 class Subject(StrEnum):
@@ -49,6 +50,7 @@ class Subject(StrEnum):
     WEEK = "week"
     SHIFT = "shift"
     VEHICLE = "vehicle"
+    ROSTER = "roster"
 
 
 def record(
