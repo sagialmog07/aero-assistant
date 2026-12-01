@@ -415,14 +415,15 @@ def _needs_confirmation(error: assignments.ConfirmationNeededError) -> ApiError:
 def _assignment_refusal(error: Exception) -> ApiError:
     if isinstance(error, assignments.ConfirmationNeededError):
         return _needs_confirmation(error)
-    codes: dict[type[Exception], str] = {
-        assignments.CancelledShiftError: "shift_cancelled",
-        assignments.DeactivatedError: "employee_deactivated",
-        assignments.NotQualifiedError: "not_qualified",
-        assignments.OverlapError: "overlap",
-        assignments.SlotTakenError: "position_taken",
-    }
-    return ApiError(status.HTTP_409_CONFLICT, codes[type(error)])
+    if isinstance(error, assignments.CancelledShiftError):
+        return ApiError(status.HTTP_409_CONFLICT, "shift_cancelled")
+    if isinstance(error, assignments.DeactivatedError):
+        return ApiError(status.HTTP_409_CONFLICT, "employee_deactivated")
+    if isinstance(error, assignments.NotQualifiedError):
+        return ApiError(status.HTTP_409_CONFLICT, "not_qualified")
+    if isinstance(error, assignments.OverlapError):
+        return ApiError(status.HTTP_409_CONFLICT, "overlap")
+    return ApiError(status.HTTP_409_CONFLICT, "position_taken")
 
 
 _ASSIGNMENT_REFUSALS = (

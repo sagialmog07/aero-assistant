@@ -158,11 +158,11 @@ Done means:
 - [ ] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
 - [ ] Login and sign-up screens; managers are notified of new sign-up requests
 - [ ] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
-- [ ] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
-- [ ] Missing slots shown in red with the word "חסר"
+- [x] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
+- [x] Missing slots shown in red with the word "חסר"
 - [ ] When staffing suggestions are on (slice 7): pressing a missing slot shows who to ask, the "asked: agreed / declined" buttons, and a screen for the managers' guide
 - [ ] Manager screen for shift types, and picking a type when adding a shift
-- [ ] Warnings shown to the manager, with approval for short breaks and for a shared lead
+- [x] Warnings shown to the manager, with approval for short breaks and for a shared lead
 - [ ] Employees are shown the constraint editing deadline
 - [ ] Notification inbox in the app, and a prompt to allow phone notifications
 - [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
