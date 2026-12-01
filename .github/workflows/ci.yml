@@ -170,7 +170,7 @@ jobs:
         run: uv run alembic upgrade head
 
       - name: Create manager account
-        run: printf "%s\n%s\n%s\n" "$E2E_MANAGER_USER" "$E2E_MANAGER_PASS" "$E2E_MANAGER_PASS" | uv run python -m app.cli create-manager
+        run: uv run python scripts/seed_e2e.py
 
       - name: Start backend
         run: |
