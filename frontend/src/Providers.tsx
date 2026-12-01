@@ -1,6 +1,8 @@
 import "@mantine/core/styles.css";
+import "@mantine/dates/styles.css";
 
 import { DirectionProvider, MantineProvider } from "@mantine/core";
+import { DatesProvider } from "@mantine/dates";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -17,7 +19,9 @@ export function Providers({
   return (
     <DirectionProvider initialDirection="rtl" detectDirection={false}>
       <MantineProvider theme={theme}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <DatesProvider settings={{ locale: "he", firstDayOfWeek: 0 }}>
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        </DatesProvider>
       </MantineProvider>
     </DirectionProvider>
   );

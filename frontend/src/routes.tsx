@@ -8,6 +8,8 @@ import { Shell } from "./layout/Shell";
 import { ComingSoon } from "./pages/ComingSoon";
 import { HomePage } from "./pages/HomePage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { WeekDemandPage } from "./pages/WeekDemandPage";
+import { WeekPlanPage } from "./pages/WeekPlanPage";
 
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
@@ -21,6 +23,8 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           { path: "profile", element: <ProfilePage /> },
+          { path: "weeks/:which/plan", element: <WeekPlanPage /> },
+          { path: "weeks/next/demand", element: <WeekDemandPage /> },
           { path: "*", element: <ComingSoon /> },
         ],
       },
