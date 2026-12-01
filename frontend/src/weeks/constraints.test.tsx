@@ -1,0 +1,210 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
+import { currentWeekStart } from "./weekDates";
+
+const weekStart = currentWeekStart();
+
+const CONSTRAINT = {
+  id: 1,
+  employee_id: 2,
+  start_at: `${weekStart}T10:00:00+02:00`,
+  end_at: `${weekStart}T18:00:00+02:00`,
+  reason: "חתונה",
+  details: null,
+  set_by_manager: false,
+  replaced_by_owner: false,
+  version: 1,
+};
+
+const PREFERENCE = {
+  id: 10,
+  employee_id: 2,
+  day: weekStart,
+  note: null,
+  set_by_manager: false,
+  replaced_by_owner: false,
+  version: 1,
+};
+
+const WEEK_STATUS = {
+  week_start: weekStart,
+  deadline: null,
+  deadline_version: null,
+  submitted_count: 1,
+  expected_count: 2,
+  employees: [
+    {
+      employee_id: 2,
+      first_name: "דנה",
+      last_name: "לוי",
+      submitted: true,
+      desired_shifts: 3,
+      open_days: { weekdays: 4, weekend: 1 },
+    },
+    {
+      employee_id: 3,
+      first_name: "אבי",
+      last_name: "כהן",
+      submitted: false,
+      desired_shifts: 2,
+      open_days: { weekdays: 5, weekend: 2 },
+    },
+  ],
+};
+
+const EMP_WEEK = {
+  employee_id: 2,
+  week_start: weekStart,
+  deadline: null,
+  editable: true,
+  submitted: true,
+  desired_shifts: 3,
+  manager_desired_shifts: null,
+  contract_shifts: 3,
+  submission_version: 1,
+  constraints: [CONSTRAINT],
+  preferences: [PREFERENCE],
+  absences: [],
+};
+
+const MY_WEEK = {
+  ...EMP_WEEK,
+  employee_id: 99,
+};
+
+describe("WeekConstraintsPage (manager)", () => {
+  it("shows submission status table", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/status`]: { body: WEEK_STATUS },
+    });
+
+    openApp(`/weeks/current/constraints`);
+
+    await waitFor(() => {
+      expect(screen.getByText("דנה לוי")).toBeInTheDocument();
+      expect(screen.getByText("אבי כהן")).toBeInTheDocument();
+    });
+    expect(screen.getByText("שלחו 1/2 עובדים")).toBeInTheDocument();
+  });
+
+  it("redirects non-manager to home", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /weeks/${weekStart}/status`]: { body: WEEK_STATUS },
+    });
+
+    openApp(`/weeks/current/constraints`);
+
+    await waitFor(() => {
+      expect(screen.queryByText("אילוצי עובדים")).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("EmployeeConstraintsPage (manager)", () => {
+  it("shows employee constraints and preferences", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /employees/2/weeks/${weekStart}`]: { body: EMP_WEEK },
+    });
+
+    openApp(`/weeks/current/constraints/2`);
+
+    await waitFor(() => {
+      expect(screen.getByText("חתונה")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/ראשון/)).toBeInTheDocument();
+  });
+
+  it("delete constraint opens confirmation dialog", async () => {
+    const user = userEvent.setup();
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /employees/2/weeks/${weekStart}`]: { body: EMP_WEEK },
+    });
+
+    openApp(`/weeks/current/constraints/2`);
+
+    await waitFor(() => expect(screen.getByText("חתונה")).toBeInTheDocument());
+
+    const [deleteBtn] = screen.getAllByRole("button", { name: /מחק אילוץ/i });
+    await user.click(deleteBtn!);
+
+    expect(screen.getByText(/האם למחוק את האילוץ/i)).toBeInTheDocument();
+  });
+});
+
+describe("MyWeekPage (employee)", () => {
+  it("shows constraints and preferences for the employee", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: MY_WEEK },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => {
+      expect(screen.getByText("חתונה")).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /שלח שוב|שלח לרכזת/i })).toBeInTheDocument();
+  });
+
+  it("shows deadline alert when deadline is set", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: {
+        body: {
+          ...MY_WEEK,
+          deadline: `${weekStart}T20:00:00+02:00`,
+        },
+      },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => {
+      expect(screen.getByText(/מועד אחרון לשליחה/i)).toBeInTheDocument();
+    });
+  });
+
+  it("add constraint button opens modal", async () => {
+    const user = userEvent.setup();
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: MY_WEEK },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => expect(screen.getByText("חתונה")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /הוסף אילוץ/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("הוספת אילוץ")).toBeInTheDocument();
+    });
+  });
+
+  it("delete constraint opens confirmation dialog", async () => {
+    const user = userEvent.setup();
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: MY_WEEK },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => expect(screen.getByText("חתונה")).toBeInTheDocument());
+
+    const [deleteBtn] = screen.getAllByRole("button", { name: /מחק אילוץ/i });
+    await user.click(deleteBtn!);
+
+    await waitFor(() => {
+      expect(screen.getByText(/האם למחוק/i)).toBeInTheDocument();
+    });
+  });
+});

@@ -57,14 +57,14 @@ export function menuFor(manager: boolean): MenuGroup[] {
       title: "שבוע נוכחי",
       items: [
         { label: "תכנון שבועי", path: "/weeks/current/plan" },
-        { label: "האילוצים שלי", path: "/weeks/current/my-constraints" },
+        { label: "האילוצים שלי", path: "/me/weeks/current" },
       ],
     },
     {
       title: "שבוע הבא",
       items: [
         { label: "תכנון שבועי", path: "/weeks/next/plan" },
-        { label: "האילוצים שלי", path: "/weeks/next/my-constraints" },
+        { label: "האילוצים שלי", path: "/me/weeks/next" },
       ],
     },
     {
