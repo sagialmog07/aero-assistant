@@ -151,9 +151,9 @@ Done means:
 
 Done means:
 - [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
-- [ ] JS test runner chosen and added to `CLAUDE.md`; Dependabot covers npm
-- [ ] The API client and its types are generated from the backend's OpenAPI description
-- [ ] Error codes from the API are shown as Hebrew messages
+- [x] JS test runner chosen and added to `CLAUDE.md`; Dependabot covers npm
+- [x] The API client and its types are generated from the backend's OpenAPI description
+- [x] Error codes from the API are shown as Hebrew messages
 - [ ] The service worker never caches API responses, and logging out clears what the app stored
 - [ ] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
 - [ ] Login and sign-up screens; managers are notified of new sign-up requests

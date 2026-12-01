@@ -34,7 +34,10 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 - A React web app, installable on a phone as a **PWA**. One codebase, no app-store process.
 - If a store release is wanted later, wrap it with Capacitor. Not part of the MVP.
-- UI is designed in Google Stitch and exported as React; exported code is cleaned up and made RTL by hand.
+- ~~UI is designed in Google Stitch and exported as React; exported code is cleaned up and made RTL by hand.~~ **Changed 2026-11-30:** no Stitch designs exist, so screens are built directly from the spec with **Mantine** (components with built-in right-to-left support). A screen can still be redesigned in Stitch later.
+- **Frontend stack:** Vite, React and TypeScript; Mantine; React Router; TanStack Query for server data. The API client is typed from the backend's OpenAPI description (`openapi-typescript`, `openapi-fetch`), and CI fails if the two drift apart. Vitest and Testing Library for tests.
+- **One address:** the app calls the API under `/api`. In development Vite forwards it to the backend; in production the host does (D9).
+- **Error text:** the API sends stable codes; `frontend/src/api/messages.ts` holds the Hebrew text, and a backend test fails if a code has none.
 
 ## D4. Concurrency approach
 

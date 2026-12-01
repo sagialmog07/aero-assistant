@@ -1,0 +1,94 @@
+/**
+ * Hebrew text for every error code the API sends (D9: the server sends a stable code, the
+ * screens choose the words). `tests/test_error_messages.py` in the backend fails if a code
+ * has no entry here, or an entry has no code.
+ */
+import { ApiProblem } from "./client";
+
+export const messages: Record<string, string> = {
+  absence_started: "ההיעדרות כבר התחילה, ואי אפשר לבקש או לבטל אותה",
+  account_blocked: "החשבון חסום. פנו למנהל",
+  account_deactivated: "החשבון הושבת. פנו למנהל",
+  already_approved: "הבקשה כבר טופלה",
+  already_decided: "כבר התקבלה החלטה בבקשה הזו",
+  already_linked: "אחת המשמרות כבר מקושרת למשימה אחרת",
+  already_shared: "המוביל כבר משותף לשתי המשמרות",
+  already_taken: "שם המשתמש או המייל נתפסו הרגע. נסו פרטים אחרים",
+  assigned_to_shifts: "אי אפשר להסיר את ההסמכה: העובד משובץ למשמרות שתלויות בה. הוציאו אותו מהן קודם",
+  cannot_block_self: "אי אפשר לחסום את עצמך",
+  cannot_deactivate_self: "אי אפשר להשבית את עצמך",
+  change_blocked: "אי אפשר לשמור את השינוי: יש עובדים שצריך להוציא מהמשמרת קודם",
+  cross_site_request: "הבקשה נחסמה מטעמי אבטחה. רעננו את הדף ונסו שוב",
+  current_device: "זה המכשיר הנוכחי. השתמשו ב\"התנתקות\"",
+  day_already_preferred: "היום הזה כבר מסומן כמועדף",
+  deadline_passed: "המועד האחרון לעריכת השבוע עבר",
+  different_role: "אפשר לשתף רק את אותו תפקיד בשתי המשמרות",
+  email_taken: "המייל כבר בשימוש",
+  hours_differ: "למשמרות של משימה משותפת צריכות להיות אותן שעות התייצבות וסיום",
+  http_error: "משהו השתבש. נסו שוב",
+  invalid_credentials: "שם המשתמש או הסיסמה שגויים",
+  invalid_cursor: "הרשימה השתנתה. רעננו את הדף",
+  invalid_employee_details: "פרטי העובד לא מתאימים זה לזה (למשל הסמכה בלי התפקיד שלה)",
+  invalid_input: "חלק מהשדות לא תקינים",
+  invalid_period: "טווח התאריכים לא תקין",
+  json_required: "הבקשה נשלחה בפורמט לא נתמך",
+  last_manager: "חייב להישאר לפחות מנהל פעיל אחד",
+  lower_reading: "הקריאה נמוכה מהקילומטראז' האחרון",
+  method_not_allowed: "הפעולה לא נתמכת",
+  name_taken: "השם כבר בשימוש",
+  needs_confirmation: "השיבוץ דורש אישור",
+  not_a_lead_position: "אפשר לשתף רק עמדת מנהל משמרת או מוביל טכני",
+  not_a_manager: "הפעולה מותרת למנהלים בלבד",
+  not_a_week_start: "שבוע מתחיל ביום ראשון",
+  not_found: "לא נמצא",
+  not_logged_in: "צריך להתחבר מחדש",
+  not_the_same_mission: "המשמרות לא שייכות לאותה משימה",
+  partner_flight_outside_hours: "שעות הטיסה של המשמרת השנייה במשימה לא נכנסות בשעות החדשות",
+  password_change_required: "צריך להחליף את הסיסמה הזמנית",
+  pending_approval: "החשבון עדיין ממתין לאישור מנהל",
+  plate_taken: "מספר הרישוי כבר קיים",
+  platform_and_crew_required: "בלי סוג משמרת צריך לבחור פלטפורמה וכמות צוות",
+  remove_shared_lead_first: "הסירו קודם את המוביל המשותף",
+  request_too_large: "הבקשה גדולה מדי",
+  roster_changed: "השיבוץ השתנה בזמן ההרצה, ושום דבר לא נשמר. הריצו שוב",
+  same_platform: "במשימה משותפת המשמרות צריכות להיות על פלטפורמות שונות",
+  same_platform_in_mission: "במשימה משותפת המשמרות צריכות להיות על פלטפורמות שונות",
+  schedule_running: "שיבוץ אחר רץ כרגע. נסו שוב בעוד רגע",
+  server_error: "תקלה בשרת. נסו שוב מאוחר יותר",
+  shift_cancelled: "המשמרת בוטלה",
+  shift_has_people: "במשמרת היו עובדים, ולכן אפשר רק לבטל אותה",
+  signup_limit_reached: "מכסת ההרשמות להיום נגמרה. נסו מחר או פנו למנהל",
+  stale_data: "מישהו שינה את הנתונים בינתיים. רעננו ונסו שוב",
+  too_many_attempts: "יותר מדי ניסיונות. נסו שוב בעוד 15 דקות",
+  too_many_constraints: "הגעתם למספר האילוצים המרבי לשבוע (50)",
+  too_many_pending: "יש לכם כבר 20 בקשות היעדרות ממתינות",
+  too_many_shifts: "כמות המשמרות גבוהה מהמותר",
+  username_taken: "שם המשתמש תפוס",
+  vehicle_retired: "הרכב יצא משימוש",
+  vehicle_twice: "אותו רכב נבחר פעמיים למשמרת",
+  weak_password: "הסיסמה לא עומדת בכללים",
+  week_not_open: "אפשר לערוך רק את השבוע הבא ואת זה שאחריו",
+  wrong_password: "הסיסמה הנוכחית שגויה",
+};
+
+const NETWORK = "אין חיבור לשרת. בדקו את החיבור ונסו שוב";
+
+const PASSWORD_PROBLEMS: Record<string, string> = {
+  "too short": "לפחות 10 תווים",
+  "no capital letter": "אות גדולה באנגלית (A–Z)",
+  "no symbol": "סימן (למשל ! או -)",
+};
+
+/** The Hebrew text to show for an error from a request. */
+export function messageFor(error: unknown): string {
+  if (!(error instanceof ApiProblem)) {
+    return NETWORK;
+  }
+  const text = messages[error.code] ?? messages.http_error ?? "";
+  const problems = error.details?.problems;
+  if (error.code === "weak_password" && Array.isArray(problems)) {
+    const missing = problems.map((problem) => PASSWORD_PROBLEMS[String(problem)] ?? String(problem));
+    return `${text}. חסר: ${missing.join(", ")}`;
+  }
+  return text;
+}

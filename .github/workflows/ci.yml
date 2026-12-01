@@ -33,6 +33,11 @@ jobs:
           uvx pip-audit@2.10.1 --require-hashes --disable-pip
           --requirement "$RUNNER_TEMP/requirements.txt"
 
+      # The same for the frontend's packages, from package-lock.json.
+      - name: Check the frontend's packages
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
   lint-and-test:
     # The weekly run is only for the audit: the code has not changed.
     if: github.event_name != 'schedule'
@@ -78,3 +83,48 @@ jobs:
 
       - name: Tests
         run: uv run pytest
+
+      # The frontend's types come from this file. A changed request must update it.
+      - name: API description is up to date
+        run: |
+          uv run python -m app.main > "$RUNNER_TEMP/openapi.json"
+          if ! diff -q frontend/openapi.json "$RUNNER_TEMP/openapi.json"; then
+            echo "::error::Run 'uv run python -m app.main > frontend/openapi.json' and 'npm run api-types' in frontend/."
+            exit 1
+          fi
+
+  frontend:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Exactly the versions in package-lock.json.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generated API types are up to date
+        run: |
+          npm run api-types
+          git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build

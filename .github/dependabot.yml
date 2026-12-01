@@ -12,6 +12,14 @@ updates:
       python-minor-and-patch:
         update-types: [minor, patch]
 
+  - package-ecosystem: npm # frontend/package.json and package-lock.json
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions # the "uses:" lines in .github/workflows
     directory: /
     schedule:

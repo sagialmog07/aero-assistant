@@ -44,6 +44,23 @@ Each layer may use the layers above it in this table, never the ones below:
 5. Back in `block_user`: maps the service's exceptions to error codes, **commits**, and returns the response.
 6. `api/errors.py`: shapes every error as `{"code": ...}`.
 
+## Frontend (`frontend/`)
+
+| Folder | What lives there |
+|---|---|
+| `src/api` | `client.ts` (the typed client and `unwrap`), `messages.ts` (Hebrew text for each error code), `schema.d.ts` (generated, never edited by hand) |
+| `src/auth` | Login, sign-up, password change, "who am I" (`session.ts`) and logout |
+| `src/layout` | The frame after login: header, side menu (`menu.ts`), shared pieces such as `ErrorNote` |
+| `src/pages` | One file per screen |
+| `src/test` | Test setup and helpers: `openApp` renders the whole app at a path; `fakeServer` answers requests |
+
+Rules:
+
+- Screens call the server only through `api` and `unwrap`, never `fetch` directly, so every request is typed and every error becomes an `ApiProblem` with its code.
+- Errors are shown with `ErrorNote` / `messageFor`: the Hebrew text comes from the code, never from the server.
+- Server data lives in TanStack Query; logging out or in clears it, so one user never sees another's data.
+- The session cookie is `httpOnly`: the page cannot read it, and nothing secret is stored in the browser.
+
 ## Conventions
 
 - **Names:** English in code, Hebrew in user-facing text. Error codes are short `snake_case` (`not_a_manager`); the frontend turns them into Hebrew.

@@ -15,8 +15,8 @@ The UI is Hebrew, right-to-left. Code, identifiers, comments and commit messages
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2
 - Database: PostgreSQL in the cloud (Neon); a local Postgres via Docker Compose for development and tests
 - Scheduling: own greedy heuristic with a priority queue (heap), plus an OR-Tools CP-SAT solver for comparison
-- Frontend: React + TypeScript, designed in Google Stitch, shipped as a PWA, RTL
-- Tests: pytest (backend), a JS test runner for the frontend (to be chosen in step 1)
+- Frontend: React + TypeScript + Mantine in `frontend/`, Hebrew RTL, shipped as a PWA
+- Tests: pytest (backend); Vitest and Testing Library (frontend)
 
 ## Commands
 
@@ -36,6 +36,17 @@ uv run python -m app.cli create-manager    # create the first general manager
 uv run python -m app.cli reset-manager-password   # every manager locked out: temporary password
 uv run python -m app.cli unblock           # every manager locked out: unblock one
 uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
+uv run python -m app.main > frontend/openapi.json      # after changing a request: then npm run api-types
+```
+
+Frontend, in `frontend/` (Node 22.12 or later; `npm ci` installs from `package-lock.json`):
+
+```
+npm ci                                     # install dependencies
+npm run dev                                # the app at http://localhost:5173 (needs the API running)
+npm run lint && npm run typecheck && npm test && npm run build
+npm run api-types                          # regenerate src/api/schema.d.ts from openapi.json
+npm audit --audit-level=high               # known vulnerabilities
 ```
 
 ## Working rules
