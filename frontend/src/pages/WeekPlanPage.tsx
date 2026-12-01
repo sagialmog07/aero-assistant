@@ -11,7 +11,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconUserMinus } from "@tabler/icons-react";
+import { IconSend, IconUserMinus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate, useParams } from "react-router";
@@ -73,6 +73,33 @@ export function WeekPlanPage() {
     enabled: !!me.data,
   });
 
+  const publicationQuery = useQuery({
+    queryKey: ["publication", weekStart],
+    queryFn: async () => {
+      const { data, response } = await api.GET("/weeks/{week_start}/publication", {
+        params: { path: { week_start: weekStart } },
+      });
+      if (response.status === 404) return null;
+      return data ?? null;
+    },
+    enabled: !!me.data,
+  });
+
+  const [publishConfirm, setPublishConfirm] = useState(false);
+
+  const publishMutation = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/weeks/{week_start}/publish", {
+          params: { path: { week_start: weekStart } },
+        }),
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["publication", weekStart] });
+      setPublishConfirm(false);
+    },
+  });
+
   const [assignTarget, setAssignTarget] = useState<{
     shift: ShiftOut;
     slot: PositionOut;
@@ -116,10 +143,24 @@ export function WeekPlanPage() {
   return (
     <Stack maw={900}>
       <Group justify="space-between" wrap="nowrap">
-        <Title order={2}>
-          תכנון שבועי — {formatWeekRange(weekStart)}
-        </Title>
-        <RunSchedulerButton weekStart={weekStart} />
+        <Stack gap={4}>
+          <Title order={2}>תכנון שבועי — {formatWeekRange(weekStart)}</Title>
+          {publicationQuery.data != null && (
+            <Text size="xs" c="dimmed">
+              פורסם ב-{new Date(publicationQuery.data.published_at).toLocaleString("he-IL", { timeZone: "Asia/Jerusalem" })}
+            </Text>
+          )}
+        </Stack>
+        <Group gap="xs" wrap="nowrap">
+          <Button
+            leftSection={<IconSend size={16} />}
+            variant={publicationQuery.data != null ? "light" : "filled"}
+            onClick={() => setPublishConfirm(true)}
+          >
+            {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
+          </Button>
+          <RunSchedulerButton weekStart={weekStart} />
+        </Group>
       </Group>
 
       <ErrorNote error={shiftsQuery.error} />
@@ -164,6 +205,33 @@ export function WeekPlanPage() {
           onClose={() => setAssignTarget(null)}
         />
       )}
+
+      <Modal
+        opened={publishConfirm}
+        onClose={() => setPublishConfirm(false)}
+        title="פרסום הסידור"
+      >
+        <Stack>
+          <Text size="sm">
+            {publicationQuery.data
+              ? "הסידור כבר פורסם. פרסום נוסף יעדכן את העובדים עם הגרסה הנוכחית."
+              : "לאחר הפרסום, כל העובדים יוכלו לראות את הסידור לשבוע זה."}
+          </Text>
+          <ErrorNote error={publishMutation.error} />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setPublishConfirm(false)}>
+              ביטול
+            </Button>
+            <Button
+              leftSection={<IconSend size={16} />}
+              loading={publishMutation.isPending}
+              onClick={() => publishMutation.mutate()}
+            >
+              {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
       <Modal
         opened={removeTarget !== null}

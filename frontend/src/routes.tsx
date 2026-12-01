@@ -12,6 +12,7 @@ import { EmployeeConstraintsPage } from "./pages/EmployeeConstraintsPage";
 import { HomePage } from "./pages/HomePage";
 import { MyWeekPage } from "./pages/MyWeekPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { PublishedRosterPage } from "./pages/PublishedRosterPage";
 import { ShiftTypesPage } from "./pages/ShiftTypesPage";
 import { SignupsPage } from "./pages/SignupsPage";
 import { UsersPage } from "./pages/UsersPage";
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
           { path: "weeks/:which/constraints", element: <WeekConstraintsPage /> },
           { path: "weeks/:which/constraints/:employeeId", element: <EmployeeConstraintsPage /> },
           { path: "me/weeks/:which", element: <MyWeekPage /> },
+          { path: "weeks/:which/roster", element: <PublishedRosterPage /> },
           { path: "vehicles", element: <VehiclesPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "signups", element: <SignupsPage /> },
