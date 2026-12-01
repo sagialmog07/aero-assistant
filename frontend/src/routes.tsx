@@ -6,8 +6,11 @@ import { RequireLogin } from "./auth/RequireLogin";
 import { SignupPage } from "./auth/SignupPage";
 import { Shell } from "./layout/Shell";
 import { ComingSoon } from "./pages/ComingSoon";
+import { EmployeeConstraintsPage } from "./pages/EmployeeConstraintsPage";
 import { HomePage } from "./pages/HomePage";
+import { MyWeekPage } from "./pages/MyWeekPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { WeekConstraintsPage } from "./pages/WeekConstraintsPage";
 import { WeekDemandPage } from "./pages/WeekDemandPage";
 import { WeekPlanPage } from "./pages/WeekPlanPage";
 
@@ -25,6 +28,9 @@ export const routes: RouteObject[] = [
           { path: "profile", element: <ProfilePage /> },
           { path: "weeks/:which/plan", element: <WeekPlanPage /> },
           { path: "weeks/next/demand", element: <WeekDemandPage /> },
+          { path: "weeks/:which/constraints", element: <WeekConstraintsPage /> },
+          { path: "weeks/:which/constraints/:employeeId", element: <EmployeeConstraintsPage /> },
+          { path: "me/weeks/:which", element: <MyWeekPage /> },
           { path: "*", element: <ComingSoon /> },
         ],
       },
