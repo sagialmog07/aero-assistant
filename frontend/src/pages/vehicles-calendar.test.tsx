@@ -156,7 +156,7 @@ describe("CalendarPage", () => {
     await user.click(screen.getByRole("button", { name: /בקשת היעדרות/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("בקשת היעדרות")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /בקשת היעדרות/i })).toBeInTheDocument();
     });
   });
 
