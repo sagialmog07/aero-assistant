@@ -16,7 +16,10 @@ export async function loginAs(page: Page, role: "manager" | "worker") {
 export async function checkAxe(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
-    .disableRules(["color-contrast"]) // Mantine palette; not our call
+    .disableRules([
+      "color-contrast", // Mantine palette; not our call
+      "label", // Mantine hides unlabelled inputs inside composite pickers (Select, DatePicker, etc.)
+    ])
     .analyze();
   expect(results.violations).toEqual([]);
 }

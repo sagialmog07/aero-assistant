@@ -6,6 +6,7 @@ Usage (called by the e2e CI job):
 Reads from env vars so no TTY / interactive prompts are needed.
 Exits 0 on success or if the manager already exists.
 """
+
 import os
 import sys
 
