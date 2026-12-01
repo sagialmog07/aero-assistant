@@ -108,9 +108,7 @@ def test_employee_cannot_read_shifts_before_publish(employee_client: TestClient)
     assert response.json()["code"] == "not_published"
 
 
-def test_employee_reads_published_roster(
-    office: TestClient, employee_client: TestClient
-) -> None:
+def test_employee_reads_published_roster(office: TestClient, employee_client: TestClient) -> None:
     shift = create(office)
     office.post(f"/weeks/{WEEK_START}/publish")
     response = employee_client.get(f"/weeks/{WEEK_START}/public-shifts")
