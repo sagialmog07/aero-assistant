@@ -42,6 +42,7 @@ export const messages: Record<string, string> = {
   not_a_manager: "הפעולה מותרת למנהלים בלבד",
   not_a_week_start: "שבוע מתחיל ביום ראשון",
   not_found: "לא נמצא",
+  not_published: "הסידור טרם פורסם",
   not_qualified: "העובד לא מוסמך לתפקיד זה",
   not_logged_in: "צריך להתחבר מחדש",
   not_the_same_mission: "המשמרות לא שייכות לאותה משימה",
