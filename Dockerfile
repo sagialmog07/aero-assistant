@@ -22,5 +22,6 @@ ENV PATH="/srv/.venv/bin:$PATH"
 RUN useradd --system --no-create-home app
 USER app
 EXPOSE 8000
-# The host chooses the port through PORT.
-CMD ["sh", "-c", "exec uvicorn app.serve:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
+# The host chooses the port through PORT. The app writes its own request log, and reads the
+# client's address itself (TRUSTED_PROXY_HOPS), so uvicorn does neither.
+CMD ["sh", "-c", "exec uvicorn app.serve:production --factory --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --no-proxy-headers"]

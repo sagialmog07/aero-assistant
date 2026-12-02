@@ -7,7 +7,7 @@ from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
 from app.models.common import ApprovalStatus, JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
-from app.models.limits import LoginAttempt, SignupDay
+from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
 from app.models.publication import RosterPublication
 from app.models.schedule import Algorithm, ScheduleRun
 from app.models.session import UserSession
@@ -24,6 +24,7 @@ from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
 __all__ = [
+    "AddressAttempt",
     "LEAD_POSITION",
     "NO_OVERLAP_CONSTRAINT",
     "Absence",

@@ -8,11 +8,14 @@ from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
+from starlette.middleware import Middleware
 from starlette.responses import Response
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from app.api.request_log import RequestLog, configure_logging
+from app.api.security_headers import SecurityHeaders
 from app.main import app as api
 
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -46,5 +49,12 @@ def create_app(dist: Path = DIST) -> Starlette:
     they must be passed to this outer app.
     """
     return Starlette(
-        routes=[Mount("/api", app=api), Mount("/", app=WebApp(directory=dist, html=True))]
+        routes=[Mount("/api", app=api), Mount("/", app=WebApp(directory=dist, html=True))],
+        middleware=[Middleware(RequestLog), Middleware(SecurityHeaders, api_prefix="/api")],
     )
+
+
+def production() -> Starlette:
+    """What the server runs: the app, with logs written as JSON lines."""
+    configure_logging()
+    return create_app()

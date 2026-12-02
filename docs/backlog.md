@@ -205,11 +205,11 @@ Done means:
 - [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch
 - [ ] Each release goes to staging first; the smoke test passes there before production
 - [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler
-- [ ] Production config only through environment variables
+- [x] Production config only through environment variables
 - [ ] App and API on one HTTPS address (API under `/api`), so no CORS is needed
-- [ ] Security headers: HSTS, CSP, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`; API responses carry `Cache-Control: no-store` (tested)
-- [ ] `/docs` and `/openapi.json` are turned off in production
-- [ ] Limit sign-in and sign-up attempts by network address, reading the address only from the host's trusted proxy (many different usernames are not covered by the per-username lock)
+- [x] Security headers: HSTS, CSP, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`; API responses carry `Cache-Control: no-store` (tested)
+- [x] `/docs` and `/openapi.json` are turned off in production
+- [x] Limit sign-in and sign-up attempts by network address, reading the address only from the host's trusted proxy (many different usernames are not covered by the per-username lock)
 - [ ] Migrations run as part of the release step, and each one stays compatible with the previous app version so a release can be rolled back
 - [ ] Point-in-time restore is set up, and a restore has been tested once
 - [ ] Structured logs with a request ID and no secrets or constraint reasons; error tracking with personal data removed
