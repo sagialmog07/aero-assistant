@@ -1,0 +1,77 @@
+import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
+
+import type { components } from "../api/schema";
+import { formatTime, PLATFORM, roleName } from "./shiftText";
+import { formatDayHeader, toLocalDate, weekDays } from "./weekDates";
+
+type ShiftOut = components["schemas"]["ShiftOut"];
+
+/** A week to look at: a column for each day, and in it each shift with its crew. */
+export function RosterGrid({ weekStart, shifts }: { weekStart: string; shifts: ShiftOut[] }) {
+  return (
+    // Seven columns only where there is room; on a phone the days follow one another.
+    <SimpleGrid cols={{ base: 1, sm: 2, lg: 4, xl: 7 }} spacing="xs">
+      {weekDays(weekStart).map((day) => {
+        const found = shifts
+          .filter((s) => !s.cancellation && toLocalDate(new Date(s.report_at)) === toLocalDate(day))
+          .sort((a, b) => a.report_at.localeCompare(b.report_at));
+        return (
+          <Stack key={day.toISOString()} gap="xs">
+            <Text size="sm" fw={600} c="dimmed">
+              {formatDayHeader(day)}
+            </Text>
+            {found.length === 0 && (
+              <Text size="xs" c="dimmed">
+                אין משמרות
+              </Text>
+            )}
+            {found.map((shift) => (
+              <ShiftCell key={shift.id} shift={shift} />
+            ))}
+          </Stack>
+        );
+      })}
+    </SimpleGrid>
+  );
+}
+
+function ShiftCell({ shift }: { shift: ShiftOut }) {
+  return (
+    <Card withBorder p="xs">
+      <Group gap={6} mb={4}>
+        <Badge size="sm" variant="light">
+          {PLATFORM[shift.platform] ?? shift.platform}
+        </Badge>
+        <Text size="sm" fw={600} truncate>
+          {shift.location}
+        </Text>
+      </Group>
+      <Text size="xs" c="dimmed">
+        התייצבות {formatTime(shift.report_at)} · המראה {formatTime(shift.takeoff_at)}
+      </Text>
+      <Text size="xs" c="dimmed" mb={6}>
+        נחיתה {formatTime(shift.landing_at)} · סיום {formatTime(shift.end_at)}
+      </Text>
+      {shift.positions.map((position) => (
+        <Group key={position.slot_id} gap={4} wrap="nowrap">
+          <Text size="xs" c="dimmed">
+            {roleName(position.job_role, position.position)}:
+          </Text>
+          {position.person ? (
+            <Text size="xs" truncate>
+              {position.person.first_name} {position.person.last_name}
+            </Text>
+          ) : position.missing ? (
+            <Badge size="xs" color="red" variant="light">
+              חסר
+            </Badge>
+          ) : (
+            <Text size="xs" c="dimmed">
+              —
+            </Text>
+          )}
+        </Group>
+      ))}
+    </Card>
+  );
+}
