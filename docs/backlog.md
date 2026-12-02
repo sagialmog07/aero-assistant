@@ -136,7 +136,7 @@ Done means:
 **Goal:** timed work runs reliably in the background, and notifications reach users in the app and on their phones (D8).
 
 Done means:
-- [ ] A job table in Postgres and a worker process that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
+- [ ] A job table in Postgres and a worker inside the web process (D12) that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
 - [ ] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
 - [ ] A notification table: each user's in-app inbox, read and unread
 - [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
@@ -217,3 +217,18 @@ Done means:
 - [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both
 - [ ] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md`
 - [ ] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager
+
+## 13. Deepen how the scheduler chooses people
+
+**Goal:** understand and improve who gets which shift, together with the owner and the coordinator. Discuss and decide before slice 10, so both solvers are compared on the same rules. The current rules are in D2 and `app/scheduler/greedy.py`.
+
+Questions to work through:
+- Is the order of preference right: a missing driver first, then a preferred day, then a second driver, then the most shifts still open, then a draw?
+- Fairness over time: a run knows nothing about earlier weeks. Should weekends, nights or unmet preferences even out over several weeks?
+- The greedy never takes a choice back, so it can leave a slot missing that another order would fill. How often does that happen with realistic weeks?
+- Is there a maximum number of consecutive shifts? (open in section 4 of `docs/spec.md`)
+
+Done means:
+- [ ] The questions are answered with the coordinator, using example weeks
+- [ ] The decision is recorded in `docs/decisions.md`, and `docs/spec.md` is updated if behavior changes
+- [ ] Agreed changes are implemented with tests, and neither a hard rule nor reproducibility by seed is lost

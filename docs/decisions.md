@@ -81,7 +81,7 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 ## D8. Background jobs: a queue in Postgres
 
-**Decided:** 2026-11-29
+**Decided:** 2026-11-29. D12 changes where the worker runs.
 
 - Timed and long work (deadline notices, the reminder 2 hours before a deadline, nightly cleanup, push notifications, scheduler runs) goes into a `job` table. A separate worker process takes jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers never take the same job.
 - Jobs survive a restart, and a failed job is retried a limited number of times.
@@ -123,6 +123,28 @@ Both run on the same input and are compared on: number of missing slots, how man
 - It runs on Render in Frankfurt, next to a Neon database in the same region.
 - **Why:** one address, as D9 requires, with no proxy rules to keep in step, and the same image can be run and checked locally.
 - **Rules out:** hosting the frontend and the API as separate services, which needs a forwarding rule between them.
+
+## D12. Running within $30 a month
+
+**Decided:** 2026-12-02. Changes where D8's worker runs; the rest of D8 stands.
+
+The owner's limit for all outside services is $30 a month.
+
+| Service | Use | Estimated cost a month |
+|---|---|---|
+| Render Starter | production web app, API and jobs | about $7 |
+| Render free instance | staging | $0 |
+| Neon free plan | database: production, plus a staging branch | $0 |
+| Anthropic API | staffing suggestions (D10), spending limit set to $5 | $0 to $5 |
+
+Prices are estimates without tax; check them before paying. About $18 stays in reserve, first of all for restoring data (below).
+
+- **One process:** the job worker runs inside the web process, not as a separate service. The queue stays in Postgres with `FOR UPDATE SKIP LOCKED`, so D8's reasons still hold: jobs survive a restart, and two processes (also the two that overlap during a release) never take the same job.
+- **No constant polling:** the worker sleeps until the next job is due, and a job added by a request wakes it, so the free database can sleep. A rare safety check catches jobs added from outside the app. Monitoring must not query the database every few minutes.
+- **Staging:** a free instance that sleeps when idle. It holds made-up data only, never a copy of production, because constraint reasons are personal data. A release is checked there before production.
+- **CP-SAT** is for the comparison in D2 only. It runs on a developer's machine, and OR-Tools stays out of the production image.
+- **Accepted risks:** jobs share a small server with users and stop while it is down. The first request after a quiet period is slower. The free database restores only a few hours back and has a monthly compute limit, so its use is watched.
+- **Open before real staff use the app:** longer restore, either a paid database plan from the reserve or an encrypted daily backup. Check prices and restore windows first.
 
 ## Open questions
 
