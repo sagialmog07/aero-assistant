@@ -12,8 +12,9 @@ from starlette.middleware import Middleware
 from starlette.responses import Response
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
-from starlette.types import Scope
+from starlette.types import Lifespan, Scope
 
+from app import worker
 from app.api.request_log import RequestLog, configure_logging
 from app.api.security_headers import SecurityHeaders
 from app.main import app as api
@@ -42,19 +43,20 @@ class WebApp(StaticFiles):
         return response
 
 
-def create_app(dist: Path = DIST) -> Starlette:
+def create_app(dist: Path = DIST, lifespan: Lifespan[Starlette] | None = None) -> Starlette:
     """A factory, so importing this module does not require a built frontend.
 
-    A mounted app's startup and shutdown hooks do not run. If the API ever needs them,
-    they must be passed to this outer app.
+    A mounted app's startup and shutdown hooks do not run, so what must run beside the API
+    (the job worker) is given to this outer app as `lifespan`.
     """
     return Starlette(
         routes=[Mount("/api", app=api), Mount("/", app=WebApp(directory=dist, html=True))],
         middleware=[Middleware(RequestLog), Middleware(SecurityHeaders, api_prefix="/api")],
+        lifespan=lifespan,
     )
 
 
 def production() -> Starlette:
-    """What the server runs: the app, with logs written as JSON lines."""
+    """What the server runs: the app and its jobs, with logs written as JSON lines."""
     configure_logging()
-    return create_app()
+    return create_app(lifespan=worker.lifespan)

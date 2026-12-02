@@ -24,6 +24,7 @@ from app.models.submission import MAX_DESIRED_SHIFTS
 from app.services import audit
 from app.services.calendar import approved_absences
 from app.services.constraints import counted_entries
+from app.services.deadline_notices import deadline_changed
 from app.services.open_days import OpenDays, open_days
 from app.services.permissions import NotOwnerError, require_manager, require_owner_or_manager
 from app.services.weeks import (
@@ -88,6 +89,7 @@ def set_deadline(
             before=None if previous is None else {"edit_deadline": previous.isoformat()},
             after={"edit_deadline": edit_deadline.isoformat()},
         )
+        deadline_changed(session, week_start, edit_deadline)
     return deadline
 
 

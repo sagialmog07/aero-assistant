@@ -35,6 +35,7 @@ FORBIDDEN: dict[str, set[str]] = {
         "app.main",
     },
     "cli.py": {"app.api", "app.features"},
+    "worker.py": {"app.api", "app.features"},
     "config.py": {"app.models", "app.services", "app.api", "app.features"},
     "db.py": {"app.models", "app.services", "app.api", "app.features"},
     "local_time.py": {"app.models", "app.services", "app.api", "app.features"},

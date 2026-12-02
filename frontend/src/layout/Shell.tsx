@@ -6,6 +6,7 @@ import { Outlet, NavLink as RouterLink, useLocation } from "react-router";
 
 import { isManager, useMe } from "../auth/session";
 import { useLogout } from "../auth/useLogout";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { menuFor } from "./menu";
 
 /** The frame around every screen after logging in: a header and the side menu. */
@@ -37,6 +38,7 @@ export function Shell() {
             <Title order={4}>Aero-Assistant</Title>
           </Group>
           <Group gap="xs">
+            <NotificationBell />
             <Text size="sm" visibleFrom="xs">
               {me.first_name} {me.last_name}
             </Text>

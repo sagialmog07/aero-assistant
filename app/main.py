@@ -1,5 +1,7 @@
 """Builds the app: the one place where every part is connected (docs/architecture.md)."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, status
@@ -7,7 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import features
+from app import features, worker
 from app.api import (
     audit,
     auth,
@@ -15,6 +17,7 @@ from app.api import (
     calendar,
     employees,
     errors,
+    notifications,
     publication,
     scheduling,
     shift_types,
@@ -26,9 +29,21 @@ from app.api.protection import RequestProtection
 from app.config import get_settings
 from app.db import get_session
 
+
+@asynccontextmanager
+async def lifespan(api: FastAPI) -> AsyncIterator[None]:
+    """For development. In production this app is mounted, so `app/serve.py` runs the jobs."""
+    if not get_settings().run_jobs:
+        yield
+        return
+    with worker.running():
+        yield
+
+
 _docs = get_settings().docs_enabled
 app = FastAPI(
     title="Aero-Assistant",
+    lifespan=lifespan,
     docs_url="/docs" if _docs else None,
     redoc_url="/redoc" if _docs else None,
     openapi_url="/openapi.json" if _docs else None,
@@ -50,6 +65,7 @@ app.include_router(calendar.managers_router)
 app.include_router(scheduling.router)
 app.include_router(publication.router)
 app.include_router(publication.any_user_router)
+app.include_router(notifications.router)
 # Optional add-ons, each switched on by its own setting.
 features.install_enabled(app)
 

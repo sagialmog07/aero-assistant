@@ -136,9 +136,9 @@ Done means:
 **Goal:** timed work runs reliably in the background, and notifications reach users in the app and on their phones (D8).
 
 Done means:
-- [ ] A job table in Postgres and a worker inside the web process (D12) that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
-- [ ] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
-- [ ] A notification table: each user's in-app inbox, read and unread
+- [x] A job table in Postgres and a worker inside the web process (D12) that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
+- [x] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
+- [x] A notification table: each user's in-app inbox, read and unread
 - [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
 - [ ] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
 - [ ] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
