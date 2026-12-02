@@ -39,6 +39,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
           { label: "רכבים", path: "/vehicles" },
           { label: "לוח שנה", path: "/calendar" },
           { label: "היסטוריה", path: "/history" },
+          { label: "דוח משמרת", path: "/report" },
         ],
       },
       {
@@ -73,6 +74,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
         { label: "רכבים", path: "/vehicles" },
         { label: "לוח שנה", path: "/calendar" },
           { label: "היסטוריה", path: "/history" },
+          { label: "דוח משמרת", path: "/report" },
       ],
     },
   ];

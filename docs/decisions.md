@@ -166,6 +166,15 @@ Prices are estimates without tax; check them before paying. About $18 stays in r
 - The app connects through Neon's pooler without prepared statements; migrations connect directly.
 - **Limit:** Render gives the release step and the app the same environment, so the owner's string is also readable inside the running app. The app itself never uses it.
 
+## D15. Shift reports stay on the device
+
+**Decided:** 2026-12-03
+
+- The report screen does everything in the browser: the draft is kept in local storage, and the PDF is drawn and written there (`frontend/src/reports/`). Nothing about a report reaches the server.
+- **Why:** a report describes flights, sites and people. Not storing it avoids putting that data on outside servers, and costs nothing.
+- The PDF holds each page as a picture, drawn by the browser, which writes Hebrew correctly without adding a PDF library. Its text cannot be selected or searched.
+- **Rules out, for now:** a shared archive of reports. That would need storage, access rules and approval to keep such data in the cloud.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

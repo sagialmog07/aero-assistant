@@ -27,3 +27,8 @@ window.ResizeObserver = class {
   disconnect(): void {}
 };
 window.HTMLElement.prototype.scrollIntoView = () => undefined;
+
+// The auto-growing text boxes listen for fonts to load, which jsdom does not have.
+Object.defineProperty(document, "fonts", {
+  value: { addEventListener: () => {}, removeEventListener: () => {} },
+});

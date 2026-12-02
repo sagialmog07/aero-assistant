@@ -15,6 +15,7 @@ import { MyWeekPage } from "./pages/MyWeekPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PublishedRosterPage } from "./pages/PublishedRosterPage";
+import { ShiftReportPage } from "./pages/ShiftReportPage";
 import { ShiftTypesPage } from "./pages/ShiftTypesPage";
 import { SignupsPage } from "./pages/SignupsPage";
 import { UsersPage } from "./pages/UsersPage";
@@ -44,6 +45,7 @@ export const routes: RouteObject[] = [
           { path: "vehicles", element: <VehiclesPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "history", element: <HistoryPage /> },
+          { path: "report", element: <ShiftReportPage /> },
           { path: "notifications", element: <NotificationsPage /> },
           { path: "signups", element: <SignupsPage /> },
           { path: "users", element: <UsersPage /> },
