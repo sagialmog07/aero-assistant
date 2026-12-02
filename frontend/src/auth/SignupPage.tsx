@@ -1,5 +1,15 @@
-import { Alert, Anchor, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
+import {
+  Alert,
+  Anchor,
+  Button,
+  PasswordInput,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { IconHourglassHigh, IconUserPlus } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router";
 
@@ -20,7 +30,7 @@ export function SignupPage() {
 
   if (signup.isSuccess) {
     return (
-      <AuthCard title="ההרשמה נשלחה">
+      <AuthCard title="ההרשמה נשלחה" icon={<IconHourglassHigh size={24} />}>
         <Alert color="green">
           הבקשה ממתינה לאישור מנהל. אחרי האישור אפשר להתחבר עם שם המשתמש והסיסמה שבחרתם.
         </Alert>
@@ -32,11 +42,13 @@ export function SignupPage() {
   }
 
   return (
-    <AuthCard title="הרשמה">
+    <AuthCard title="הרשמה" icon={<IconUserPlus size={24} />}>
       <form onSubmit={form.onSubmit((values) => signup.mutate(values))}>
         <Stack>
-          <TextInput label="שם פרטי" required {...form.getInputProps("first_name")} />
-          <TextInput label="שם משפחה" required {...form.getInputProps("last_name")} />
+          <SimpleGrid cols={2}>
+            <TextInput label="שם פרטי" required {...form.getInputProps("first_name")} />
+            <TextInput label="שם משפחה" required {...form.getInputProps("last_name")} />
+          </SimpleGrid>
           <TextInput
             label="מייל עבודה"
             type="email"

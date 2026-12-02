@@ -1,5 +1,6 @@
 import { Button, PasswordInput, Stack, Text } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { IconLockCog } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
@@ -29,7 +30,7 @@ export function ChangePasswordPage() {
   });
 
   return (
-    <AuthCard title="החלפת סיסמה">
+    <AuthCard title="החלפת סיסמה" icon={<IconLockCog size={24} />}>
       <Text size="sm" c="dimmed">
         שאר המכשירים שלכם יתנתקו. המכשיר הזה יישאר מחובר.
       </Text>

@@ -1,5 +1,6 @@
 import { Anchor, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { IconLogin2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 
@@ -28,7 +29,7 @@ export function LoginPage() {
   });
 
   return (
-    <AuthCard title="התחברות">
+    <AuthCard title="התחברות" icon={<IconLogin2 size={24} />}>
       <form onSubmit={form.onSubmit((values) => login.mutate(values))}>
         <Stack>
           <TextInput
