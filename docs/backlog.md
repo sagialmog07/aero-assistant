@@ -166,8 +166,8 @@ Done means:
 - [x] Employees are shown the constraint editing deadline
 - [ ] Notification inbox in the app, and a prompt to allow phone notifications
 - [x] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
-- [ ] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
-- [ ] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
+- [x] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
+- [x] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [ ] Installable on a phone as a PWA
 
 ## 10. CP-SAT

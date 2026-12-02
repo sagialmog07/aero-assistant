@@ -4,6 +4,7 @@ import "@mantine/dates/styles.css";
 import { DirectionProvider, MantineProvider } from "@mantine/core";
 import { DatesProvider } from "@mantine/dates";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import "dayjs/locale/he";
 import type { ReactNode } from "react";
 
 import { theme } from "./theme";

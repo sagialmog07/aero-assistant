@@ -23,9 +23,9 @@ import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
+import { type CalendarEntry, MonthView } from "../calendar/MonthView";
 import { ErrorNote } from "../layout/ErrorNote";
 
-type CalendarAbsence = components["schemas"]["app__api__calendar__AbsenceOut"];
 type EventOut = components["schemas"]["EventOut"];
 
 const STATUS_LABEL: Record<string, string> = {
@@ -81,6 +81,7 @@ function AbsenceFormModal({
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       onClose();
       form.reset();
     },
@@ -168,6 +169,7 @@ function EventFormModal({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       onClose();
       form.reset();
     },
@@ -209,6 +211,74 @@ function EventFormModal({
   );
 }
 
+function EntryCard({
+  entry,
+  manager,
+  onEdit,
+  onDelete,
+}: {
+  entry: CalendarEntry;
+  manager: boolean;
+  onEdit: (event: EventOut) => void;
+  onDelete: (event: EventOut) => void;
+}) {
+  return (
+    <Card withBorder p="sm">
+      <Group justify="space-between" wrap="nowrap">
+        <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+          <Group gap="xs">
+            <Badge size="xs" color={entry.kind === "event" ? "blue" : "orange"} variant="light">
+              {entry.kind === "event" ? "אירוע" : "היעדרות"}
+            </Badge>
+            <Text size="sm" fw={600}>
+              {entry.kind === "event" ? entry.title : entry.employee_name}
+            </Text>
+            {entry.kind === "absence" && (
+              <Badge size="xs" color={STATUS_COLOR[entry.status]} variant="light">
+                {STATUS_LABEL[entry.status]}
+              </Badge>
+            )}
+          </Group>
+          <Text size="xs" c="dimmed">
+            {formatDT(entry.start_at)} – {formatDT(entry.end_at)}
+          </Text>
+          {entry.kind === "event" && entry.description && (
+            <Text size="xs" c="dimmed">{entry.description}</Text>
+          )}
+          {entry.kind === "absence" && entry.reason && (
+            <Text size="xs" c="dimmed">{entry.reason}</Text>
+          )}
+        </Stack>
+        {manager && entry.kind === "event" && (
+          <Group gap={4} wrap="nowrap">
+            <Tooltip label="ערוך">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                aria-label="ערוך אירוע"
+                onClick={() => onEdit(entry)}
+              >
+                <IconEdit size={15} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="מחק">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                color="red"
+                aria-label="מחק אירוע"
+                onClick={() => onDelete(entry)}
+              >
+                <IconTrash size={15} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        )}
+      </Group>
+    </Card>
+  );
+}
+
 export function CalendarPage() {
   const { data: me } = useMe();
   const manager = me ? isManager(me) : false;
@@ -242,6 +312,7 @@ export function CalendarPage() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       setDeleteEvent(null);
     },
   });
@@ -256,6 +327,7 @@ export function CalendarPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["absences-pending"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
   });
 
@@ -269,11 +341,21 @@ export function CalendarPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["absences-pending"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
     },
   });
 
   const entries = upcomingQuery.data?.entries ?? [];
   const pending = pendingQuery.data?.absences ?? [];
+
+  const renderEntry = (entry: CalendarEntry) => (
+    <EntryCard
+      entry={entry}
+      manager={manager}
+      onEdit={setEditEvent}
+      onDelete={setDeleteEvent}
+    />
+  );
 
   return (
     <Stack maw={800}>
@@ -298,9 +380,10 @@ export function CalendarPage() {
       <ErrorNote error={upcomingQuery.error} />
       {upcomingQuery.isLoading && <Loader size="sm" />}
 
-      <Tabs defaultValue="upcoming">
+      <Tabs defaultValue="upcoming" keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="upcoming">הקרוב</Tabs.Tab>
+          <Tabs.Tab value="month">חודש</Tabs.Tab>
           {manager && (
             <Tabs.Tab value="pending">
               היעדרויות ממתינות
@@ -311,75 +394,18 @@ export function CalendarPage() {
           )}
         </Tabs.List>
 
+        <Tabs.Panel value="month" pt="md">
+          <MonthView renderEntry={renderEntry} />
+        </Tabs.Panel>
+
         <Tabs.Panel value="upcoming" pt="md">
           {entries.length === 0 && !upcomingQuery.isLoading && (
             <Text size="sm" c="dimmed">אין אירועים קרובים</Text>
           )}
           <Stack gap="sm">
-            {entries.map((entry, i) => {
-              const isEvent = "kind" in entry && entry.kind === "event";
-              const isAbsence = "kind" in entry && entry.kind !== "event";
-              const e = entry as (EventOut | CalendarAbsence);
-
-              return (
-                <Card key={i} withBorder p="sm">
-                  <Group justify="space-between" wrap="nowrap">
-                    <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-                      <Group gap="xs">
-                        <Badge size="xs" color={isAbsence ? "orange" : "blue"} variant="light">
-                          {isAbsence ? "היעדרות" : "אירוע"}
-                        </Badge>
-                        {"title" in e && e.title && (
-                          <Text size="sm" fw={600}>{e.title}</Text>
-                        )}
-                        {"employee_name" in e && (
-                          <Text size="sm" fw={600}>{e.employee_name}</Text>
-                        )}
-                        {"status" in e && (
-                          <Badge size="xs" color={STATUS_COLOR[e.status as string]} variant="light">
-                            {STATUS_LABEL[e.status as string]}
-                          </Badge>
-                        )}
-                      </Group>
-                      <Text size="xs" c="dimmed">
-                        {formatDT(e.start_at)} – {formatDT(e.end_at)}
-                      </Text>
-                      {"description" in e && e.description && (
-                        <Text size="xs" c="dimmed">{e.description}</Text>
-                      )}
-                      {"reason" in e && e.reason && (
-                        <Text size="xs" c="dimmed">{e.reason}</Text>
-                      )}
-                    </Stack>
-                    {manager && isEvent && (
-                      <Group gap={4} wrap="nowrap">
-                        <Tooltip label="ערוך">
-                          <ActionIcon
-                            size="sm"
-                            variant="subtle"
-                            aria-label="ערוך אירוע"
-                            onClick={() => setEditEvent(e as EventOut)}
-                          >
-                            <IconEdit size={15} />
-                          </ActionIcon>
-                        </Tooltip>
-                        <Tooltip label="מחק">
-                          <ActionIcon
-                            size="sm"
-                            variant="subtle"
-                            color="red"
-                            aria-label="מחק אירוע"
-                            onClick={() => setDeleteEvent(e as EventOut)}
-                          >
-                            <IconTrash size={15} />
-                          </ActionIcon>
-                        </Tooltip>
-                      </Group>
-                    )}
-                  </Group>
-                </Card>
-              );
-            })}
+            {entries.map((entry) => (
+              <div key={`${entry.kind}-${entry.id}`}>{renderEntry(entry)}</div>
+            ))}
           </Stack>
         </Tabs.Panel>
 

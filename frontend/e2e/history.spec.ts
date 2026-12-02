@@ -28,6 +28,8 @@ test.describe("History — looking back", () => {
     await page.locator(`a[href="/weeks/${week}/roster"]`).click();
 
     await expect(page).toHaveURL(`/weeks/${week}/roster`);
+    // Wait for the roster itself, so that the history list is gone.
+    await expect(page.getByRole("heading", { name: /תכנון שבועי/ })).toBeVisible();
     await expect(page.getByText(/פורסם ב-/)).toBeVisible({ timeout: 10_000 });
   });
 
