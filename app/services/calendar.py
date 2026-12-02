@@ -15,6 +15,7 @@ from app import local_time
 from app.models import Absence, ApprovalStatus, CalendarEvent, Employee, PermissionRole
 from app.services import audit
 from app.services.approvals import decide
+from app.services.notifications import manager_ids, notify
 from app.services.permissions import require_manager, require_owner_or_manager
 
 
@@ -67,6 +68,7 @@ def add_event(
     )
     session.add(event)
     session.flush()
+    notify(session, _everyone_but(session, manager), "event_added", _event_values(event))
     return event
 
 
@@ -87,12 +89,36 @@ def update_event(
     event.start_at = start_at
     event.end_at = end_at
     session.flush()
+    notify(session, _everyone_but(session, manager), "event_changed", _event_values(event))
 
 
 def delete_event(session: Session, manager: Employee, event: CalendarEvent) -> None:
     require_manager(manager)
+    notify(session, _everyone_but(session, manager), "event_removed", _event_values(event))
     session.delete(event)
     session.flush()
+
+
+def _everyone_but(session: Session, actor: Employee) -> list[int]:
+    query = select(Employee.id).where(Employee.deactivated_at.is_(None), Employee.id != actor.id)
+    return list(session.scalars(query))
+
+
+def _event_values(event: CalendarEvent) -> dict[str, str]:
+    return {
+        "title": event.title,
+        "start_at": event.start_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+    }
+
+
+def _absence_values(session: Session, absence: Absence) -> dict[str, str]:
+    """Who and when. Never the reason: it is private (D9)."""
+    person = session.get_one(Employee, absence.employee_id)
+    return {
+        "name": f"{person.first_name} {person.last_name}",
+        "start_at": absence.start_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+        "end_at": absence.end_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+    }
 
 
 def _require_room_for_request(session: Session, employee_id: int) -> None:
@@ -147,8 +173,13 @@ def add_absence(
         _require_room_for_request(session, employee_id)
     session.add(absence)
     session.flush()
+    values = _absence_values(session, absence)
     if absence.status == ApprovalStatus.APPROVED:
         _record_absence(session, audit.Action.ABSENCE_APPROVED, actor, absence)
+        if absence.employee_id != actor.id:
+            notify(session, [absence.employee_id], "absence_approved", values)
+    else:
+        notify(session, manager_ids(session), "absence_requested", values)
     return absence
 
 
@@ -158,6 +189,7 @@ def approve_absence(session: Session, manager: Employee, absence: Absence) -> No
     _record_absence(
         session, audit.Action.ABSENCE_APPROVED, manager, absence, before=ApprovalStatus.PENDING
     )
+    notify(session, [absence.employee_id], "absence_approved", _absence_values(session, absence))
 
 
 def reject_absence(session: Session, manager: Employee, absence: Absence) -> None:
@@ -166,6 +198,7 @@ def reject_absence(session: Session, manager: Employee, absence: Absence) -> Non
     _record_absence(
         session, audit.Action.ABSENCE_REJECTED, manager, absence, before=ApprovalStatus.PENDING
     )
+    notify(session, [absence.employee_id], "absence_rejected", _absence_values(session, absence))
 
 
 def cancel_absence(session: Session, actor: Employee, absence: Absence) -> None:
@@ -175,8 +208,14 @@ def cancel_absence(session: Session, actor: Employee, absence: Absence) -> None:
     is_worker = actor.permission_role != PermissionRole.MANAGER
     if is_worker and absence.start_at <= local_time.now():
         raise AbsenceStartedError
+    values = _absence_values(session, absence)
     if not is_worker:
         _record_absence(session, audit.Action.ABSENCE_CANCELLED, actor, absence)
+    if absence.employee_id != actor.id:
+        notify(session, [absence.employee_id], "absence_cancelled", values)
+    else:
+        others = [i for i in manager_ids(session) if i != actor.id]
+        notify(session, others, "absence_withdrawn", values)
     session.delete(absence)
     session.flush()
 

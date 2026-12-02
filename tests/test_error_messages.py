@@ -109,6 +109,6 @@ def notification_kinds() -> set[str]:
 def test_every_notification_kind_has_a_hebrew_sentence() -> None:
     source = (ROOT / "frontend" / "src" / "notifications" / "describe.ts").read_text()
     block = source.split("const KINDS", 1)[1].split("\n};", 1)[0]
-    described = set(re.findall(r"^  ([a-z_]+): \(", block, re.MULTILINE))
+    described = set(re.findall(r"^  ([a-z_]+): ", block, re.MULTILINE))
 
     assert described == notification_kinds()

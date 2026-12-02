@@ -24,6 +24,7 @@ from app.services.assignments import (
     record_roster_change,
 )
 from app.services.permissions import require_manager
+from app.services.roster_notices import roster_changed
 
 
 class InvalidMissionError(Exception):
@@ -134,4 +135,5 @@ def share_lead(
         shared,
         after={"confirmed_unavailable": confirm_unavailable},
     )
+    roster_changed(session, shift)
     return shared

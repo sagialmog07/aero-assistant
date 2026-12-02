@@ -44,7 +44,9 @@ from app.services.assignments import (
     find_short_breaks,
     is_qualified,
 )
+from app.services.notifications import notify
 from app.services.permissions import require_manager
+from app.services.roster_notices import people_on, shift_values
 from app.services.shifts import InvalidShiftError, shift_vehicle
 from app.services.vehicles import RetiredVehicleError, lock_for_use
 
@@ -285,6 +287,10 @@ def change_shift(
     if partner is not None and partner.platform == details.platform:
         raise SamePlatformError
     hours_change = (details.report_at, details.end_at) != (shift.report_at, shift.end_at)
+    takeoff_change = (details.takeoff_at, details.landing_at) != (
+        shift.takeoff_at,
+        shift.landing_at,
+    )
     moved: list[ShiftDemand] = []
     if hours_change:
         moved = [shift]
@@ -357,6 +363,10 @@ def change_shift(
         if NO_OVERLAP_CONSTRAINT in str(error.orig):
             raise OverlapError from error
         raise
+
+    # A moved takeoff or landing matters to the crew too, even with the same hours.
+    for row in moved or ([shift] if takeoff_change else []):
+        notify(session, people_on(session, row.id), "shift_times_changed", shift_values(row))
 
     to_ask = []
     for row in moved:

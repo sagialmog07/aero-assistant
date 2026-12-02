@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.services import audit
 from app.services.approvals import decide
+from app.services.notifications import manager_ids, notify
 from app.services.permissions import require_manager
 
 # The shape shared by approve_km and reject_km.
@@ -301,17 +302,22 @@ def submit_km(
         submitted_at=now,
         status=ApprovalStatus.PENDING,
     )
+    lower = is_lower_than_current(session, update)
     if employee.permission_role == PermissionRole.MANAGER:
         update.status = ApprovalStatus.APPROVED
         update.decided_by_id = employee.id
         update.decided_at = now
-    elif not confirm_lower and is_lower_than_current(session, update):
+    elif lower and not confirm_lower:
         raise LowerReadingError
 
     session.add(update)
     session.flush()
     if update.status == ApprovalStatus.APPROVED:
         _record_decision(session, employee, update)
+    if lower:
+        others = [i for i in manager_ids(session) if i != employee.id]
+        who = f"{employee.first_name} {employee.last_name}"
+        notify(session, others, "km_lower", {"vehicle": vehicle.name, "km": km, "name": who})
     return update
 
 

@@ -30,7 +30,9 @@ from app.models import (
 from app.services import audit
 from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
+from app.services.notifications import notify
 from app.services.permissions import require_manager
+from app.services.roster_notices import shift_values
 
 DEFAULT_VEHICLES = (VehicleLicense.REGULAR, VehicleLicense.C1)
 
@@ -241,6 +243,12 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
 
     cancellation = cancellation_of(session, shift)
     assert cancellation is not None
+    notify(
+        session,
+        [worker.employee_id for worker in cancellation.workers],
+        "shift_cancelled",
+        {**shift_values(shift), "notice_minutes": int(cancellation.notice.total_seconds() // 60)},
+    )
     audit.record(
         session,
         audit.Action.SHIFT_CANCELLED,

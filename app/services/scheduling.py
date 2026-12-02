@@ -51,6 +51,7 @@ from app.scheduler.rules import FULL_BREAK
 from app.services import audit
 from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
+from app.services.roster_notices import rosters_changed
 from app.services.submissions import submission_status, week_entries_for
 from app.services.weeks import require_week_start
 
@@ -102,6 +103,8 @@ def run_week(
     )
     result = solve(problem)
     _save_assignments(session, empty, result)
+    changed = {empty[slot_id][0].id: empty[slot_id][0] for slot_id in result.assignments}
+    rosters_changed(session, [changed[shift_id] for shift_id in sorted(changed)])
 
     run = ScheduleRun(
         week_start=week_start,

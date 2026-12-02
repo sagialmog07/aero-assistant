@@ -35,6 +35,7 @@ from app.models import (
 from app.scheduler.rules import FULL_BREAK, qualifies
 from app.services import audit
 from app.services.permissions import require_manager
+from app.services.roster_notices import roster_changed
 from app.services.submissions import week_entries
 
 # Rest shorter than `FULL_BREAK` before or after a shift needs approval; under this, it is red.
@@ -219,6 +220,7 @@ def assign(
         assignment,
         after={"confirmed_unavailable": confirm_unavailable},
     )
+    roster_changed(session, shift)
     if short_breaks:
         audit.record(
             session,
@@ -274,8 +276,14 @@ def record_roster_change(
 def unassign(session: Session, manager: Employee, assignment: Assignment) -> None:
     require_manager(manager)
     record_roster_change(session, audit.Action.ROSTER_REMOVED, manager, assignment)
+    # Removing a lead also removes them from the other shift of the mission, if shared.
+    shared = select(Assignment.shift_demand_id).where(Assignment.shared_with_id == assignment.id)
+    shift_ids = [assignment.shift_demand_id, *session.scalars(shared)]
+    employee_id = assignment.employee_id
     session.delete(assignment)
     session.flush()
+    for shift_id in shift_ids:
+        roster_changed(session, session.get_one(ShiftDemand, shift_id), also=[employee_id])
 
 
 def remove_future_assignments(session: Session, employee_id: int) -> list[Assignment]:
@@ -292,6 +300,8 @@ def remove_future_assignments(session: Session, employee_id: int) -> list[Assign
     removed = list(session.scalars(query))
     ids = [assignment.id for assignment in removed]
     session.execute(delete(Assignment).where(Assignment.id.in_(ids)))
+    for shift_id in sorted({assignment.shift_demand_id for assignment in removed}):
+        roster_changed(session, session.get_one(ShiftDemand, shift_id))
     return removed
 
 
