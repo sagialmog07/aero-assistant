@@ -9,6 +9,7 @@ import {
   Title,
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
+import { IconListCheck } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
@@ -60,7 +61,10 @@ export function WeekConstraintsPage() {
 
   return (
     <Stack maw={800}>
-      <Title order={2}>אילוצי עובדים — {formatWeekRange(weekStart)}</Title>
+      <Group gap="xs">
+        <IconListCheck aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <Title order={2}>אילוצי עובדים — {formatWeekRange(weekStart)}</Title>
+      </Group>
 
       <ErrorNote error={statusQuery.error} />
       {statusQuery.isLoading && <Loader size="sm" />}

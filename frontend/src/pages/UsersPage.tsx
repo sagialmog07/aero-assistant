@@ -16,7 +16,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconEdit } from "@tabler/icons-react";
+import { IconEdit, IconUsers } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -347,7 +347,10 @@ export function UsersPage() {
 
   return (
     <Stack maw={800}>
-      <Title order={2}>משתמשים</Title>
+      <Group gap="xs">
+        <IconUsers aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <Title order={2}>משתמשים</Title>
+      </Group>
 
       <ErrorNote error={usersQuery.error} />
       {usersQuery.isLoading && <Loader size="sm" />}

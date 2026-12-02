@@ -13,7 +13,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconCategory, IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -153,7 +153,10 @@ export function ShiftTypesPage() {
   return (
     <Stack maw={700}>
       <Group justify="space-between">
-        <Title order={2}>סוגי משמרות</Title>
+        <Group gap="xs">
+          <IconCategory aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+          <Title order={2}>סוגי משמרות</Title>
+        </Group>
         <Button leftSection={<IconPlus size={16} />} size="sm" onClick={() => setAddOpen(true)}>
           סוג חדש
         </Button>
