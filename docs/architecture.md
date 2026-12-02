@@ -12,6 +12,7 @@ app/
   db.py          database engine, sessions, naming rules for constraints
   local_time.py  "now" and weeks in Israel time (tests replace "now")
   cli.py         commands run by a person on the server
+  release.py     the release step: migrations and the app's database role
   models/        tables, and the rules the database itself enforces
   services/      business rules and permission checks
   api/           HTTP: requests, responses, error codes, cookies

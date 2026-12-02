@@ -1,0 +1,41 @@
+# The two services on Render (decisions.md D11, D12). Create them with
+# "New > Blueprint" and pick this repository; docs/runbook.md has the steps.
+# Values marked `sync: false` are secrets typed into Render's dashboard, never written here.
+
+services:
+  # Staging: free, sleeps when idle, made-up data only. Follows main once CI passes.
+  - type: web
+    name: aero-assistant-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL # the app's role, pooled connection, staging branch
+        sync: false
+      - key: MIGRATION_DATABASE_URL # the owner, direct connection, staging branch
+        sync: false
+      - key: MIGRATE_ON_START # free instances have no release step
+        value: "true"
+      - key: TRUSTED_PROXY_HOPS # checked on staging, see the runbook
+        value: "1"
+
+  # Production: released by hand, after staging was checked.
+  - type: web
+    name: aero-assistant
+    runtime: docker
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    preDeployCommand: python -m app.release
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"

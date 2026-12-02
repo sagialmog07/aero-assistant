@@ -32,11 +32,13 @@ def get_engine() -> Engine:
     # pool_pre_ping replaces connections the server closed while they sat idle.
     # hide_parameters keeps saved values (names, reasons) out of error messages.
     # connect_timeout makes an unreachable database fail instead of hanging requests.
+    # No prepared statements: a connection pooler (Neon's) may give the next query to
+    # another server connection, which has not prepared it.
     return create_engine(
         get_settings().database_url,
         pool_pre_ping=True,
         hide_parameters=True,
-        connect_args={"connect_timeout": 10},
+        connect_args={"connect_timeout": 10, "prepare_threshold": None},
     )
 
 

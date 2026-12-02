@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,18 +12,36 @@ class Settings(BaseSettings):
 
     # Defaults point at the local Docker database. "+psycopg" selects the psycopg 3 driver.
     database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero"
+    # The database's owner, used only by the release step to run migrations. When set,
+    # DATABASE_URL names a weaker role for the app itself (app/release.py).
+    migration_database_url: str | None = None
     # A separate database that the tests erase and recreate. Its name must end in "_test".
     test_database_url: str = "postgresql+psycopg://aero:aero@localhost:5432/aero_test"
     # The login cookie is sent over HTTPS only. Turn off just for local development.
     cookie_secure: bool = True
     # The app's own address. Browsers may change data only from a page at this address (D9).
-    app_origin: str = "http://localhost:8000"
+    # Render sets RENDER_EXTERNAL_URL itself; APP_ORIGIN wins, for example with an own domain.
+    app_origin: str = Field(
+        default="http://localhost:8000",
+        validation_alias=AliasChoices("app_origin", "render_external_url"),
+    )
     # The interactive API description at /docs. Off unless turned on, so production never has it.
     docs_enabled: bool = False
     # How many proxies in front of the app add to X-Forwarded-For. 0 ignores the header.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # After this long, a scheduler run stops and leaves the remaining positions missing.
     scheduler_time_limit_seconds: float = Field(default=10, gt=0, le=60)
+
+    @field_validator("database_url", "migration_database_url", "test_database_url")
+    @classmethod
+    def _use_psycopg(cls, url: str | None) -> str | None:
+        """Hosts give "postgresql://..."; SQLAlchemy needs the driver's name too."""
+        if url is None:
+            return None
+        for prefix in ("postgresql://", "postgres://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
 
 
 def get_settings() -> Settings:

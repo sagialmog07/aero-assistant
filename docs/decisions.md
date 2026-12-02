@@ -157,6 +157,15 @@ Prices are estimates without tax; check them before paying. About $18 stays in r
 - Logs hold no query, body, cookie or address, and an exception is logged without its message, because database errors quote saved values.
 - **Not yet:** an external error-tracking service.
 
+## D14. Releases and database roles
+
+**Decided:** 2026-12-03. Carries out D9's "least privilege" on Render and Neon.
+
+- `render.yaml` describes both services. Staging follows `main` once CI passes; production is released by hand after staging was checked.
+- `python -m app.release` runs the migrations as the database owner and creates or updates the app's role, which may read and write data only. Production runs it as Render's release step; free staging, which has none, runs it as it starts.
+- The app connects through Neon's pooler without prepared statements; migrations connect directly.
+- **Limit:** Render gives the release step and the app the same environment, so the owner's string is also readable inside the running app. The app itself never uses it.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.
