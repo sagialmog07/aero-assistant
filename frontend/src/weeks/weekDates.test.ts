@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addWeeks,
   currentWeekStart,
   formatDayHeader,
   formatWeekRange,
   nextWeekStart,
   toLocalDate,
+  isPastWeek,
   weekDays,
+  weekFrom,
+  weekOf,
+  weekSegment,
   weekStartFor,
 } from "./weekDates";
 
@@ -62,5 +67,37 @@ describe("weekDates", () => {
   it("toLocalDate formats a date as YYYY-MM-DD", () => {
     const d = new Date(2026, 11, 6); // Dec 6, 2026
     expect(toLocalDate(d)).toBe("2026-12-06");
+  });
+});
+
+describe("weeks in the address", () => {
+  it("reads current, next and the date of a Sunday", () => {
+    expect(weekFrom("current", "next")).toBe(currentWeekStart());
+    expect(weekFrom("next", "current")).toBe(nextWeekStart());
+    expect(weekFrom("2027-01-10", "current")).toBe("2027-01-10");
+  });
+
+  it.each(["2027-01-11", "2027-02-31", "abc", "1999-01-03", undefined])(
+    "falls back for %s",
+    (which) => {
+      expect(weekFrom(which, "current")).toBe(currentWeekStart());
+    },
+  );
+
+  it("writes this and next week by name, others by date", () => {
+    expect(weekSegment(currentWeekStart())).toBe("current");
+    expect(weekSegment(nextWeekStart())).toBe("next");
+    expect(weekSegment("2027-01-10")).toBe("2027-01-10");
+  });
+
+  it("moves between weeks across a month and a year", () => {
+    expect(addWeeks("2026-12-27", 1)).toBe("2027-01-03");
+    expect(addWeeks("2027-03-07", -1)).toBe("2027-02-28");
+  });
+
+  it("finds a week's Sunday and knows a week that ended", () => {
+    expect(weekOf("2027-01-16")).toBe("2027-01-10");
+    expect(isPastWeek(addWeeks(currentWeekStart(), -1))).toBe(true);
+    expect(isPastWeek(currentWeekStart())).toBe(false);
   });
 });

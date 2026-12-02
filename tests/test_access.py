@@ -41,6 +41,8 @@ ANY_USER: set[Route] = {
     ("GET", "/calendar"),
     ("GET", "/calendar/upcoming"),
     ("GET", "/weeks/{week_start}/publication"),
+    ("GET", "/published-weeks"),
+    ("GET", "/me/assignments"),
     ("GET", "/weeks/{week_start}/public-shifts"),
 }
 # The record's owner and general managers. Anyone else gets "not found".

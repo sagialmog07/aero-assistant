@@ -5,10 +5,10 @@ latest scheduler run (and so its seed).
 """
 
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Date, cast, exists, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -109,6 +109,52 @@ def _copy_of(session: Session, week_start: date) -> list[dict[str, Any]]:
         }
         for shift in shifts
     ]
+
+
+def published_weeks(
+    session: Session, *, limit: int, before: date | None
+) -> list[RosterPublication]:
+    """The published weeks, newest first. Anyone may know which weeks were published."""
+    query = select(RosterPublication).order_by(RosterPublication.week_start.desc()).limit(limit)
+    if before is not None:
+        query = query.where(RosterPublication.week_start < before)
+    return list(session.scalars(query))
+
+
+# How far back records are kept (spec: two years).
+HISTORY = timedelta(days=2 * 365)
+
+
+def own_assignments(
+    session: Session, employee: Employee, *, limit: int, before: tuple[datetime, int] | None
+) -> list[tuple[Assignment, ShiftDemand]]:
+    """The person's own shifts in published weeks, newest first, up to two years back.
+
+    A shift is shown when a week it touches was published, exactly like the published
+    roster, so this never reveals more than that screen does.
+    """
+    first_day = cast(func.timezone(local_time.LOCAL_ZONE.key, ShiftDemand.report_at), Date)
+    # A moment before the end, so a shift ending exactly at midnight does not touch the next day.
+    last_moment = ShiftDemand.end_at - timedelta(microseconds=1)
+    last_day = cast(func.timezone(local_time.LOCAL_ZONE.key, last_moment), Date)
+    in_a_published_week = exists().where(
+        RosterPublication.week_start <= last_day,
+        RosterPublication.week_start + 6 >= first_day,
+    )
+    query = (
+        select(Assignment, ShiftDemand)
+        .join(ShiftDemand, ShiftDemand.id == Assignment.shift_demand_id)
+        .where(
+            Assignment.employee_id == employee.id,
+            ShiftDemand.report_at >= local_time.now() - HISTORY,
+            in_a_published_week,
+        )
+        .order_by(Assignment.start_at.desc(), Assignment.id.desc())
+        .limit(limit)
+    )
+    if before is not None:
+        query = query.where(tuple_(Assignment.start_at, Assignment.id) < before)
+    return [(assignment, shift) for assignment, shift in session.execute(query)]
 
 
 def get_publication(session: Session, week_start: date) -> RosterPublication | None:

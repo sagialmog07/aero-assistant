@@ -1,6 +1,6 @@
 """Roster publication: publish a week and let employees read the published roster."""
 
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
@@ -11,7 +11,7 @@ from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, Limit
 from app.api.shifts import ShiftOut, _shifts_out
-from app.models import JobRole, Platform, RosterPublication
+from app.models import Assignment, JobRole, Platform, RosterPublication, ShiftDemand
 from app.services import publication
 from app.services.shifts import week_shifts_public
 from app.services.weeks import NotAWeekStartError
@@ -60,6 +60,63 @@ class VersionShift(BaseModel):
 class VersionOut(BaseModel):
     number: int
     shifts: list[VersionShift]
+
+
+class PublishedWeeks(BaseModel):
+    weeks: list[PublicationOut]
+    next_before: date | None
+
+
+class MyShift(BaseModel):
+    shift_id: int
+    platform: Platform
+    location: str
+    report_at: datetime
+    takeoff_at: datetime
+    landing_at: datetime
+    end_at: datetime
+    job_role: JobRole
+    position: int  # 1 is the lead
+
+
+class MyShiftsPage(BaseModel):
+    shifts: list[MyShift]
+    next_before: str | None
+
+
+# "<start in microseconds since 1970, UTC>.<assignment id>"
+_Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,18}\.[0-9]{1,9}$")]
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _place(cursor: str) -> tuple[datetime, int]:
+    micros, assignment_id = cursor.split(".")
+    try:
+        return _EPOCH + timedelta(microseconds=int(micros)), int(assignment_id)
+    except OverflowError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_input") from None
+
+
+def _cursor_of(assignment: Assignment) -> str:
+    micros = (assignment.start_at - _EPOCH) // timedelta(microseconds=1)
+    return f"{micros}.{assignment.id}"
+
+
+def _my_shift(assignment: Assignment, shift: ShiftDemand) -> MyShift:
+    def local(moment: datetime) -> datetime:
+        return moment.astimezone(local_time.LOCAL_ZONE)
+
+    return MyShift(
+        shift_id=shift.id,
+        platform=shift.platform,
+        location=shift.location,
+        report_at=local(shift.report_at),
+        takeoff_at=local(shift.takeoff_at),
+        landing_at=local(shift.landing_at),
+        end_at=local(shift.end_at),
+        job_role=assignment.job_role,
+        position=assignment.position,
+    )
 
 
 def _pub_out(pub: RosterPublication) -> PublicationOut:
@@ -134,6 +191,36 @@ def get_publication_version(
         for shift in found.roster
     ]
     return VersionOut(number=found.number, shifts=shifts)
+
+
+@any_user_router.get("/published-weeks")
+def list_published_weeks(
+    login: ReadyLogin, database: DatabaseSession, limit: Limit = 20, before: Day | None = None
+) -> PublishedWeeks:
+    """Which weeks were published, newest first: the list on the history screen."""
+    found = publication.published_weeks(database, limit=limit + 1, before=before)
+    weeks = [_pub_out(row) for row in found[:limit]]
+    return PublishedWeeks(
+        weeks=weeks, next_before=weeks[-1].week_start if len(found) > limit else None
+    )
+
+
+@any_user_router.get("/me/assignments")
+def my_assignments(
+    login: ReadyLogin, database: DatabaseSession, limit: Limit = 30, before: _Cursor = None
+) -> MyShiftsPage:
+    """The caller's own shifts in published weeks, newest first, up to two years back."""
+    found = publication.own_assignments(
+        database,
+        login.employee,
+        limit=limit + 1,
+        before=None if before is None else _place(before),
+    )
+    page = found[:limit]
+    return MyShiftsPage(
+        shifts=[_my_shift(assignment, shift) for assignment, shift in page],
+        next_before=_cursor_of(page[-1][0]) if len(found) > limit else None,
+    )
 
 
 @any_user_router.get("/weeks/{week_start}/publication")

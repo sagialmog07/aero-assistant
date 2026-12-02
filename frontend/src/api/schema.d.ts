@@ -533,6 +533,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Assignments
+         * @description The caller's own shifts in published weeks, newest first, up to two years back.
+         */
+        get: operations["my_assignments_me_assignments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/profile": {
         parameters: {
             query?: never;
@@ -681,6 +701,26 @@ export interface paths {
         post?: never;
         /** Delete Preference */
         delete: operations["delete_preference_preferences__preference_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/published-weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Published Weeks
+         * @description Which weeks were published, newest first: the list on the history screen.
+         */
+        get: operations["list_published_weeks_published_weeks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1884,6 +1924,44 @@ export interface components {
             /** Slot Id */
             slot_id: number;
         };
+        /** MyShift */
+        MyShift: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            job_role: components["schemas"]["JobRole"];
+            /**
+             * Landing At
+             * Format: date-time
+             */
+            landing_at: string;
+            /** Location */
+            location: string;
+            platform: components["schemas"]["Platform"];
+            /** Position */
+            position: number;
+            /**
+             * Report At
+             * Format: date-time
+             */
+            report_at: string;
+            /** Shift Id */
+            shift_id: number;
+            /**
+             * Takeoff At
+             * Format: date-time
+             */
+            takeoff_at: string;
+        };
+        /** MyShiftsPage */
+        MyShiftsPage: {
+            /** Next Before */
+            next_before: string | null;
+            /** Shifts */
+            shifts: components["schemas"]["MyShift"][];
+        };
         /** NewAbsence */
         NewAbsence: {
             /** Details */
@@ -2247,6 +2325,13 @@ export interface components {
              * Format: date
              */
             week_start: string;
+        };
+        /** PublishedWeeks */
+        PublishedWeeks: {
+            /** Next Before */
+            next_before: string | null;
+            /** Weeks */
+            weeks: components["schemas"]["PublicationOut"][];
         };
         /** Reading */
         Reading: {
@@ -3797,6 +3882,40 @@ export interface operations {
             };
         };
     };
+    my_assignments_me_assignments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyShiftsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_profile_me_profile_get: {
         parameters: {
             query?: never;
@@ -4092,6 +4211,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_published_weeks_published_weeks_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedWeeks"];
+                };
             };
             /** @description Validation Error */
             422: {

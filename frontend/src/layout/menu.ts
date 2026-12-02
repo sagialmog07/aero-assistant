@@ -38,6 +38,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
         items: [
           { label: "רכבים", path: "/vehicles" },
           { label: "לוח שנה", path: "/calendar" },
+          { label: "היסטוריה", path: "/history" },
         ],
       },
       {
@@ -71,6 +72,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
       items: [
         { label: "רכבים", path: "/vehicles" },
         { label: "לוח שנה", path: "/calendar" },
+          { label: "היסטוריה", path: "/history" },
       ],
     },
   ];

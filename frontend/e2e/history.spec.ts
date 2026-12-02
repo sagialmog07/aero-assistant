@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+import { checkAxe, loginAs } from "./helpers";
+
+function lastSunday(): string {
+  const day = new Date();
+  day.setDate(day.getDate() - day.getDay() - 7);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
+test.describe("History — looking back", () => {
+  test("a worker opens last week's published roster from the history screen", async ({
+    page,
+    browser,
+  }) => {
+    const week = lastSunday();
+    const manager = await browser.newPage();
+    await loginAs(manager, "manager");
+    const published = await manager.request.post(`/api/weeks/${week}/publish`);
+    expect(published.ok()).toBeTruthy();
+    await manager.close();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAs(page, "worker");
+    await page.goto("/history");
+    await page.getByRole("tab", { name: "סידורים שפורסמו" }).click();
+    await page.locator(`a[href="/weeks/${week}/roster"]`).click();
+
+    await expect(page).toHaveURL(`/weeks/${week}/roster`);
+    await expect(page.getByText(/פורסם ב-/)).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("history page has no axe violations", async ({ page }) => {
+    await loginAs(page, "worker");
+    await page.goto("/history");
+    await expect(page.getByRole("heading", { name: "היסטוריה" })).toBeVisible();
+    await checkAxe(page);
+  });
+});

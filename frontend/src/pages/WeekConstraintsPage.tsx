@@ -17,13 +17,14 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { api, unwrap } from "../api/client";
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
-import { formatWeekRange, weekStartFor } from "../weeks/weekDates";
+import { formatWeekRange, isPastWeek, weekFrom, weekSegment } from "../weeks/weekDates";
+import { WeekNav } from "../weeks/WeekNav";
 
 export function WeekConstraintsPage() {
   const me = useMe();
   const { which } = useParams<{ which: string }>();
-  const resolved = which === "current" || which === "next" ? which : "current";
-  const weekStart = weekStartFor(resolved);
+  const weekStart = weekFrom(which, "current");
+  const past = isPastWeek(weekStart);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deadlineValue, setDeadlineValue] = useState<Date | null>(null);
@@ -66,6 +67,8 @@ export function WeekConstraintsPage() {
         <Title order={2}>אילוצי עובדים — {formatWeekRange(weekStart)}</Title>
       </Group>
 
+      <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/constraints`} />
+
       <ErrorNote error={statusQuery.error} />
       {statusQuery.isLoading && <Loader size="sm" />}
 
@@ -76,29 +79,31 @@ export function WeekConstraintsPage() {
           </Text>
 
           {/* Deadline setter */}
-          <Group align="flex-end" wrap="nowrap">
-            <DateTimePicker
-              label="מועד אחרון לשליחה"
-              valueFormat="DD/MM/YYYY HH:mm"
-              value={
-                deadlineValue ??
-                (status.deadline ? new Date(status.deadline) : null)
-              }
-              onChange={(v) => setDeadlineValue(v ? new Date(v) : null)}
-              style={{ flex: 1 }}
-            />
-            <Button
-              loading={deadlineMutation.isPending}
-              onClick={() =>
-                (deadlineValue ?? (status.deadline ? new Date(status.deadline) : null)) &&
-                deadlineMutation.mutate(
-                  deadlineValue ?? new Date(status.deadline!),
-                )
-              }
-            >
-              קבע מועד
-            </Button>
-          </Group>
+          {!past && (
+            <Group align="flex-end" wrap="nowrap">
+              <DateTimePicker
+                label="מועד אחרון לשליחה"
+                valueFormat="DD/MM/YYYY HH:mm"
+                value={
+                  deadlineValue ??
+                  (status.deadline ? new Date(status.deadline) : null)
+                }
+                onChange={(v) => setDeadlineValue(v ? new Date(v) : null)}
+                style={{ flex: 1 }}
+              />
+              <Button
+                loading={deadlineMutation.isPending}
+                onClick={() =>
+                  (deadlineValue ?? (status.deadline ? new Date(status.deadline) : null)) &&
+                  deadlineMutation.mutate(
+                    deadlineValue ?? new Date(status.deadline!),
+                  )
+                }
+              >
+                קבע מועד
+              </Button>
+            </Group>
+          )}
           <ErrorNote error={deadlineMutation.error} />
 
           <Table highlightOnHover withTableBorder>
@@ -117,7 +122,7 @@ export function WeekConstraintsPage() {
                   style={{ cursor: "pointer" }}
                   onClick={() =>
                     navigate(
-                      `/weeks/${resolved}/constraints/${emp.employee_id}`,
+                      `/weeks/${weekSegment(weekStart)}/constraints/${emp.employee_id}`,
                     )
                   }
                 >
