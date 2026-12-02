@@ -99,6 +99,7 @@ describe("WeekDemandPage", () => {
     const cancelBtn = screen.getByRole("button", { name: /בטל משמרת/i });
     await user.click(cancelBtn);
 
-    expect(screen.getByText(/האם לבטל את המשמרת/)).toBeInTheDocument();
+    // The dialog opens with a transition.
+    expect(await screen.findByText(/האם לבטל את המשמרת/)).toBeInTheDocument();
   });
 });
