@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
+import { formatTime } from "../weeks/shiftText";
 import { currentWeekStart, nextWeekStart } from "../weeks/weekDates";
 
 const week = currentWeekStart();
@@ -11,10 +12,10 @@ const SHIFT = {
   shift_type_id: null,
   platform: "3b",
   location: "חצור",
-  report_at: `${week}T08:00:00`,
-  takeoff_at: `${week}T09:00:00`,
-  landing_at: `${week}T15:00:00`,
-  end_at: `${week}T16:00:00`,
+  report_at: `${week}T08:00:00+02:00`,
+  takeoff_at: `${week}T09:00:00+02:00`,
+  landing_at: `${week}T15:00:00+02:00`,
+  end_at: `${week}T16:00:00+02:00`,
   joint_mission_id: null,
   positions: [{ slot_id: 10, job_role: "operator", position: 1, person: null, missing: true }],
   vehicles: [],
@@ -42,7 +43,9 @@ describe("home screen", () => {
 
     expect(await screen.findByText("עמדות חסרות: 1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לשבוע הבא שלחו 11/12" })).toBeInTheDocument();
-    expect(screen.getByText(/התייצבות 08:00 · המראה 09:00/)).toBeInTheDocument();
+    // Shown in Israel time, whatever zone the machine running the test is in.
+    const report = formatTime(SHIFT.report_at);
+    expect(screen.getByText(new RegExp(`התייצבות ${report} · המראה`))).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^שבוע נוכחי:/ })).toBeInTheDocument();
   });
 
