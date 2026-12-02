@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { IconDevices, IconUserCircle } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 
@@ -54,7 +55,10 @@ export function ProfilePage() {
 
   return (
     <Stack maw={800}>
-      <Title order={2}>הפרופיל שלי</Title>
+      <Group gap="xs">
+        <IconUserCircle aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <Title order={2}>הפרופיל שלי</Title>
+      </Group>
       <ErrorNote error={profile.error} />
       {profile.data && (
         <Card withBorder>
@@ -114,7 +118,10 @@ function MyDevices() {
 
   return (
     <Stack gap="xs">
-      <Title order={3}>המכשירים שלי</Title>
+      <Group gap="xs">
+        <IconDevices aria-hidden size={20} color="var(--mantine-color-orange-6)" />
+        <Title order={3}>המכשירים שלי</Title>
+      </Group>
       <Text size="sm" c="dimmed">
         מכשיר שאבד או שאתם לא מזהים? נתקו אותו.
       </Text>
