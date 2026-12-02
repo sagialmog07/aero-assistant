@@ -10,11 +10,12 @@ import threading
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 
+from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 
 from app import local_time
 from app.db import get_engine
-from app.services import jobs, reminders  # noqa: F401  (registers the handlers)
+from app.services import cleanup, jobs, reminders  # noqa: F401  (registers the handlers)
 
 SAFETY_CHECK_SECONDS = 6 * 60 * 60
 AFTER_AN_ERROR_SECONDS = 60
@@ -35,11 +36,19 @@ def seconds_to_sleep() -> float:
     return min(max(wait, 1), SAFETY_CHECK_SECONDS)
 
 
+def plan_recurring() -> None:
+    """Queue what happens every night, if it is not queued yet."""
+    with Session(get_engine()) as session:
+        cleanup.plan(session)
+        session.commit()
+
+
 def _work(stop: threading.Event) -> None:
     while not stop.is_set():
         # Cleared before looking, so a job added while looking is not missed.
         jobs.wake.clear()
         try:
+            plan_recurring()
             wait: float = seconds_to_sleep()
         except Exception:
             logger.exception("the job worker could not run")
