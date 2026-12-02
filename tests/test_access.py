@@ -99,7 +99,7 @@ def url_of(path: str) -> str:
         "event",
         "run",
     ]
-    return path.format(week_start="2027-01-10", **{f"{name}_id": 1 for name in names})
+    return path.format(week_start="2027-01-10", number=1, **{f"{name}_id": 1 for name in names})
 
 
 def test_every_request_is_in_exactly_one_group() -> None:

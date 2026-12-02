@@ -305,7 +305,8 @@ def test_both_actions_are_recorded(
     accounts.reactivate(session, boss, aviv_account)
     session.commit()
 
-    entries = session.scalars(select(AuditEntry).order_by(AuditEntry.id)).all()
+    about_the_user = select(AuditEntry).where(AuditEntry.action.not_like("roster_%"))
+    entries = session.scalars(about_the_user.order_by(AuditEntry.id)).all()
     assert [(e.action, e.actor_id, e.subject_name, e.after) for e in entries] == [
         (
             audit.Action.USER_DEACTIVATED,

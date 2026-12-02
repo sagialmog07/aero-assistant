@@ -73,7 +73,12 @@ def put_on_shift(office: TestClient, account: UserAccount, session: Session) -> 
 
 def logged(office: TestClient) -> list[tuple[str, Any, Any]]:
     entries = office.get("/audit-log").json()["entries"]
-    return [(e["action"], e["before"], e["after"]) for e in entries]
+    # Manual roster edits, which some tests make as setup, are left out.
+    return [
+        (e["action"], e["before"], e["after"])
+        for e in entries
+        if not e["action"].startswith("roster_")
+    ]
 
 
 def test_a_manager_edits_an_employee(office: TestClient, aviv: UserAccount) -> None:

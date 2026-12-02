@@ -154,6 +154,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/users/{user}/block", None),
     ("POST", "/users/{user}/unblock", None),
     ("GET", "/audit-log", None),
+    ("GET", "/weeks/{week}/publications", None),
+    ("GET", "/weeks/{week}/publications/{number}", None),
     ("POST", "/users/{user}/deactivate", None),
     ("POST", "/users/{user}/reactivate", None),
     (
@@ -225,6 +227,7 @@ def test_only_a_general_manager_may_use_these_requests(
         event=1,
         absence=1,
         run=1,
+        number=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -263,6 +266,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 event="{event_id}",
                 absence="{absence_id}",
                 run="{run_id}",
+                number="{number}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

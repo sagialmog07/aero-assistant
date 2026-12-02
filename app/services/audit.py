@@ -39,6 +39,9 @@ class Action(StrEnum):
     VEHICLE_RESTORED = "vehicle_restored"
     SCHEDULE_RUN = "schedule_run"
     ROSTER_PUBLISHED = "roster_published"
+    ROSTER_ASSIGNED = "roster_assigned"
+    ROSTER_REMOVED = "roster_removed"
+    ROSTER_LEAD_SHARED = "roster_lead_shared"
 
 
 class Subject(StrEnum):
