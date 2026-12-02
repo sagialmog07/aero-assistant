@@ -1,6 +1,11 @@
 """Builds the app: the one place where every part is connected (docs/architecture.md)."""
 
-from fastapi import FastAPI
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, status
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app import features
 from app.api import (
@@ -18,8 +23,16 @@ from app.api import (
     vehicles,
 )
 from app.api.protection import RequestProtection
+from app.config import get_settings
+from app.db import get_session
 
-app = FastAPI(title="Aero-Assistant")
+_docs = get_settings().docs_enabled
+app = FastAPI(
+    title="Aero-Assistant",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 app.add_middleware(RequestProtection)
 errors.install(app)
 app.include_router(auth.router)
@@ -44,6 +57,16 @@ features.install_enabled(app)
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness check: lets hosting and monitoring ask "is the app up?"."""
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def database_health(database: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
+    """Whether the database answers. Do not poll it often: it keeps the database awake (D12)."""
+    try:
+        database.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        raise errors.ApiError(status.HTTP_503_SERVICE_UNAVAILABLE, "database_unavailable") from None
     return {"status": "ok"}
 
 

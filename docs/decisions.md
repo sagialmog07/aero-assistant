@@ -146,6 +146,17 @@ Prices are estimates without tax; check them before paying. About $18 stays in r
 - **Accepted risks:** jobs share a small server with users and stop while it is down. The first request after a quiet period is slower. The free database restores only a few hours back and has a monthly compute limit, so its use is watched.
 - **Open before real staff use the app:** longer restore, either a paid database plan from the reserve or an encrypted daily backup. Check prices and restore windows first.
 
+## D13. Production hardening
+
+**Decided:** 2026-12-02. Carries out D9 for production.
+
+- Security headers, the JSON request log and the static files are added only by the production entry point (`app/serve.py`). The API description is off unless `DOCS_ENABLED` is set.
+- The Content-Security-Policy allows scripts only from the app. Inline styles are allowed, because Mantine needs them, and the two Google Fonts hosts.
+- Besides the lock per username (D6), one network address gets 30 wrong logins per 15 minutes and 30 sign-ups per hour, counted in Postgres. The limits are loose because an office shares one address. IPv6 is counted per /64. Addresses are deleted when their window ends, as soon as anyone next tries.
+- The address is read from `X-Forwarded-For` only as far as `TRUSTED_PROXY_HOPS` proxies; the right number for the host is checked on staging.
+- Logs hold no query, body, cookie or address, and an exception is logged without its message, because database errors quote saved values.
+- **Not yet:** an external error-tracking service.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

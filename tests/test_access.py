@@ -20,6 +20,7 @@ Route = tuple[str, str]
 
 PUBLIC: set[Route] = {
     ("GET", "/health"),
+    ("GET", "/health/db"),
     ("POST", "/auth/signup"),
     ("POST", "/auth/login"),
 }

@@ -6,10 +6,11 @@ Error details are short codes; the screens show the Hebrew text.
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Response, status
+from fastapi import APIRouter, Header, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 
+from app.api.client_address import client_address
 from app.api.deps import (
     Authenticated,
     CurrentLogin,
@@ -22,7 +23,15 @@ from app.api.deps import (
 )
 from app.api.errors import ApiError
 from app.models import PermissionRole
-from app.services import accounts, auth, devices, login_limit, sessions, signup_limit
+from app.services import (
+    accounts,
+    address_limit,
+    auth,
+    devices,
+    login_limit,
+    sessions,
+    signup_limit,
+)
 from app.services.passwords import WeakPasswordError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -112,8 +121,12 @@ def _current_user(login: Login) -> CurrentUser:
 
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
-def sign_up(body: SignupRequest, database: DatabaseSession) -> SignupResponse:
+def sign_up(body: SignupRequest, database: DatabaseSession, request: Request) -> SignupResponse:
     """Open to anyone. The account waits for a manager's approval."""
+    try:
+        address_limit.count(database, address_limit.SIGNUP, client_address(request))
+    except address_limit.AddressLimitError:
+        raise ApiError(status.HTTP_429_TOO_MANY_REQUESTS, "too_many_signups_here") from None
     try:
         accounts.sign_up(
             database,
@@ -156,9 +169,15 @@ def unlock(body: UnlockRequest, login: ManagerLogin, database: DatabaseSession) 
 def log_in(
     body: LoginRequest,
     database: DatabaseSession,
+    request: Request,
     response: Response,
     user_agent: Annotated[str | None, Header()] = None,
 ) -> LoginResponse:
+    address = client_address(request)
+    try:
+        address_limit.count(database, address_limit.LOGIN, address)
+    except address_limit.AddressLimitError:
+        raise _locked() from None
     try:
         account, token = auth.login(
             database, body.username, body.password.get_secret_value(), user_agent
@@ -175,6 +194,7 @@ def log_in(
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
     must_change = account.must_change_password
     database.commit()
+    address_limit.give_back(database, address_limit.LOGIN, address)
     set_session_cookie(response, token)
     return LoginResponse(must_change_password=must_change)
 

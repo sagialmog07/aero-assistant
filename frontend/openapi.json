@@ -5047,6 +5047,29 @@
         "summary": "Health"
       }
     },
+    "/health/db": {
+      "get": {
+        "description": "Whether the database answers. Do not poll it often: it keeps the database awake (D12).",
+        "operationId": "database_health_health_db_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Database Health Health Db Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Database Health"
+      }
+    },
     "/km-updates/pending": {
       "get": {
         "operationId": "list_pending_readings_km_updates_pending_get",

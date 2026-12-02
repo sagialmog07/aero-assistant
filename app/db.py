@@ -30,7 +30,14 @@ def get_engine() -> Engine:
     Created on first use, so importing the app does not require database settings.
     """
     # pool_pre_ping replaces connections the server closed while they sat idle.
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+    # hide_parameters keeps saved values (names, reasons) out of error messages.
+    # connect_timeout makes an unreachable database fail instead of hanging requests.
+    return create_engine(
+        get_settings().database_url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        connect_args={"connect_timeout": 10},
+    )
 
 
 def get_session() -> Iterator[Session]:

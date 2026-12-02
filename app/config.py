@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # The app's own address. Browsers may change data only from a page at this address (D9).
     app_origin: str = "http://localhost:8000"
+    # The interactive API description at /docs. Off unless turned on, so production never has it.
+    docs_enabled: bool = False
+    # How many proxies in front of the app add to X-Forwarded-For. 0 ignores the header.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # After this long, a scheduler run stops and leaves the remaining positions missing.
     scheduler_time_limit_seconds: float = Field(default=10, gt=0, le=60)
 
