@@ -143,7 +143,7 @@ Done means:
 - [x] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
 - [x] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
 - [x] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
-- [ ] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
+- [x] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
 
 ## 9. Frontend
 
