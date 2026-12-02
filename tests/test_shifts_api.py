@@ -270,7 +270,7 @@ def test_cancelling_records_how_long_before_the_start_for_each_worker(
     assert all(p["person"] is None and not p["missing"] for p in cancelled["positions"])
     listed = office.get(f"/weeks/{WEEK}/shifts").json()
     assert listed[0]["cancellation"] == cancellation
-    entry = session.scalars(select(AuditEntry)).one()
+    entry = session.scalars(select(AuditEntry).where(AuditEntry.action == "shift_cancelled")).one()
     assert entry.after is not None
     assert entry.after["notice_minutes"] == 18 * 60
 

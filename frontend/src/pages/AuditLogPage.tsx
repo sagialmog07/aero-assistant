@@ -31,27 +31,40 @@ function formatAt(iso: string) {
   });
 }
 
+// One label for every action in app/services/audit.py; tests/test_error_messages.py checks it.
 const ACTION_LABEL: Record<string, string> = {
-  approve_signup: "אישור הרשמה",
-  reject_signup: "דחיית הרשמה",
-  block_user: "חסימת משתמש",
-  unblock_user: "ביטול חסימה",
-  deactivate_user: "ביטול פעילות",
-  reactivate_user: "הפעלה מחדש",
-  reset_password: "איפוס סיסמה",
-  update_profile: "עדכון פרופיל",
-  approve_absence: "אישור היעדרות",
-  reject_absence: "דחיית היעדרות",
-  approve_km: "אישור ק\"מ",
-  reject_km: "דחיית ק\"מ",
-  change_permission: "שינוי הרשאה",
+  signup_approved: "אישור הרשמה",
+  signup_rejected: "דחיית הרשמה",
+  first_manager_created: "יצירת המנהל הראשון",
+  password_reset: "איפוס סיסמה",
+  user_blocked: "חסימת משתמש",
+  user_unblocked: "שחרור חסימה",
+  user_deactivated: "השבתת משתמש",
+  user_reactivated: "החזרת משתמש לפעילות",
+  login_unlocked: "שחרור כניסה נעולה",
+  signup_places_opened: "פתיחת מקומות הרשמה",
+  km_approved: 'אישור ק"מ',
+  km_rejected: 'דחיית ק"מ',
+  absence_approved: "אישור היעדרות",
+  absence_rejected: "דחיית היעדרות",
+  absence_cancelled: "ביטול היעדרות",
+  deadline_set: "שינוי מועד אחרון",
+  shift_cancelled: "ביטול משמרת",
+  short_break_approved: "אישור מנוחה קצרה",
+  permission_changed: "שינוי הרשאה",
+  certifications_changed: "שינוי הסמכות",
+  vehicle_retired: "הוצאת רכב משימוש",
+  vehicle_restored: "החזרת רכב לשימוש",
+  schedule_run: "הרצת שיבוץ",
+  roster_published: "פרסום סידור",
+  roster_assigned: "שיבוץ ידני",
+  roster_removed: "הסרה מהסידור",
+  roster_lead_shared: "אישור מוביל משותף",
 };
 
 function entryColor(action: string) {
-  if (action.startsWith("reject") || action.includes("block") || action.includes("deactivate"))
-    return "red";
-  if (action.startsWith("approve") || action.includes("unblock") || action.includes("reactivate"))
-    return "green";
+  if (/(rejected|_blocked|deactivated|cancelled|removed|retired)$/.test(action)) return "red";
+  if (/(approved|unblocked|reactivated|restored|assigned|published)$/.test(action)) return "green";
   return "blue";
 }
 

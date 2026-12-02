@@ -297,12 +297,13 @@ def test_an_approved_short_break_is_recorded(
     shift = create(office)
     neighbour = create(office, END + timedelta(hours=4))
     put_on(office, neighbour, aviv)
-    assert session.scalars(select(AuditEntry)).all() == []
+    approvals = select(AuditEntry).where(AuditEntry.action == audit.Action.SHORT_BREAK_APPROVED)
+    assert session.scalars(approvals).all() == []
 
     response = put_on(office, shift, aviv, confirm_short_break=True, worker_agreed=True)
 
     assert response.status_code == 200
-    entry = session.scalars(select(AuditEntry)).one()
+    entry = session.scalars(approvals).one()
     assert (entry.action, entry.actor_id, entry.subject_id) == (
         audit.Action.SHORT_BREAK_APPROVED,
         boss.id,

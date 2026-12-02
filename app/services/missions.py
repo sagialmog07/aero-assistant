@@ -16,7 +16,13 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
-from app.services.assignments import SlotTakenError, check_person, new_assignment
+from app.services import audit
+from app.services.assignments import (
+    SlotTakenError,
+    check_person,
+    new_assignment,
+    record_roster_change,
+)
 from app.services.permissions import require_manager
 
 
@@ -121,4 +127,11 @@ def share_lead(
         if "uq_assignment_roster_slot_id" in str(error.orig):
             raise SlotTakenError from error
         raise
+    record_roster_change(
+        session,
+        audit.Action.ROSTER_LEAD_SHARED,
+        manager,
+        shared,
+        after={"confirmed_unavailable": confirm_unavailable},
+    )
     return shared

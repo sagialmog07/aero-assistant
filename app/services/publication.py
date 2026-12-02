@@ -1,33 +1,114 @@
-"""Roster publication: marking a week's roster as visible to employees."""
+"""Roster publication: marking a week's roster as visible to employees.
 
+Every press of "publish" also keeps a version: a copy of the week as it was shown, with the
+latest scheduler run (and so its seed).
+"""
+
+from collections import defaultdict
 from datetime import date
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import local_time
-from app.models import Employee, RosterPublication
+from app.models import (
+    Assignment,
+    Employee,
+    RosterPublication,
+    RosterPublicationVersion,
+    ScheduleRun,
+    ShiftDemand,
+)
+from app.services import audit
 from app.services.permissions import require_manager
+from app.services.shifts import week_shifts_public
 
 
 def publish_week(session: Session, manager: Employee, week_start: date) -> RosterPublication:
-    """Mark a week's roster as published (upsert). Returns the record."""
+    """Mark a week's roster as published and keep this version of it. Returns the record."""
     require_manager(manager)
     now = local_time.now()
-    existing = session.scalar(
-        select(RosterPublication).where(RosterPublication.week_start == week_start)
+    row = insert(RosterPublication).values(
+        week_start=week_start, published_at=now, published_by_id=manager.id, version=1
     )
-    if existing is not None:
-        existing.published_at = now
-        existing.published_by_id = manager.id
-        return existing
-    pub = RosterPublication(
-        week_start=week_start,
-        published_at=now,
-        published_by_id=manager.id,
+    # One statement that also locks the week's row, so two presses at the same moment take
+    # turns and get different version numbers.
+    session.execute(
+        row.on_conflict_do_update(
+            index_elements=[RosterPublication.week_start],
+            set_={
+                "published_at": now,
+                "published_by_id": manager.id,
+                "version": RosterPublication.version + 1,
+            },
+        )
     )
-    session.add(pub)
-    return pub
+    publication = session.scalars(
+        select(RosterPublication)
+        .where(RosterPublication.week_start == week_start)
+        .execution_options(populate_existing=True)
+    ).one()
+    latest = session.scalar(
+        select(func.max(RosterPublicationVersion.number)).where(
+            RosterPublicationVersion.week_start == week_start
+        )
+    )
+    number = (latest or 0) + 1
+    run_id = session.scalar(
+        select(func.max(ScheduleRun.id)).where(ScheduleRun.week_start == week_start)
+    )
+    session.add(
+        RosterPublicationVersion(
+            week_start=week_start,
+            number=number,
+            published_at=now,
+            published_by_id=manager.id,
+            schedule_run_id=run_id,
+            roster=_copy_of(session, week_start),
+        )
+    )
+    audit.record(
+        session,
+        audit.Action.ROSTER_PUBLISHED,
+        manager,
+        audit.Subject.ROSTER,
+        subject_name=week_start.isoformat(),
+        after={"number": number},
+    )
+    session.flush()
+    return publication
+
+
+def _copy_of(session: Session, week_start: date) -> list[dict[str, Any]]:
+    """The week's shifts, who is on each position and which positions are empty. People are
+    kept by id: they are deactivated and never deleted.
+    """
+    shifts: list[ShiftDemand] = week_shifts_public(session, week_start)
+    query = select(Assignment).where(Assignment.shift_demand_id.in_([s.id for s in shifts]))
+    on_shift: defaultdict[int, dict[int, int]] = defaultdict(dict)
+    for assignment in session.scalars(query):
+        on_shift[assignment.shift_demand_id][assignment.roster_slot_id] = assignment.employee_id
+    return [
+        {
+            "shift_id": shift.id,
+            "platform": shift.platform,
+            "location": shift.location,
+            "report_at": shift.report_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+            "end_at": shift.end_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+            "cancelled": shift.cancelled_at is not None,
+            "positions": [
+                {
+                    "job_role": slot.job_role,
+                    "position": slot.position,
+                    "employee_id": on_shift[shift.id].get(slot.id),
+                }
+                for slot in shift.slots
+            ],
+        }
+        for shift in shifts
+    ]
 
 
 def get_publication(session: Session, week_start: date) -> RosterPublication | None:
@@ -35,3 +116,45 @@ def get_publication(session: Session, week_start: date) -> RosterPublication | N
     return session.scalar(
         select(RosterPublication).where(RosterPublication.week_start == week_start)
     )
+
+
+def versions(
+    session: Session, manager: Employee, week_start: date, *, limit: int, before: int | None
+) -> list[tuple[RosterPublicationVersion, Employee, int | None]]:
+    """Newest first, each with who published it and the seed of its scheduler run."""
+    require_manager(manager)
+    query = (
+        select(RosterPublicationVersion, Employee, ScheduleRun.seed)
+        .join(Employee, Employee.id == RosterPublicationVersion.published_by_id)
+        .outerjoin(ScheduleRun, ScheduleRun.id == RosterPublicationVersion.schedule_run_id)
+        .where(RosterPublicationVersion.week_start == week_start)
+        .order_by(RosterPublicationVersion.number.desc())
+        .limit(limit)
+    )
+    if before is not None:
+        query = query.where(RosterPublicationVersion.number < before)
+    return [(version, person, seed) for version, person, seed in session.execute(query)]
+
+
+def version(
+    session: Session, manager: Employee, week_start: date, number: int
+) -> RosterPublicationVersion | None:
+    require_manager(manager)
+    return session.scalar(
+        select(RosterPublicationVersion).where(
+            RosterPublicationVersion.week_start == week_start,
+            RosterPublicationVersion.number == number,
+        )
+    )
+
+
+def names_in(session: Session, roster: list[dict[str, Any]]) -> dict[int, str]:
+    """The names of the people in a stored version."""
+    ids = {
+        position["employee_id"]
+        for shift in roster
+        for position in shift["positions"]
+        if position["employee_id"] is not None
+    }
+    people = session.scalars(select(Employee).where(Employee.id.in_(ids)))
+    return {person.id: f"{person.first_name} {person.last_name}" for person in people}

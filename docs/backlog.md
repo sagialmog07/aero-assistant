@@ -188,12 +188,12 @@ Done means:
 Done means:
 - [x] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
 - [ ] The scheduler runs as a background job (slice 8) and the UI shows progress
-- [ ] Manual roster edits are written to the audit log
+- [x] Manual roster edits are written to the audit log
 - [x] A manual assignment during a constraint or absence asks the manager to confirm
 - [x] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
 - [x] Test: an employee cannot read an unpublished roster
-- [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
-- [ ] Each publish is kept as a version with the run's seed
+- [x] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
+- [x] Each publish is kept as a version with the run's seed
 - [ ] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
 - [x] Manual edits that would create an overlapping assignment are rejected by the database
 

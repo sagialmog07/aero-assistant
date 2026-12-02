@@ -212,6 +212,13 @@ def assign(
         if "uq_assignment_roster_slot_id" in str(error.orig):
             raise SlotTakenError from error
         raise
+    record_roster_change(
+        session,
+        audit.Action.ROSTER_ASSIGNED,
+        manager,
+        assignment,
+        after={"confirmed_unavailable": confirm_unavailable},
+    )
     if short_breaks:
         audit.record(
             session,
@@ -235,8 +242,38 @@ def assign(
     return assignment
 
 
+def record_roster_change(
+    session: Session,
+    action: audit.Action,
+    manager: Employee,
+    assignment: Assignment,
+    *,
+    after: dict[str, object] | None = None,
+) -> None:
+    """One manual edit of the roster. Never the reason of a constraint."""
+    person = session.get_one(Employee, assignment.employee_id)
+    day = assignment.start_at.astimezone(local_time.LOCAL_ZONE).date()
+    place = {
+        "employee_id": person.id,
+        "job_role": assignment.job_role,
+        "position": assignment.position,
+    }
+    removed = action == audit.Action.ROSTER_REMOVED
+    audit.record(
+        session,
+        action,
+        manager,
+        audit.Subject.SHIFT,
+        subject_id=assignment.shift_demand_id,
+        subject_name=f"{day.isoformat()} {person.first_name} {person.last_name}",
+        before=place if removed else None,
+        after=None if removed else {**place, **(after or {})},
+    )
+
+
 def unassign(session: Session, manager: Employee, assignment: Assignment) -> None:
     require_manager(manager)
+    record_roster_change(session, audit.Action.ROSTER_REMOVED, manager, assignment)
     session.delete(assignment)
     session.flush()
 

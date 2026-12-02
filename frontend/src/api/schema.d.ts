@@ -1235,6 +1235,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Publication Versions
+         * @description Every time the week was published, newest first.
+         */
+        get: operations["list_publication_versions_weeks__week_start__publications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/publications/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Publication Version
+         * @description The week exactly as that publish showed it.
+         */
+        get: operations["get_publication_version_weeks__week_start__publications__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/publish": {
         parameters: {
             query?: never;
@@ -2568,6 +2608,68 @@ export interface components {
             vehicle_id: number;
             /** Vehicle Name */
             vehicle_name: string;
+        };
+        /** VersionEntry */
+        VersionEntry: {
+            /** Number */
+            number: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By Name */
+            published_by_name: string;
+            /** Schedule Run Id */
+            schedule_run_id: number | null;
+            /** Seed */
+            seed: number | null;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Number */
+            number: number;
+            /** Shifts */
+            shifts: components["schemas"]["VersionShift"][];
+        };
+        /** VersionPage */
+        VersionPage: {
+            /** Next Before */
+            next_before: number | null;
+            /** Versions */
+            versions: components["schemas"]["VersionEntry"][];
+        };
+        /** VersionPosition */
+        VersionPosition: {
+            /** Employee Id */
+            employee_id: number | null;
+            /** Employee Name */
+            employee_name: string | null;
+            job_role: components["schemas"]["JobRole"];
+            /** Position */
+            position: number;
+        };
+        /** VersionShift */
+        VersionShift: {
+            /** Cancelled */
+            cancelled: boolean;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Location */
+            location: string;
+            platform: components["schemas"]["Platform"];
+            /** Positions */
+            positions: components["schemas"]["VersionPosition"][];
+            /**
+             * Report At
+             * Format: date-time
+             */
+            report_at: string;
+            /** Shift Id */
+            shift_id: number;
         };
         /** WarningsOut */
         WarningsOut: {
@@ -5197,6 +5299,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_publication_versions_weeks__week_start__publications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: number | null;
+            };
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_publication_version_weeks__week_start__publications__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                number: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionOut"];
                 };
             };
             /** @description Validation Error */

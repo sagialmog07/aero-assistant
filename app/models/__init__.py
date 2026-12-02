@@ -8,7 +8,7 @@ from app.models.calendar import Absence, CalendarEvent
 from app.models.common import ApprovalStatus, JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
-from app.models.publication import RosterPublication
+from app.models.publication import RosterPublication, RosterPublicationVersion
 from app.models.schedule import Algorithm, ScheduleRun
 from app.models.session import UserSession
 from app.models.shift import (
@@ -44,6 +44,7 @@ __all__ = [
     "PermissionRole",
     "Platform",
     "RosterPublication",
+    "RosterPublicationVersion",
     "RosterSlot",
     "ScheduleRun",
     "ShiftDemand",
