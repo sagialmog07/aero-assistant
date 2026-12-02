@@ -16,6 +16,12 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
 @pytest.fixture(autouse=True)
+def no_background_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests run jobs themselves, whatever the local .env says."""
+    monkeypatch.setenv("RUN_JOBS", "false")
+
+
+@pytest.fixture(autouse=True)
 def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """The real settings make each hash slow on purpose, and most tests create users.
 

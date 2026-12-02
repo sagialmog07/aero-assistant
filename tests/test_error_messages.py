@@ -92,3 +92,23 @@ def test_every_audit_action_has_a_hebrew_label() -> None:
     labelled = set(re.findall(r"^\s+([a-z_]+): ", block, re.MULTILINE))
 
     assert labelled == {action.value for action in Action}
+
+
+def notification_kinds() -> set[str]:
+    """Every kind passed to `notify`, collected from the source."""
+    found = set()
+    for path in (ROOT / "app").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Call) and _name(node) == "notify" and len(node.args) > 2:
+                kind = node.args[2]
+                assert isinstance(kind, ast.Constant), f"{path.name}: spell the kind out"
+                found.add(str(kind.value))
+    return found
+
+
+def test_every_notification_kind_has_a_hebrew_sentence() -> None:
+    source = (ROOT / "frontend" / "src" / "notifications" / "describe.ts").read_text()
+    block = source.split("const KINDS", 1)[1].split("\n};", 1)[0]
+    described = set(re.findall(r"^  ([a-z_]+): \(", block, re.MULTILINE))
+
+    assert described == notification_kinds()

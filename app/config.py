@@ -25,6 +25,8 @@ class Settings(BaseSettings):
         default="http://localhost:8000",
         validation_alias=AliasChoices("app_origin", "render_external_url"),
     )
+    # Run timed jobs in this process. The production entry point always does (app/serve.py).
+    run_jobs: bool = False
     # The interactive API description at /docs. Off unless turned on, so production never has it.
     docs_enabled: bool = False
     # How many proxies in front of the app add to X-Forwarded-For. 0 ignores the header.
