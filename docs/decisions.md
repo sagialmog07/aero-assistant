@@ -115,6 +115,15 @@ Both run on the same input and are compared on: number of missing slots, how man
 - **Removable:** it lives in `app/features/staffing_suggestions/`, and core code never imports it (`tests/test_architecture.py`). Its packages are an optional extra. Removing it: see `docs/architecture.md`.
 - **Rules out:** an LLM choosing assignments; sending names to an outside service; a separate vector database.
 
+## D11. Hosting: one container on Render
+
+**Decided:** 2026-12-02. Completes D1 and D9, which did not name a host.
+
+- One Docker image (`Dockerfile`) serves the built frontend and the API (under `/api`) from `app/serve.py`.
+- It runs on Render in Frankfurt, next to a Neon database in the same region.
+- **Why:** one address, as D9 requires, with no proxy rules to keep in step, and the same image can be run and checked locally.
+- **Rules out:** hosting the frontend and the API as separate services, which needs a forwarding rule between them.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

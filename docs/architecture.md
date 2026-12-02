@@ -7,6 +7,7 @@ How the code is organised, where new code goes, and how to add or remove a featu
 ```
 app/
   main.py        builds the app: the only place that connects every part
+  serve.py       production entry point: the API under /api, the built frontend elsewhere
   config.py      settings from environment variables
   db.py          database engine, sessions, naming rules for constraints
   local_time.py  "now" and weeks in Israel time (tests replace "now")
