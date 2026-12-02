@@ -1,5 +1,5 @@
 // Service worker: cache the app shell, never cache /api requests.
-const CACHE = "aero-v1";
+const CACHE = "aero-v2";
 
 // On install: pre-cache the entry point.
 self.addEventListener("install", (event) => {

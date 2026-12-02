@@ -168,7 +168,7 @@ Done means:
 - [x] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
 - [x] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [x] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
-- [ ] Installable on a phone as a PWA
+- [x] Installable on a phone as a PWA
 
 ## 10. CP-SAT
 
