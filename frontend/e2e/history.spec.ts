@@ -33,6 +33,19 @@ test.describe("History — looking back", () => {
     await expect(page.getByText(/פורסם ב-/)).toBeVisible({ timeout: 10_000 });
   });
 
+  test("both home screens have no axe violations", async ({ page, browser }) => {
+    await loginAs(page, "worker");
+    await expect(page.getByRole("heading", { name: "המשמרות הקרובות שלי" })).toBeVisible();
+    await checkAxe(page);
+    // The accessibility checker needs a page that has its own context.
+    const context = await browser.newContext();
+    const manager = await context.newPage();
+    await loginAs(manager, "manager");
+    await expect(manager.getByRole("heading", { name: /^שבוע נוכחי:/ })).toBeVisible();
+    await checkAxe(manager);
+    await context.close();
+  });
+
   test("history page has no axe violations", async ({ page }) => {
     await loginAs(page, "worker");
     await page.goto("/history");
