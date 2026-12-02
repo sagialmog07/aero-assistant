@@ -2,7 +2,7 @@
 
 A crew scheduling system for UAV operations: employees submit weekly constraints and preferences, the coordinator enters client demands, and the system builds a weekly roster that respects hard constraints (availability, certifications, mandatory roles) and tries to honor preferences.
 
-**Status:** early implementation. The backend scaffold (FastAPI, tooling, local database, CI) is in place; features follow the slices in [`docs/backlog.md`](docs/backlog.md).
+**Status:** the core app works locally (accounts, constraints, client demand, vehicles, calendar, the greedy scheduler, publishing). Next: deployment, history, notifications. Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
 
 ## Docs
 
@@ -10,6 +10,7 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 - [`docs/architecture.md`](docs/architecture.md): where code goes, and how to add or remove a feature
 - [`docs/decisions.md`](docs/decisions.md): technical decisions
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
+- [`docs/runbook.md`](docs/runbook.md): deploying, releasing, rolling back, restoring
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
 
 ## GitHub settings

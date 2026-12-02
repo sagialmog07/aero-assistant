@@ -15,7 +15,9 @@ if context.config.config_file_name is not None:
 def run_migrations() -> None:
     # The URL comes from the environment, so no password is ever written in alembic.ini.
     # Only "online" mode (a live database connection) is supported.
-    engine = create_engine(get_settings().database_url, poolclass=pool.NullPool)
+    settings = get_settings()
+    url = settings.migration_database_url or settings.database_url
+    engine = create_engine(url, poolclass=pool.NullPool)
 
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=Base.metadata)

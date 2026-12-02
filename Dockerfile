@@ -24,4 +24,5 @@ USER app
 EXPOSE 8000
 # The host chooses the port through PORT. The app writes its own request log, and reads the
 # client's address itself (TRUSTED_PROXY_HOPS), so uvicorn does neither.
-CMD ["sh", "-c", "exec uvicorn app.serve:production --factory --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --no-proxy-headers"]
+# MIGRATE_ON_START is for a host with no separate release step (Render's free instances).
+CMD ["sh", "-c", "if [ \"$MIGRATE_ON_START\" = true ]; then python -m app.release || exit 1; fi; exec uvicorn app.serve:production --factory --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --no-proxy-headers"]
