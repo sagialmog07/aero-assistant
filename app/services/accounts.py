@@ -14,6 +14,7 @@ from app.models import Assignment, DriverLicense, Employee, PermissionRole, User
 from app.services import audit
 from app.services.assignments import remove_future_assignments
 from app.services.login_limit import clear_attempts, count_attempt, forget_attempts
+from app.services.notifications import manager_ids, notify
 from app.services.passwords import hash_password, verify_password
 from app.services.permissions import require_manager
 from app.services.sessions import revoke_all
@@ -113,6 +114,12 @@ def sign_up(
     take_place(session)
     session.add(account)
     session.flush()
+    notify(
+        session,
+        manager_ids(session),
+        "signup_requested",
+        {"name": f"{account.requested_first_name} {account.requested_last_name}"},
+    )
     return account
 
 

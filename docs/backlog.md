@@ -140,9 +140,9 @@ Done means:
 - [x] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
 - [x] A notification table: each user's in-app inbox, read and unread
 - [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
-- [ ] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
-- [ ] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
-- [ ] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
+- [x] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
+- [x] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
+- [x] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
 - [ ] Nightly cleanup: data older than 2 years (rosters, constraints with their reasons, absences, audit rows) and sessions unused for 400 days are deleted (tested)
 
 ## 9. Frontend
@@ -156,7 +156,7 @@ Done means:
 - [x] Error codes from the API are shown as Hebrew messages
 - [x] The service worker never caches API responses, and logging out clears what the app stored
 - [x] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
-- [ ] Login and sign-up screens; managers are notified of new sign-up requests
+- [x] Login and sign-up screens; managers are notified of new sign-up requests
 - [x] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
 - [x] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [x] Missing slots shown in red with the word "חסר"
@@ -194,7 +194,7 @@ Done means:
 - [x] Test: an employee cannot read an unpublished roster
 - [x] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
 - [x] Each publish is kept as a version with the run's seed
-- [ ] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
+- [x] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
 - [x] Manual edits that would create an overlapping assignment are rejected by the database
 
 ## 12. Production readiness
