@@ -8,6 +8,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { IconHistory } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -126,7 +127,10 @@ export function AuditLogPage() {
 
   return (
     <Stack maw={800}>
-      <Title order={2}>יומן פעולות</Title>
+      <Group gap="xs">
+        <IconHistory aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <Title order={2}>יומן פעולות</Title>
+      </Group>
 
       <ErrorNote error={query.error} />
       {query.isLoading && <Loader size="sm" />}
