@@ -9,6 +9,7 @@ import { AuditLogPage } from "./pages/AuditLogPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ComingSoon } from "./pages/ComingSoon";
 import { EmployeeConstraintsPage } from "./pages/EmployeeConstraintsPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
 import { MyWeekPage } from "./pages/MyWeekPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
           { path: "weeks/:which/roster", element: <PublishedRosterPage /> },
           { path: "vehicles", element: <VehiclesPage /> },
           { path: "calendar", element: <CalendarPage /> },
+          { path: "history", element: <HistoryPage /> },
           { path: "signups", element: <SignupsPage /> },
           { path: "users", element: <UsersPage /> },
           { path: "shift-types", element: <ShiftTypesPage /> },

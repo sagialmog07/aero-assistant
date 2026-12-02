@@ -23,7 +23,7 @@ import type { components } from "../api/schema";
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { ConstraintFormModal } from "../weeks/ConstraintFormModal";
-import { formatWeekRange, weekStartFor } from "../weeks/weekDates";
+import { formatWeekRange, isPastWeek, weekFrom } from "../weeks/weekDates";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 type PreferenceOut = components["schemas"]["PreferenceOut"];
@@ -56,8 +56,8 @@ function formatDT(iso: string): string {
 export function EmployeeConstraintsPage() {
   const me = useMe();
   const { which, employeeId } = useParams<{ which: string; employeeId: string }>();
-  const resolved = which === "current" || which === "next" ? which : "current";
-  const weekStart = weekStartFor(resolved);
+  const weekStart = weekFrom(which, "current");
+  const past = isPastWeek(weekStart);
   const empId = Number(employeeId);
   const queryClient = useQueryClient();
   const qk = ["employee-week", weekStart, empId];
@@ -161,13 +161,15 @@ export function EmployeeConstraintsPage() {
           <Stack gap="xs">
             <Group justify="space-between">
               <Text fw={600}>אילוצים</Text>
-              <Button
-                size="compact-sm"
-                leftSection={<IconPlus size={14} />}
-                onClick={() => setAddConstraintOpen(true)}
-              >
-                הוסף אילוץ
-              </Button>
+              {!past && (
+                <Button
+                  size="compact-sm"
+                  leftSection={<IconPlus size={14} />}
+                  onClick={() => setAddConstraintOpen(true)}
+                >
+                  הוסף אילוץ
+                </Button>
+              )}
             </Group>
 
             {week.constraints.length === 0 ? (
@@ -199,7 +201,7 @@ export function EmployeeConstraintsPage() {
                         </Badge>
                       )}
                     </Stack>
-                    <Group gap={4} wrap="nowrap">
+                    <Group gap={4} wrap="nowrap" display={past ? "none" : undefined}>
                       <Tooltip label="ערוך">
                         <ActionIcon
                           size="sm"
@@ -243,7 +245,7 @@ export function EmployeeConstraintsPage() {
                     variant="light"
                     size="lg"
                     rightSection={
-                      <ActionIcon
+                      past ? undefined : <ActionIcon
                         size="xs"
                         variant="transparent"
                         color="gray"
@@ -268,12 +270,14 @@ export function EmployeeConstraintsPage() {
               <NumberInput
                 min={0}
                 max={7}
+                disabled={past}
                 style={{ width: 100 }}
                 defaultValue={week.manager_desired_shifts ?? week.desired_shifts ?? 0}
                 {...desiredForm.getInputProps("desired")}
               />
               <Button
                 size="sm"
+                disabled={past}
                 loading={desiredMutation.isPending}
                 onClick={() => desiredMutation.mutate(desiredForm.values.desired)}
               >

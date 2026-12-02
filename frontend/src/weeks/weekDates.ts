@@ -73,3 +73,40 @@ function localDay(dateStr: string): Date {
   const parts = dateStr.split("-").map(Number);
   return new Date(parts[0]!, parts[1]! - 1, parts[2]);
 }
+
+/**
+ * The week named in the address: "current", "next", or the date of a Sunday such as
+ * "2027-01-10". Anything else gives the fallback.
+ */
+export function weekFrom(which: string | undefined, fallback: "current" | "next"): string {
+  if (which === "current" || which === "next") return weekStartFor(which);
+  if (which && /^20\d\d-\d\d-\d\d$/.test(which)) {
+    const day = localDay(which);
+    // The second check refuses dates such as 2027-02-31, which would roll over.
+    if (day.getDay() === 0 && toLocalDate(day) === which) return which;
+  }
+  return weekStartFor(fallback);
+}
+
+/** How a week is written in an address. */
+export function weekSegment(weekStart: string): string {
+  if (weekStart === currentWeekStart()) return "current";
+  if (weekStart === nextWeekStart()) return "next";
+  return weekStart;
+}
+
+export function addWeeks(weekStart: string, count: number): string {
+  const day = localDay(weekStart);
+  day.setDate(day.getDate() + 7 * count);
+  return toLocalDate(day);
+}
+
+/** The Sunday that starts the week of a "YYYY-MM-DD" date. */
+export function weekOf(date: string): string {
+  return sundayOf(localDay(date));
+}
+
+/** A week that has ended. It is shown for looking back, not for editing. */
+export function isPastWeek(weekStart: string): boolean {
+  return weekStart < currentWeekStart();
+}

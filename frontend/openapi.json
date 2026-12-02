@@ -1186,6 +1186,89 @@
         "title": "MissingOut",
         "type": "object"
       },
+      "MyShift": {
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "landing_at": {
+            "format": "date-time",
+            "title": "Landing At",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "report_at": {
+            "format": "date-time",
+            "title": "Report At",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "takeoff_at": {
+            "format": "date-time",
+            "title": "Takeoff At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shift_id",
+          "platform",
+          "location",
+          "report_at",
+          "takeoff_at",
+          "landing_at",
+          "end_at",
+          "job_role",
+          "position"
+        ],
+        "title": "MyShift",
+        "type": "object"
+      },
+      "MyShiftsPage": {
+        "properties": {
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/MyShift"
+            },
+            "title": "Shifts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shifts",
+          "next_before"
+        ],
+        "title": "MyShiftsPage",
+        "type": "object"
+      },
       "NewAbsence": {
         "additionalProperties": false,
         "properties": {
@@ -2112,6 +2195,35 @@
           "published_by_id"
         ],
         "title": "PublicationOut",
+        "type": "object"
+      },
+      "PublishedWeeks": {
+        "properties": {
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/PublicationOut"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weeks",
+          "next_before"
+        ],
+        "title": "PublishedWeeks",
         "type": "object"
       },
       "Reading": {
@@ -5453,6 +5565,85 @@
         ]
       }
     },
+    "/me/assignments": {
+      "get": {
+        "description": "The caller's own shifts in published weeks, newest first, up to two years back.",
+        "operationId": "my_assignments_me_assignments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{1,18}\\.[0-9]{1,9}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyShiftsPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Assignments",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
     "/me/profile": {
       "get": {
         "operationId": "my_profile_me_profile_get",
@@ -6001,6 +6192,85 @@
         "summary": "Change Preference",
         "tags": [
           "availability"
+        ]
+      }
+    },
+    "/published-weeks": {
+      "get": {
+        "description": "Which weeks were published, newest first: the list on the history screen.",
+        "operationId": "list_published_weeks_published_weeks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedWeeks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Published Weeks",
+        "tags": [
+          "roster"
         ]
       }
     },

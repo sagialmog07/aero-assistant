@@ -24,7 +24,8 @@ import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { ConstraintFormModal } from "../weeks/ConstraintFormModal";
 import { PreferenceFormModal } from "../weeks/PreferenceFormModal";
-import { formatWeekRange, weekStartFor } from "../weeks/weekDates";
+import { formatWeekRange, isPastWeek, weekFrom } from "../weeks/weekDates";
+import { WeekNav } from "../weeks/WeekNav";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 type PreferenceOut = components["schemas"]["PreferenceOut"];
@@ -57,8 +58,8 @@ function formatDT(iso: string): string {
 export function MyWeekPage() {
   const me = useMe();
   const { which } = useParams<{ which: string }>();
-  const resolved = which === "current" || which === "next" ? which : "next";
-  const weekStart = weekStartFor(resolved);
+  const weekStart = weekFrom(which, "next");
+  const past = isPastWeek(weekStart);
   const queryClient = useQueryClient();
   const qk = ["my-week", weekStart];
 
@@ -138,6 +139,7 @@ export function MyWeekPage() {
   });
 
   const week = weekQuery.data;
+  const editable = !!week?.editable && !past;
 
   // Sync desired field when week loads
   if (week && desired === 0 && (week.desired_shifts ?? 0) !== 0) {
@@ -159,6 +161,8 @@ export function MyWeekPage() {
     <Stack maw={700}>
       <Title order={2}>האילוצים שלי — {formatWeekRange(weekStart)}</Title>
 
+      <WeekNav weekStart={weekStart} to={(segment) => `/me/weeks/${segment}`} />
+
       <ErrorNote error={weekQuery.error} />
       {weekQuery.isLoading && <Loader size="sm" />}
 
@@ -167,7 +171,7 @@ export function MyWeekPage() {
           {week.deadline && (
             <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light">
               מועד אחרון לשליחה: {formatDT(week.deadline)}
-              {!week.editable && " — עבר המועד"}
+              {!editable && " — עבר המועד"}
             </Alert>
           )}
 
@@ -175,7 +179,7 @@ export function MyWeekPage() {
           <Stack gap="xs">
             <Group justify="space-between">
               <Text fw={600}>אילוצים</Text>
-              {week.editable && (
+              {editable && (
                 <Button
                   size="compact-sm"
                   leftSection={<IconPlus size={14} />}
@@ -210,7 +214,7 @@ export function MyWeekPage() {
                         </Badge>
                       )}
                     </Stack>
-                    {week.editable && !c.set_by_manager && (
+                    {editable && !c.set_by_manager && (
                       <Group gap={4} wrap="nowrap">
                         <Tooltip label="ערוך">
                           <ActionIcon
@@ -245,7 +249,7 @@ export function MyWeekPage() {
           <Stack gap="xs">
             <Group justify="space-between">
               <Text fw={600}>ימים מועדפים</Text>
-              {week.editable && (
+              {editable && (
                 <Button
                   size="compact-sm"
                   leftSection={<IconPlus size={14} />}
@@ -268,7 +272,7 @@ export function MyWeekPage() {
                     variant="light"
                     size="lg"
                     rightSection={
-                      week.editable && !p.set_by_manager ? (
+                      editable && !p.set_by_manager ? (
                         <ActionIcon
                           size="xs"
                           variant="transparent"
@@ -296,11 +300,11 @@ export function MyWeekPage() {
                 min={0}
                 max={7}
                 style={{ width: 100 }}
-                disabled={!week.editable}
+                disabled={!editable}
                 value={desired || (week.desired_shifts ?? 0)}
                 onChange={(v) => setDesired(Number(v))}
               />
-              {week.editable && (
+              {editable && (
                 <Button
                   size="sm"
                   loading={desiredMutation.isPending}
@@ -319,7 +323,7 @@ export function MyWeekPage() {
           </Stack>
 
           {/* Submit */}
-          {week.editable && (
+          {editable && (
             <Stack gap="xs">
               <Button
                 size="md"
@@ -345,7 +349,7 @@ export function MyWeekPage() {
             </Stack>
           )}
 
-          {week.submitted && !week.editable && (
+          {week.submitted && !editable && (
             <Badge color="green" variant="light" size="lg">
               השבוע נשלח ✓
             </Badge>

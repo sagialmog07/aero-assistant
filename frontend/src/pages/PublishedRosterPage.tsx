@@ -7,40 +7,22 @@ import { api, unwrap } from "../api/client";
 import { useMe } from "../auth/session";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { WeekNav } from "../weeks/WeekNav";
 import {
   formatDayHeader,
   formatWeekRange,
   weekDays,
-  weekStartFor,
+  weekFrom,
 } from "../weeks/weekDates";
+import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
 
-const PLATFORM: Record<string, string> = { "2c": "2C", "3b": "3B" };
-const ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
-
-function roleName(pos: PositionOut): string {
-  const base = ROLE[pos.job_role] ?? pos.job_role;
-  if (pos.position === 1) {
-    return pos.job_role === "operator" ? "מנהל משמרת" : "מוביל טכני";
-  }
-  return `${base} ${pos.position}`;
-}
-
-function formatTime(isoString: string): string {
-  return new Date(isoString).toLocaleTimeString("he-IL", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jerusalem",
-  });
-}
-
 export function PublishedRosterPage() {
   const me = useMe();
   const { which } = useParams<{ which: string }>();
-  const resolved = which === "current" || which === "next" ? which : "current";
-  const weekStart = weekStartFor(resolved);
+  const weekStart = weekFrom(which, "current");
 
   const publicationQuery = useQuery({
     queryKey: ["publication", weekStart],
@@ -88,6 +70,8 @@ export function PublishedRosterPage() {
           </Text>
         )}
       </Stack>
+
+      <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/roster`} />
 
       {publicationQuery.isLoading && <Loader size="sm" />}
 
@@ -156,7 +140,7 @@ function ReadPositionRow({ pos }: { pos: PositionOut }) {
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" ps="xs">
       <Text size="sm" c="dimmed" style={{ minWidth: 120 }}>
-        {roleName(pos)}:
+        {roleName(pos.job_role, pos.position)}:
       </Text>
       {pos.person ? (
         <Text size="sm" style={{ flex: 1 }}>

@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Alert,
   Badge,
   Button,
   Card,
@@ -21,34 +22,27 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
+import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
 import { WarningsPanel } from "../weeks/WarningsPanel";
+import { WeekNav } from "../weeks/WeekNav";
 import {
   formatDayHeader,
   formatWeekRange,
+  isPastWeek,
   weekDays,
-  weekStartFor,
+  weekFrom,
 } from "../weeks/weekDates";
+import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
 
-const PLATFORM: Record<string, string> = { "2c": "2C", "3b": "3B" };
-const ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
-
-function roleName(pos: PositionOut): string {
-  const base = ROLE[pos.job_role] ?? pos.job_role;
-  if (pos.position === 1) {
-    return pos.job_role === "operator" ? "מנהל משמרת" : "מוביל טכני";
-  }
-  return `${base} ${pos.position}`;
-}
-
 export function WeekPlanPage() {
   const me = useMe();
   const { which } = useParams<{ which: string }>();
-  const resolved = (which === "current" || which === "next") ? which : "current";
-  const weekStart = weekStartFor(resolved);
+  const weekStart = weekFrom(which, "current");
+  const past = isPastWeek(weekStart);
   const queryClient = useQueryClient();
 
   const shiftsQuery = useQuery({
@@ -151,17 +145,29 @@ export function WeekPlanPage() {
             </Text>
           )}
         </Stack>
-        <Group gap="xs" wrap="nowrap">
-          <Button
-            leftSection={<IconSend size={16} />}
-            variant={publicationQuery.data != null ? "light" : "filled"}
-            onClick={() => setPublishConfirm(true)}
-          >
-            {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
-          </Button>
-          <RunSchedulerButton weekStart={weekStart} />
-        </Group>
+        {!past && (
+          <Group gap="xs" wrap="nowrap">
+            <Button
+              leftSection={<IconSend size={16} />}
+              variant={publicationQuery.data != null ? "light" : "filled"}
+              onClick={() => setPublishConfirm(true)}
+            >
+              {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
+            </Button>
+            <RunSchedulerButton weekStart={weekStart} />
+          </Group>
+        )}
       </Group>
+
+      <Group justify="space-between">
+        <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/plan`} />
+        {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
+      </Group>
+      {past && (
+        <Alert variant="light" color="gray">
+          שבוע שהסתיים: לצפייה בלבד
+        </Alert>
+      )}
 
       <ErrorNote error={shiftsQuery.error} />
       {shiftsQuery.isLoading && <Loader size="sm" />}
@@ -182,6 +188,7 @@ export function WeekPlanPage() {
                 {dayShifts.map((shift) => (
                   <ShiftPlanCard
                     key={shift.id}
+                    readOnly={past}
                     shift={shift}
                     onAssign={(slot) => setAssignTarget({ shift, slot })}
                     onRemove={(slot) => setRemoveTarget({ shift, slot })}
@@ -193,7 +200,7 @@ export function WeekPlanPage() {
         );
       })}
 
-      {warningsQuery.data && (
+      {warningsQuery.data && !past && (
         <WarningsPanel warnings={warningsQuery.data} />
       )}
 
@@ -243,7 +250,7 @@ export function WeekPlanPage() {
             <Text size="sm">
               האם להסיר את {removeTarget.slot.person?.first_name}{" "}
               {removeTarget.slot.person?.last_name} מ
-              {roleName(removeTarget.slot)}?
+              {roleName(removeTarget.slot.job_role, removeTarget.slot.position)}?
             </Text>
             <ErrorNote error={removeMutation.error} />
             <Group justify="flex-end">
@@ -267,10 +274,12 @@ export function WeekPlanPage() {
 
 function ShiftPlanCard({
   shift,
+  readOnly,
   onAssign,
   onRemove,
 }: {
   shift: ShiftOut;
+  readOnly: boolean;
   onAssign: (slot: PositionOut) => void;
   onRemove: (slot: PositionOut) => void;
 }) {
@@ -295,6 +304,7 @@ function ShiftPlanCard({
           <PositionRow
             key={pos.slot_id}
             pos={pos}
+            readOnly={readOnly}
             onAssign={() => onAssign(pos)}
             onRemove={() => onRemove(pos)}
           />
@@ -306,35 +316,43 @@ function ShiftPlanCard({
 
 function PositionRow({
   pos,
+  readOnly,
   onAssign,
   onRemove,
 }: {
   pos: PositionOut;
+  readOnly: boolean;
   onAssign: () => void;
   onRemove: () => void;
 }) {
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" ps="xs">
       <Text size="sm" c="dimmed" style={{ minWidth: 120 }}>
-        {roleName(pos)}:
+        {roleName(pos.job_role, pos.position)}:
       </Text>
       {pos.person ? (
         <Group gap={4} wrap="nowrap" style={{ flex: 1 }}>
           <Text size="sm" style={{ flex: 1 }}>
             {pos.person.first_name} {pos.person.last_name}
           </Text>
-          <Tooltip label="הסר מהמשמרת">
-            <ActionIcon
-              size="xs"
-              variant="subtle"
-              color="red"
-              aria-label="הסר מהמשמרת"
-              onClick={onRemove}
-            >
-              <IconUserMinus size={14} />
-            </ActionIcon>
-          </Tooltip>
+          {!readOnly && (
+            <Tooltip label="הסר מהמשמרת">
+              <ActionIcon
+                size="xs"
+                variant="subtle"
+                color="red"
+                aria-label="הסר מהמשמרת"
+                onClick={onRemove}
+              >
+                <IconUserMinus size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
         </Group>
+      ) : pos.missing && readOnly ? (
+        <Badge color="red" variant="light" style={{ flex: 1 }}>
+          חסר
+        </Badge>
       ) : pos.missing ? (
         <Button
           size="compact-xs"
@@ -352,12 +370,4 @@ function PositionRow({
       )}
     </Group>
   );
-}
-
-function formatTime(isoString: string): string {
-  return new Date(isoString).toLocaleTimeString("he-IL", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jerusalem",
-  });
 }
