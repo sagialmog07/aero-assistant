@@ -4,8 +4,8 @@
   "description": "מערכת שיבוץ משמרות לצוות UAV",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1c7ed6",
+  "background_color": "#FFF4EB",
+  "theme_color": "#C2410C",
   "dir": "rtl",
   "lang": "he",
   "icons": [
