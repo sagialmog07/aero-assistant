@@ -19,6 +19,12 @@ services:
         sync: false
       - key: MIGRATE_ON_START # free instances have no release step
         value: "true"
+      - key: VAPID_PUBLIC_KEY # phone notifications; may stay empty
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT # mailto: address the push services may write to
+        sync: false
       - key: TRUSTED_PROXY_HOPS # checked on staging, see the runbook
         value: "1"
 
@@ -36,6 +42,12 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: VAPID_PUBLIC_KEY # phone notifications; may stay empty
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT # mailto: address the push services may write to
         sync: false
       - key: TRUSTED_PROXY_HOPS
         value: "1"

@@ -1,5 +1,5 @@
 // Service worker: cache the app shell, never cache /api requests.
-const CACHE = "aero-v2";
+const CACHE = "aero-v3";
 
 // On install: pre-cache the entry point.
 self.addEventListener("install", (event) => {
@@ -40,4 +40,28 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(event.request)),
     );
   }
+});
+
+// A push only says that something is new; the message itself is read inside the app.
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    self.registration.showNotification("Aero-Assistant", {
+      body: "יש לך הודעה חדשה",
+      icon: "/icons/icon-192.png",
+      tag: "aero-message",
+      dir: "rtl",
+      lang: "he",
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((open) => {
+      const [first] = open;
+      if (first) return first.navigate("/notifications").then((client) => client && client.focus());
+      return self.clients.openWindow("/notifications");
+    }),
+  );
 });

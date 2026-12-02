@@ -9,6 +9,7 @@ import { formatDateTime } from "../lib/dates";
 import { ErrorNote } from "../layout/ErrorNote";
 import { describe } from "../notifications/describe";
 import { INBOX, UNREAD } from "../notifications/keys";
+import { PushSwitch } from "../notifications/PushSwitch";
 
 /** The person's messages, newest first. Opening the screen marks them read. */
 export function NotificationsPage() {
@@ -41,6 +42,7 @@ export function NotificationsPage() {
         <IconBell aria-hidden size={24} color="var(--mantine-color-orange-6)" />
         <Title order={2}>הודעות</Title>
       </Group>
+      <PushSwitch />
       <ErrorNote error={inbox.error} />
       {inbox.isLoading && <Loader size="sm" />}
       {inbox.isSuccess && found.length === 0 && (

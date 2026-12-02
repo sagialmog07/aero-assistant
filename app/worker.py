@@ -15,7 +15,7 @@ from starlette.applications import Starlette
 
 from app import local_time
 from app.db import get_engine
-from app.services import cleanup, jobs, reminders  # noqa: F401  (registers the handlers)
+from app.services import cleanup, jobs, push, reminders  # noqa: F401  (registers the handlers)
 
 SAFETY_CHECK_SECONDS = 6 * 60 * 60
 AFTER_AN_ERROR_SECONDS = 60

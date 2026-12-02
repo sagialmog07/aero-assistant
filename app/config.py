@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,11 @@ class Settings(BaseSettings):
         default="http://localhost:8000",
         validation_alias=AliasChoices("app_origin", "render_external_url"),
     )
+    # Phone notifications (web push). Off while either key is empty. Make a pair with
+    # `python -m app.cli push-keys`. The subject is how a push service can reach the owner.
+    vapid_public_key: str | None = None
+    vapid_private_key: SecretStr | None = None
+    vapid_subject: str = "mailto:admin@example.com"
     # Run timed jobs in this process. The production entry point always does (app/serve.py).
     run_jobs: bool = False
     # The interactive API description at /docs. Off unless turned on, so production never has it.

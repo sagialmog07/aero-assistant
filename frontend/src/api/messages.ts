@@ -68,6 +68,8 @@ export const messages: Record<string, string> = {
   too_many_attempts: "יותר מדי ניסיונות. נסו שוב בעוד 15 דקות",
   too_many_constraints: "הגעתם למספר האילוצים המרבי לשבוע (50)",
   too_many_signups_here: "יותר מדי הרשמות מהרשת הזאת. נסו שוב בעוד שעה",
+  push_not_set_up: "התראות לטלפון עדיין לא הוגדרו",
+  unknown_push_service: "הדפדפן הזה משתמש בשירות התראות שלא נתמך",
   too_many_pending: "יש לכם כבר 20 בקשות היעדרות ממתינות",
   too_many_shifts: "כמות המשמרות גבוהה מהמותר",
   username_taken: "שם המשתמש תפוס",

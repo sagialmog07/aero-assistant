@@ -3,11 +3,16 @@
 uv run python -m app.cli create-manager
 uv run python -m app.cli reset-manager-password    # when every manager is locked out
 uv run python -m app.cli unblock                   # unblock a manager
+uv run python -m app.cli push-keys                 # keys for phone notifications
 """
 
+import base64
+import os
 import sys
 from getpass import getpass
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,7 +20,8 @@ from app.db import get_engine
 from app.services import accounts
 from app.services.passwords import WeakPasswordError
 
-USAGE = "usage: python -m app.cli create-manager | reset-manager-password | unblock"
+USAGE = "usage: python -m app.cli create-manager | reset-manager-password | unblock | push-keys"
+PUSH_KEYS_FILE = ".env.push-keys"  # ignored by git, like every .env file
 
 
 def create_manager() -> int:
@@ -97,7 +103,34 @@ def unblock() -> int:
     return 0
 
 
+def push_keys() -> int:
+    """A new key pair for phone notifications, written to a file only the owner can read.
+
+    Written and not printed, so the secret does not stay in the terminal's history.
+    """
+    private = ec.generate_private_key(ec.SECP256R1())
+    secret = private.private_numbers().private_value.to_bytes(32, "big")
+    public = private.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+    )
+    try:
+        handle = os.open(PUSH_KEYS_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        print(f"{PUSH_KEYS_FILE} already exists. Delete it first.", file=sys.stderr)
+        return 1
+    with os.fdopen(handle, "w") as file:
+        file.write(f"VAPID_PUBLIC_KEY={_base64(public)}\n")
+        file.write(f"VAPID_PRIVATE_KEY={_base64(secret)}\n")
+    print(f"Written to {PUSH_KEYS_FILE}. Copy both lines to the host, then delete the file.")
+    return 0
+
+
+def _base64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
 COMMANDS = {
+    "push-keys": push_keys,
     "create-manager": create_manager,
     "reset-manager-password": reset_manager_password,
     "unblock": unblock,
