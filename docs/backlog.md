@@ -232,3 +232,12 @@ Done means:
 - [ ] The questions are answered with the coordinator, using example weeks
 - [ ] The decision is recorded in `docs/decisions.md`, and `docs/spec.md` is updated if behavior changes
 - [ ] Agreed changes are implemented with tests, and neither a hard rule nor reproducibility by seed is lost
+
+## 14. Shift reports
+
+**Goal:** write a shift's summary by the department's form and take it away as a PDF (D15).
+
+Done means:
+- [x] A screen with the form's rubrics, a draft kept on the device, and a finished view
+- [x] The report downloads as a PDF with correct Hebrew, and can be shared from a phone
+- [x] Nothing about a report is sent to the server (tested)
