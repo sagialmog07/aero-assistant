@@ -150,22 +150,22 @@ Done means:
 **Goal:** the Hebrew right-to-left web app for both modes, installable as a PWA (D3).
 
 Done means:
-- [ ] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
+- [x] React and TypeScript app, RTL, designs from Google Stitch cleaned up by hand
 - [x] JS test runner chosen and added to `CLAUDE.md`; Dependabot covers npm
 - [x] The API client and its types are generated from the backend's OpenAPI description
 - [x] Error codes from the API are shown as Hebrew messages
-- [ ] The service worker never caches API responses, and logging out clears what the app stored
-- [ ] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
+- [x] The service worker never caches API responses, and logging out clears what the app stored
+- [x] Users screen with password reset, blocking (showing the warning about upcoming shifts) and deactivation
 - [ ] Login and sign-up screens; managers are notified of new sign-up requests
-- [ ] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
+- [x] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
 - [x] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [x] Missing slots shown in red with the word "חסר"
 - [ ] When staffing suggestions are on (slice 7): pressing a missing slot shows who to ask, the "asked: agreed / declined" buttons, and a screen for the managers' guide
-- [ ] Manager screen for shift types, and picking a type when adding a shift
+- [x] Manager screen for shift types, and picking a type when adding a shift
 - [x] Warnings shown to the manager, with approval for short breaks and for a shared lead
-- [ ] Employees are shown the constraint editing deadline
+- [x] Employees are shown the constraint editing deadline
 - [ ] Notification inbox in the app, and a prompt to allow phone notifications
-- [ ] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
+- [x] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
 - [ ] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [ ] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [ ] Installable on a phone as a PWA
@@ -189,13 +189,13 @@ Done means:
 - [x] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
 - [ ] The scheduler runs as a background job (slice 8) and the UI shows progress
 - [ ] Manual roster edits are written to the audit log
-- [ ] A manual assignment during a constraint or absence asks the manager to confirm (the rule is in place; the screen is not)
-- [ ] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
-- [ ] Test: an employee cannot read an unpublished roster
+- [x] A manual assignment during a constraint or absence asks the manager to confirm
+- [x] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)
+- [x] Test: an employee cannot read an unpublished roster
 - [ ] Publishing is allowed while shifts miss requirements; the gaps stay marked in red
 - [ ] Each publish is kept as a version with the run's seed
 - [ ] A change after publishing notifies everyone on the affected shifts: both the shift a person left and the one they joined (tested)
-- [ ] Manual edits that would create an overlapping assignment are rejected by the database
+- [x] Manual edits that would create an overlapping assignment are rejected by the database
 
 ## 12. Production readiness
 

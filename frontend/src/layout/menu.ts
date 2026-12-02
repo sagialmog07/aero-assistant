@@ -1,4 +1,4 @@
-/** The side menu of each mode (spec §3). Items not built yet lead to a "coming soon" page. */
+/** The side menu of each mode (spec §3). Unknown addresses lead to a "coming soon" page. */
 
 export interface MenuItem {
   label: string;
