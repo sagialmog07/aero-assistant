@@ -294,10 +294,10 @@ export function VehiclesPage() {
               <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
                 <Group gap="xs">
                   <Text fw={600} size="sm">{v.name}</Text>
-                  <Badge size="xs" variant="light">{v.plate_number}</Badge>
+                  <Badge size="xs" variant="light" ff="monospace">{v.plate_number}</Badge>
                   <Badge size="xs" variant="dot">{LICENSE[v.license_required]}</Badge>
                 </Group>
-                <Text size="xs" c="dimmed">
+                <Text size="xs" c="dimmed" ff="monospace">
                   {v.km?.toLocaleString("he-IL") ?? "—"} ק"מ
                   {v.updated_by && ` · עודכן ע"י ${v.updated_by}`}
                 </Text>
@@ -346,7 +346,7 @@ export function VehiclesPage() {
                     {r.lower && <Badge size="xs" color="red" ms="xs">נמוך</Badge>}
                   </Table.Td>
                   <Table.Td>{r.submitted_by}</Table.Td>
-                  <Table.Td>{r.km.toLocaleString("he-IL")} ק"מ</Table.Td>
+                  <Table.Td ff="monospace">{r.km.toLocaleString("he-IL")} ק"מ</Table.Td>
                   <Table.Td>
                     {new Date(r.submitted_at).toLocaleDateString("he-IL")}
                   </Table.Td>
