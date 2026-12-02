@@ -37,6 +37,7 @@ uv run python -m app.cli reset-manager-password   # every manager locked out: te
 uv run python -m app.cli unblock           # every manager locked out: unblock one
 uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
 uv run python -m app.main > frontend/openapi.json      # after changing a request: then npm run api-types
+docker build -t aero-assistant .           # the production image (web app and API, D11)
 ```
 
 Frontend, in `frontend/` (Node 22.12 or later; `npm ci` installs from `package-lock.json`):

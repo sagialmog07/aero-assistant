@@ -1,0 +1,50 @@
+"""The production entry point: the web app and the API at one address (D9, D11).
+
+The API is mounted under `/api` and the built frontend is served from every other path.
+In development this file is not used: Vite serves the pages and forwards `/api` instead.
+"""
+
+from pathlib import Path
+
+from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
+from starlette.responses import Response
+from starlette.routing import Mount
+from starlette.staticfiles import StaticFiles
+from starlette.types import Scope
+
+from app.main import app as api
+
+DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+# The build puts a hash of the content in each file name under assets/, so those never change.
+_FOREVER = "public, max-age=31536000, immutable"
+# The page and the service worker keep their names, so the browser must ask whether they changed.
+_ASK_EVERY_TIME = "no-cache"
+
+
+class WebApp(StaticFiles):
+    """Files of the built frontend. Any other address gets the page, which routes it itself."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        built_asset = Path(path).parts[:1] == ("assets",)
+        try:
+            response = await super().get_response(path, scope)
+        except HTTPException as error:
+            # A missing script must stay a 404, not turn into a page the browser cannot run.
+            if error.status_code != 404 or built_asset:
+                raise
+            response = await super().get_response("index.html", scope)
+        response.headers["Cache-Control"] = _FOREVER if built_asset else _ASK_EVERY_TIME
+        return response
+
+
+def create_app(dist: Path = DIST) -> Starlette:
+    """A factory, so importing this module does not require a built frontend.
+
+    A mounted app's startup and shutdown hooks do not run. If the API ever needs them,
+    they must be passed to this outer app.
+    """
+    return Starlette(
+        routes=[Mount("/api", app=api), Mount("/", app=WebApp(directory=dist, html=True))]
+    )

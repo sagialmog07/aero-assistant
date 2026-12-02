@@ -1,0 +1,16 @@
+# Only what the image needs is sent to the build, so .env and other local files stay out.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!app
+!migrations
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/coverage
+**/__pycache__
+**/.env
+**/.env.*
