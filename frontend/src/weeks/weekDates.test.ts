@@ -8,6 +8,7 @@ import {
   nextWeekStart,
   toLocalDate,
   isPastWeek,
+  israelDay,
   weekDays,
   weekFrom,
   weekOf,
@@ -99,5 +100,14 @@ describe("weeks in the address", () => {
     expect(weekOf("2027-01-16")).toBe("2027-01-10");
     expect(isPastWeek(addWeeks(currentWeekStart(), -1))).toBe(true);
     expect(isPastWeek(currentWeekStart())).toBe(false);
+  });
+});
+
+describe("days are Israel's days", () => {
+  it("whatever zone the device is in", () => {
+    expect(israelDay("2027-01-09T23:30:00+02:00")).toBe("2027-01-09");
+    expect(israelDay("2027-01-09T22:30:00Z")).toBe("2027-01-10");
+    expect(israelDay("2027-07-09T20:59:00Z")).toBe("2027-07-09");
+    expect(israelDay("2027-07-09T21:00:00Z")).toBe("2027-07-10");
   });
 });

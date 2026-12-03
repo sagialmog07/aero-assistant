@@ -26,13 +26,7 @@ import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
 import { WarningsPanel } from "../weeks/WarningsPanel";
 import { WeekNav } from "../weeks/WeekNav";
-import {
-  formatDayHeader,
-  formatWeekRange,
-  isPastWeek,
-  weekDays,
-  weekFrom,
-} from "../weeks/weekDates";
+import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
 import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -128,9 +122,9 @@ export function WeekPlanPage() {
   }
 
   function shiftsForDay(day: Date): ShiftOut[] {
-    const dayStr = day.toDateString();
+    const dayStr = toLocalDate(day);
     return shifts
-      .filter((s) => !s.cancellation && new Date(s.report_at).toDateString() === dayStr)
+      .filter((s) => !s.cancellation && israelDay(s.report_at) === dayStr)
       .sort((a, b) => new Date(a.report_at).getTime() - new Date(b.report_at).getTime());
   }
 

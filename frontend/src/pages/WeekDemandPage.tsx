@@ -21,7 +21,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { ShiftFormModal } from "../weeks/ShiftFormModal";
-import { formatDayHeader, nextWeekStart, weekDays } from "../weeks/weekDates";
+import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../weeks/weekDates";
 import { formatWeekRange } from "../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -96,8 +96,8 @@ export function WeekDemandPage() {
   }
 
   function shiftsForDay(day: Date): ShiftOut[] {
-    const dayStr = day.toDateString();
-    return shifts.filter((s) => new Date(s.report_at).toDateString() === dayStr);
+    const dayStr = toLocalDate(day);
+    return shifts.filter((s) => israelDay(s.report_at) === dayStr);
   }
 
   return (

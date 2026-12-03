@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 
 import { touches } from "../calendar/touches";
 import { fakeServer, openApp, WORKER } from "../test/render";
-import { toLocalDate } from "../weeks/weekDates";
+import { israelDay } from "../weeks/weekDates";
 
-const today = toLocalDate(new Date());
+const today = israelDay(new Date());
 const EVENT = {
   id: 7,
   title: "ישיבת צוות",
   description: null,
-  start_at: `${today}T10:00:00`,
-  end_at: `${today}T12:00:00`,
+  start_at: `${today}T10:00:00+02:00`,
+  end_at: `${today}T12:00:00+02:00`,
   kind: "event",
   version: 1,
 };
@@ -36,10 +36,13 @@ describe("calendar month view", () => {
   });
 
   it("marks every day an entry touches", () => {
-    const night = { start_at: "2027-01-09T22:00:00", end_at: "2027-01-10T06:00:00" };
+    const night = { start_at: "2027-01-09T22:00:00+02:00", end_at: "2027-01-10T06:00:00+02:00" };
     expect(["2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"].map((d) => touches(night, d)))
       .toEqual([false, true, true, false]);
-    const untilMidnight = { start_at: "2027-01-09T22:00:00", end_at: "2027-01-10T00:00:00" };
+    const untilMidnight = {
+      start_at: "2027-01-09T22:00:00+02:00",
+      end_at: "2027-01-10T00:00:00+02:00",
+    };
     expect(touches(untilMidnight, "2027-01-10")).toBe(false);
   });
 });

@@ -9,12 +9,7 @@ import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { RosterGrid } from "../weeks/RosterGrid";
 import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
-import {
-  currentWeekStart,
-  formatDayHeader,
-  formatWeekRange,
-  nextWeekStart,
-} from "../weeks/weekDates";
+import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../weeks/weekDates";
 
 export function HomePage() {
   const { data: me } = useMe();
@@ -106,7 +101,7 @@ function WorkerHome() {
       {coming.map((shift) => (
         <Card key={shift.shift_id} withBorder p="sm">
           <Text size="sm" fw={600}>
-            {formatDayHeader(new Date(shift.report_at))}
+            {formatDayHeader(localDay(israelDay(shift.report_at)))}
           </Text>
           <Group gap="xs">
             <Text size="sm">

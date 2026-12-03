@@ -24,7 +24,7 @@ import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { ConstraintFormModal } from "../weeks/ConstraintFormModal";
 import { PreferenceFormModal } from "../weeks/PreferenceFormModal";
-import { formatWeekRange, isPastWeek, weekFrom } from "../weeks/weekDates";
+import { formatWeekRange, isPastWeek, localDay, weekFrom } from "../weeks/weekDates";
 import { WeekNav } from "../weeks/WeekNav";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
@@ -41,8 +41,7 @@ const DAYS_HE: Record<string, string> = {
 };
 
 function dayName(dateStr: string): string {
-  const d = new Date(dateStr);
-  return DAYS_HE[String(d.getDay())] ?? dateStr;
+  return DAYS_HE[String(localDay(dateStr).getDay())] ?? dateStr;
 }
 
 function formatDT(iso: string): string {

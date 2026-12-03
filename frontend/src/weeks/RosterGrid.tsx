@@ -2,7 +2,7 @@ import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
 import { formatTime, PLATFORM, roleName } from "./shiftText";
-import { formatDayHeader, toLocalDate, weekDays } from "./weekDates";
+import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 
@@ -13,7 +13,7 @@ export function RosterGrid({ weekStart, shifts }: { weekStart: string; shifts: S
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 4, xl: 7 }} spacing="xs">
       {weekDays(weekStart).map((day) => {
         const found = shifts
-          .filter((s) => !s.cancellation && toLocalDate(new Date(s.report_at)) === toLocalDate(day))
+          .filter((s) => !s.cancellation && israelDay(s.report_at) === toLocalDate(day))
           .sort((a, b) => a.report_at.localeCompare(b.report_at));
         return (
           <Stack key={day.toISOString()} gap="xs">
