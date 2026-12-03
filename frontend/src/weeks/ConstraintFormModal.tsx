@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { NO_SENSITIVE_DETAILS } from "./privacyNote";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 
@@ -108,6 +109,7 @@ export function ConstraintFormModal({
             label="סיבה *"
             required
             maxLength={100}
+            description={NO_SENSITIVE_DETAILS}
             placeholder="חתונה, מחויבות משפחתית..."
             {...form.getInputProps("reason")}
           />

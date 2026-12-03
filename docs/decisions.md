@@ -225,7 +225,7 @@ If the data must stay in Israel, the same Docker image runs elsewhere:
 
 AWS and Google were chosen in the government's Nimbus tender and build regions in Israel. Whether a government company may buy through it was not confirmed.
 
-**Decision:** none yet. Hosting is settled when an organization takes the app into use; until then, no real staff data is put in an outside cloud. Render and Neon remain fine for a demo with made-up data.
+**Decision** (2026-12-03): when an organization takes the app into use, it runs on **Google Cloud in Tel Aviv** (`me-west1`): the same image on Cloud Run, with Cloud SQL for PostgreSQL. This replaces D11 for real data. The move is made only then; its price in that region still has to be worked out, and the background worker (D12) needs an instance that is always on. Until then no real staff data is put in an outside cloud, and Render with Neon remains fine for a demo with made-up data. The free-text fields tell users not to write medical or other sensitive information.
 
 ### Sources
 
