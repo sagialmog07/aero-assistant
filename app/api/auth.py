@@ -4,7 +4,7 @@ Error details are short codes; the screens show the Hebrew text.
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Header, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -50,6 +50,8 @@ class SignupRequest(BaseModel):
     username: str = Field(min_length=1, max_length=_MAX_INPUT)
     # SecretStr is not stripped: spaces are part of a password.
     password: SecretStr = Field(max_length=_MAX_INPUT)
+    # Nobody can ask for an account without agreeing to the terms of use.
+    accept_terms: Literal[True]
 
 
 class SignupResponse(BaseModel):
@@ -136,6 +138,7 @@ def sign_up(body: SignupRequest, database: DatabaseSession, request: Request) ->
             work_email=body.work_email,
             username=body.username,
             password=body.password.get_secret_value(),
+            accepted_terms=accounts.TERMS_VERSION,
         )
         database.commit()
     except accounts.UsernameTakenError:
