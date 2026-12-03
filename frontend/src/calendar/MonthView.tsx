@@ -6,7 +6,7 @@ import { type ReactNode, useState } from "react";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
-import { toLocalDate } from "../weeks/weekDates";
+import { israelDay, toLocalDate } from "../weeks/weekDates";
 import { touches } from "./touches";
 
 export type CalendarEntry =
@@ -20,8 +20,8 @@ function monthBounds(day: string): [string, string] {
 
 /** A month at a time, past or coming. Days with something are marked; choosing one lists it. */
 export function MonthView({ renderEntry }: { renderEntry: (entry: CalendarEntry) => ReactNode }) {
-  const [shown, setShown] = useState(() => toLocalDate(new Date()));
-  const [chosen, setChosen] = useState(() => toLocalDate(new Date()));
+  const [shown, setShown] = useState(() => israelDay(new Date()));
+  const [chosen, setChosen] = useState(() => israelDay(new Date()));
   const [from, to] = monthBounds(shown);
   const month = useQuery({
     queryKey: ["calendar", from],

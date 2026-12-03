@@ -11,12 +11,7 @@ import { isManager, useMe } from "../auth/session";
 import { formatDateTime } from "../lib/dates";
 import { ErrorNote } from "../layout/ErrorNote";
 import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
-import {
-  formatDayHeader,
-  formatWeekRange,
-  weekOf,
-  weekSegment,
-} from "../weeks/weekDates";
+import { formatDayHeader, formatWeekRange, israelDay, localDay, weekOf, weekSegment } from "../weeks/weekDates";
 
 type MyShift = components["schemas"]["MyShift"];
 
@@ -172,7 +167,7 @@ function MyShifts() {
 }
 
 function MyShiftCard({ shift, upcoming }: { shift: MyShift; upcoming: boolean }) {
-  const day = new Date(shift.report_at);
+  const day = localDay(israelDay(shift.report_at));
   return (
     <Card withBorder p="sm">
       <Group justify="space-between" mb={4}>

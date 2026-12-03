@@ -23,14 +23,27 @@ export function toLocalDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+const ISRAEL = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jerusalem",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * The date in Israel ("YYYY-MM-DD") of a moment, wherever the device is: the department
+ * counts days there (spec).
+ */
+export function israelDay(moment: string | Date): string {
+  return ISRAEL.format(new Date(moment));
+}
+
 export function currentWeekStart(): string {
-  return sundayOf(new Date());
+  return weekOf(israelDay(new Date()));
 }
 
 export function nextWeekStart(): string {
-  const next = new Date();
-  next.setDate(next.getDate() - next.getDay() + 7);
-  return toLocalDate(next);
+  return addWeeks(currentWeekStart(), 1);
 }
 
 export function weekStartFor(which: "current" | "next"): string {
@@ -68,7 +81,8 @@ export function dayIndexOf(isoDatetime: string): number {
   return new Date(isoDatetime).getDay();
 }
 
-function localDay(dateStr: string): Date {
+/** A "YYYY-MM-DD" date as a Date object, for asking its day of the week or showing it. */
+export function localDay(dateStr: string): Date {
   // Parse as local midnight, not UTC (avoids off-by-one with timezone offsets)
   const parts = dateStr.split("-").map(Number);
   return new Date(parts[0]!, parts[1]! - 1, parts[2]);
