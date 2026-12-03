@@ -25,6 +25,7 @@ import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { type CalendarEntry, MonthView } from "../calendar/MonthView";
 import { ErrorNote } from "../layout/ErrorNote";
+import { NO_SENSITIVE_DETAILS } from "../weeks/privacyNote";
 
 type EventOut = components["schemas"]["EventOut"];
 
@@ -109,6 +110,7 @@ function AbsenceFormModal({
             label="סיבה *"
             required
             maxLength={100}
+            description={NO_SENSITIVE_DETAILS}
             {...form.getInputProps("reason")}
           />
           <Textarea
