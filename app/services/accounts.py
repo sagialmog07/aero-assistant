@@ -21,6 +21,9 @@ from app.services.permissions import require_manager
 from app.services.sessions import revoke_all
 from app.services.signup_limit import take_place
 
+# The terms of use shown at sign-up (frontend/src/auth/terms.ts). Change both together.
+TERMS_VERSION = "2026-12-03"
+
 
 class UsernameTakenError(Exception):
     """Another account has this username."""
@@ -99,6 +102,7 @@ def sign_up(
     work_email: str,
     username: str,
     password: str,
+    accepted_terms: str | None = None,
 ) -> UserAccount:
     """Anyone may call this. The account can do nothing until it is approved.
 
@@ -112,6 +116,9 @@ def sign_up(
         username=username,
         password=password,
     )
+    if accepted_terms is not None:
+        account.terms_version = accepted_terms
+        account.terms_accepted_at = datetime.now(UTC)
     take_place(session)
     session.add(account)
     session.flush()

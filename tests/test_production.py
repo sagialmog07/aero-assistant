@@ -173,6 +173,7 @@ def test_one_address_cannot_sign_up_endlessly(client: TestClient) -> None:
             "work_email": f"p{number}@example.com",
             "username": f"person{number}",
             "password": "weak",  # refused attempts count too
+            "accept_terms": True,
         }
         response = client.post("/auth/signup", json=body)
         return response.status_code, response.json().get("code")

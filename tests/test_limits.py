@@ -91,6 +91,7 @@ def sign_up(client: TestClient, number: int = 1, changes: dict[str, str] | None 
         "work_email": f"new{number}@example.com",
         "username": f"new{number}",
         "password": PASSWORD,
+        "accept_terms": True,
     }
     response: Response = client.post("/auth/signup", json=body | (changes or {}))
     return response

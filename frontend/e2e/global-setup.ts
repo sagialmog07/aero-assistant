@@ -33,6 +33,7 @@ export default async function globalSetup() {
       first_name: E2E_WORKER.first_name,
       last_name: E2E_WORKER.last_name,
       work_email: E2E_WORKER.work_email,
+      accept_terms: true,
     },
   });
   if (!signupRes.ok() && signupRes.status() !== 409) {

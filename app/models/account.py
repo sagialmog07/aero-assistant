@@ -27,6 +27,11 @@ class UserAccount(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # Which terms of use the user agreed to when signing up, and when. Empty for accounts
+    # made without the sign-up screen.
+    terms_version: Mapped[str | None]
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     requested_first_name: Mapped[str | None]
     requested_last_name: Mapped[str | None]
     requested_email: Mapped[str | None] = mapped_column()
@@ -47,6 +52,9 @@ class UserAccount(Base):
         # Empty values do not count as duplicates, so this covers pending requests.
         Index("uq_user_account_requested_email_lower", func.lower(requested_email), unique=True),
         CheckConstraint("trim(username) <> ''", name="username_not_blank"),
+        CheckConstraint(
+            "(terms_version IS NULL) = (terms_accepted_at IS NULL)", name="terms_version_and_time"
+        ),
         CheckConstraint(
             "trim(requested_first_name) <> '' AND trim(requested_last_name) <> '' "
             "AND trim(requested_email) <> ''",

@@ -6,7 +6,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
-import { NO_SENSITIVE_DETAILS } from "./privacyNote";
 
 type PreferenceOut = components["schemas"]["PreferenceOut"];
 
@@ -87,7 +86,6 @@ export function PreferenceFormModal({
           />
           <TextInput
             label="הערה"
-            description={NO_SENSITIVE_DETAILS}
             maxLength={200}
             placeholder="הערה (אופציונלי)"
             {...form.getInputProps("note")}

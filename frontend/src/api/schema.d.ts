@@ -2650,6 +2650,11 @@ export interface components {
         };
         /** SignupRequest */
         SignupRequest: {
+            /**
+             * Accept Terms
+             * @constant
+             */
+            accept_terms: true;
             /** First Name */
             first_name: string;
             /** Last Name */

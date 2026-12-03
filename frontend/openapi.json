@@ -2839,6 +2839,11 @@
       },
       "SignupRequest": {
         "properties": {
+          "accept_terms": {
+            "const": true,
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
           "first_name": {
             "maxLength": 1024,
             "minLength": 1,
@@ -2876,7 +2881,8 @@
           "last_name",
           "work_email",
           "username",
-          "password"
+          "password",
+          "accept_terms"
         ],
         "title": "SignupRequest",
         "type": "object"

@@ -104,6 +104,7 @@ def test_sign_ups_come_in_pages_oldest_first(office: TestClient) -> None:
                     "work_email": f"{username}@example.com",
                     "username": username,
                     "password": "Correct-horse",
+                    "accept_terms": True,
                 },
             )
             assert response.status_code == 201, response.json()
