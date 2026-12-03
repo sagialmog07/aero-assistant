@@ -10,6 +10,7 @@ from app.api.errors import ApiError
 from app.config import get_settings
 from app.db import get_session
 from app.models import Employee, UserAccount, UserSession
+from app.services.passwords import is_too_old
 from app.services.permissions import NotAManagerError, require_manager
 from app.services.sessions import find_session, record_use
 
@@ -82,9 +83,16 @@ def current_login(login: Authenticated, database: DatabaseSession, response: Res
 CurrentLogin = Annotated[Login, Depends(current_login)]
 
 
+def password_change_due(account: UserAccount) -> bool:
+    """A temporary password, or one older than the allowed age."""
+    return account.must_change_password or is_too_old(
+        account.password_changed_at, get_settings().password_max_age_days
+    )
+
+
 def ready_login(login: CurrentLogin) -> Login:
     """A logged-in user who may use the app."""
-    if login.account.must_change_password:
+    if password_change_due(login.account):
         raise ApiError(status.HTTP_403_FORBIDDEN, "password_change_required")
     return login
 

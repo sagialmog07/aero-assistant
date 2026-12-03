@@ -25,6 +25,9 @@ class Settings(BaseSettings):
         default="http://localhost:8000",
         validation_alias=AliasChoices("app_origin", "render_external_url"),
     )
+    # Every user chooses a new password after this many days: the data security regulations
+    # ask for at least every six months (D16). 0 turns it off.
+    password_max_age_days: int = Field(default=180, ge=0, le=3650)
     # Phone notifications (web push). Off while either key is empty. Make a pair with
     # `python -m app.cli push-keys`. The subject is how a push service can reach the owner.
     vapid_public_key: str | None = None

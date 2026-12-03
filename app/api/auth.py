@@ -19,6 +19,7 @@ from app.api.deps import (
     ManagerLogin,
     ReadyLogin,
     clear_session_cookie,
+    password_change_due,
     set_session_cookie,
 )
 from app.api.errors import ApiError
@@ -192,7 +193,7 @@ def log_in(
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
     except auth.DeactivatedAccountError:
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
-    must_change = account.must_change_password
+    must_change = password_change_due(account)
     database.commit()
     address_limit.give_back(database, address_limit.LOGIN, address)
     set_session_cookie(response, token)

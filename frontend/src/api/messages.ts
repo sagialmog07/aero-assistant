@@ -49,7 +49,7 @@ export const messages: Record<string, string> = {
   not_the_same_mission: "המשמרות לא שייכות לאותה משימה",
   partner_flight_outside_hours: "שעות הטיסה של המשמרת השנייה במשימה לא נכנסות בשעות החדשות",
   overlap: "העובד כבר משובץ למשמרת חופפת",
-  password_change_required: "צריך להחליף את הסיסמה הזמנית",
+  password_change_required: "צריך להחליף את הסיסמה",
   position_taken: "המיקום כבר תפוס",
   pending_approval: "החשבון עדיין ממתין לאישור מנהל",
   plate_taken: "מספר הרישוי כבר קיים",
@@ -86,6 +86,7 @@ const PASSWORD_PROBLEMS: Record<string, string> = {
   "too short": "לפחות 10 תווים",
   "no capital letter": "אות גדולה באנגלית (A–Z)",
   "no symbol": "סימן (למשל ! או -)",
+  "same as current": "סיסמה שונה מהנוכחית",
 };
 
 /** The Hebrew text to show for an error from a request. */

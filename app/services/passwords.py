@@ -1,5 +1,7 @@
 """Password rules and hashing. Passwords are never stored, logged or put in errors."""
 
+from datetime import UTC, datetime, timedelta
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -15,6 +17,11 @@ class WeakPasswordError(Exception):
     def __init__(self, problems: list[str]) -> None:
         super().__init__(", ".join(problems))
         self.problems = problems
+
+
+def is_too_old(changed_at: datetime, max_age_days: int) -> bool:
+    """Whether a password chosen at `changed_at` must be replaced. 0 days: never."""
+    return max_age_days > 0 and datetime.now(UTC) - changed_at >= timedelta(days=max_age_days)
 
 
 def check_password_rules(password: str) -> None:
