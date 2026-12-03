@@ -22,6 +22,10 @@ class UserAccount(Base):
     password_hash: Mapped[str]
     # Set when a manager gave a temporary password.
     must_change_password: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # When the user last chose their password. It must be replaced after PASSWORD_MAX_AGE_DAYS.
+    password_changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     requested_first_name: Mapped[str | None]
     requested_last_name: Mapped[str | None]

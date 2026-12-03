@@ -4,6 +4,7 @@ Functions flush but do not commit, except where noted.
 """
 
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, exists, func, select, tuple_
@@ -15,7 +16,7 @@ from app.services import audit
 from app.services.assignments import remove_future_assignments
 from app.services.login_limit import clear_attempts, count_attempt, forget_attempts
 from app.services.notifications import manager_ids, notify
-from app.services.passwords import hash_password, verify_password
+from app.services.passwords import WeakPasswordError, hash_password, verify_password
 from app.services.permissions import require_manager
 from app.services.sessions import revoke_all
 from app.services.signup_limit import take_place
@@ -230,7 +231,11 @@ def change_password(
     if not verify_password(account.password_hash, current_password):
         raise WrongPasswordError
     clear_attempts(session, username)
+    # Otherwise "changing" an old password to itself would restart its clock.
+    if new_password == current_password:
+        raise WeakPasswordError(["same as current"])
     account.password_hash = hash_password(new_password)
+    account.password_changed_at = datetime.now(UTC)
     account.must_change_password = False
     session.flush()
     revoke_all(session, account.id, keep_id=keep_session_id)

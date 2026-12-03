@@ -10,7 +10,7 @@ import { AuthCard } from "./AuthCard";
 import { ME } from "./session";
 import { PASSWORD_RULES } from "./SignupPage";
 
-/** Also the screen a temporary password leads to: nothing else works until it is replaced. */
+/** Also where a temporary or old password leads: nothing else works until it is replaced. */
 export function ChangePasswordPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -32,7 +32,7 @@ export function ChangePasswordPage() {
   return (
     <AuthCard title="החלפת סיסמה" icon={<IconLockCog size={24} />}>
       <Text size="sm" c="dimmed">
-        שאר המכשירים שלכם יתנתקו. המכשיר הזה יישאר מחובר.
+        מחליפים סיסמה לפחות פעם בחצי שנה. שאר המכשירים שלכם יתנתקו. המכשיר הזה יישאר מחובר.
       </Text>
       <form onSubmit={form.onSubmit((values) => change.mutate(values))}>
         <Stack>
