@@ -226,7 +226,8 @@ Questions to work through:
 - Is the order of preference right: a missing driver first, then a preferred day, then a second driver, then the most shifts still open, then a draw?
 - Fairness over time: a run knows nothing about earlier weeks. Should weekends, nights or unmet preferences even out over several weeks?
 - The greedy never takes a choice back, so it can leave a slot missing that another order would fill. How often does that happen with realistic weeks?
-- Is there a maximum number of consecutive shifts? (open in section 4 of `docs/spec.md`)
+
+Answered (2026-12-03): there is no maximum number of consecutive shifts.
 
 Done means:
 - [ ] The questions are answered with the coordinator, using example weeks
