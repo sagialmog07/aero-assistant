@@ -215,7 +215,7 @@ Done means:
 - [ ] Structured logs with a request ID and no secrets or constraint reasons; error tracking with personal data removed
 - [ ] The app and the database run in the same region, and the response times of the main screens are measured in the cloud, including the first request after a quiet period; what is found and done about it is recorded in `docs/decisions.md`
 - [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both
-- [ ] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md`
+- [x] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md` (D16; the organization still has to confirm it)
 - [ ] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager
 
 ## 13. Deepen how the scheduler chooses people
