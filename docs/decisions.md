@@ -175,6 +175,65 @@ Prices are estimates without tax; check them before paying. About $18 stays in r
 - The PDF holds each page as a picture, drawn by the browser, which writes Hebrew correctly without adding a PDF library. Its text cannot be selected or searched.
 - **Rules out, for now:** a shared archive of reports. That would need storage, access rules and approval to keep such data in the cloud.
 
+## D16. Privacy law: what applies, and where the data may live
+
+**Checked:** 2026-12-03. A reading of the regulations by the developer, **not legal advice**. The organization that takes the app into use must have it confirmed by its privacy officer or lawyer before real staff data goes in.
+
+### The database
+
+About 45 users, 5 of them general managers: names, user names, certifications, availability with a free-text reason, absences, rosters, vehicle kilometers and an audit log. No field asks for medical or other sensitive information, but the reason is free text, so a user can write it there.
+
+### Security level (Protection of Privacy (Data Security) Regulations, 2017)
+
+- If the database owner is a **public body** (section 23 of the Privacy Protection Law), the level is **medium**, also when the database holds only its employees (First Schedule, item 1(2); the employee exception in item 2 covers item 1(3) only).
+- If it is not a public body and no sensitive kinds of information are collected, the level is **basic**.
+- It becomes **high** only with 100,000 data subjects or more than 100 authorized users, together with the other conditions of the Second Schedule.
+- Whether a government-owned company is a public body for this purpose is **open**; the owner's lawyer decides. The app should be prepared for medium.
+
+### What medium level asks for (regulation 21(2))
+
+| Regulation | Duty | Mostly on |
+|---|---|---|
+| 2 | A database definition document, reviewed yearly, including transfers abroad and outside processors | organization |
+| 3, 4 | A written security procedure (and the officer's duties where one is appointed) | organization |
+| 5 | A map of the systems and the database structure | developer |
+| 6, 12, 13 | Physical protection, portable devices, maintained systems | host and organization |
+| 7 | Screening and training of users, training again every two years | organization |
+| 8, 9 | Permissions by role, a list of who holds them, identification rules, removal when a role ends | app and organization |
+| 10 | Automatic records of access to the database systems, kept 24 months and examined | app and host |
+| 11 | Recording security incidents; a severe one is reported to the Registrar at once | organization |
+| 14 | Protection and encryption on public networks; remote access with a means under the user's own control | app and host |
+| 15 | A risk check and a written agreement with every outside service provider | organization |
+| 16 | An audit at least once every 24 months | organization |
+| 17, 18 | Keeping the security records 24 months, with backup and restore procedures | app, host and organization |
+
+### Amendment 13 (in force since 2025-08-14)
+
+Public bodies, and those who process data for them, have to appoint a privacy protection officer. Registration and notice duties changed; the officer confirms which apply.
+
+### Where the data may live
+
+The planned hosts (D11) have no region in Israel: neither Neon nor Render lists one (checked 2026-12-03), so with them the data is in Frankfurt. Taking personal data out of Israel is governed by the Transfer of Data Abroad Regulations, 2001, which allow it under listed conditions; the organization may also have stricter rules of its own.
+
+If the data must stay in Israel, the same Docker image runs elsewhere:
+
+| Option | Outside cost | What it asks for |
+|---|---|---|
+| The organization's own server | none | Its IT runs the server and PostgreSQL: HTTPS address, updates, backups, restore tests |
+| A virtual machine in AWS Tel Aviv (`il-central-1`), app and PostgreSQL together | about $14 a month for a small machine (third-party price, before disk, address and backups; check the official calculator) | We manage the machine, the database and the backups ourselves |
+| A managed database in a cloud region in Israel | not priced; likely over the $30 budget | Less to maintain |
+
+AWS and Google were chosen in the government's Nimbus tender and build regions in Israel. Whether a government company may buy through it was not confirmed.
+
+**Decision:** none yet. Hosting is settled when an organization takes the app into use; until then, no real staff data is put in an outside cloud. Render and Neon remain fine for a demo with made-up data.
+
+### Sources
+
+- [Data Security Regulations 2017, unofficial English translation](https://www.gov.il/BlobFolder/legalinfo/data_security_regulation/en/5777%E2%80%932017.pdf)
+- [Amendment 13 takes effect (Library of Congress)](https://www.loc.gov/item/global-legal-monitor/2025-11-17/israel-amendment-to-privacy-protection-law-goes-into-effect/)
+- [Privacy officers under Amendment 13 (Baker McKenzie)](https://resourcehub.bakermckenzie.com/en/resources/global-data-and-cyber-handbook/emea/israel/topics/dpos-and-notification-requirements)
+- [Neon regions](https://neon.com/docs/introduction/regions), [Render regions](https://render.com/docs/regions)
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.
