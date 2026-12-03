@@ -194,6 +194,70 @@
         "title": "CancelledWorkerOut",
         "type": "object"
       },
+      "CandidateOut": {
+        "properties": {
+          "below_wanted": {
+            "title": "Below Wanted",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "preferred_day": {
+            "title": "Preferred Day",
+            "type": "boolean"
+          },
+          "shifts_assigned": {
+            "title": "Shifts Assigned",
+            "type": "integer"
+          },
+          "shifts_wanted": {
+            "title": "Shifts Wanted",
+            "type": "integer"
+          },
+          "short_break": {
+            "title": "Short Break",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name",
+          "shifts_assigned",
+          "shifts_wanted",
+          "below_wanted",
+          "preferred_day",
+          "short_break"
+        ],
+        "title": "CandidateOut",
+        "type": "object"
+      },
+      "CandidatesOut": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidates"
+        ],
+        "title": "CandidatesOut",
+        "type": "object"
+      },
       "ChangeOut": {
         "properties": {
           "shifts": {
@@ -7818,6 +7882,74 @@
           }
         },
         "summary": "Reject Signup",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
+      "get": {
+        "description": "Who the manager can talk to about a missing position, best first.",
+        "operationId": "candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "title": "Slot Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Candidates For Position",
         "tags": [
           "managers"
         ]

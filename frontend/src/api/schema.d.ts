@@ -1065,6 +1065,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Candidates For Position
+         * @description Who the manager can talk to about a missing position, best first.
+         */
+        get: operations["candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1612,6 +1632,30 @@ export interface components {
             last_name: string;
             /** Position */
             position: number;
+        };
+        /** CandidateOut */
+        CandidateOut: {
+            /** Below Wanted */
+            below_wanted: boolean;
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Preferred Day */
+            preferred_day: boolean;
+            /** Shifts Assigned */
+            shifts_assigned: number;
+            /** Shifts Wanted */
+            shifts_wanted: number;
+            /** Short Break */
+            short_break: boolean;
+        };
+        /** CandidatesOut */
+        CandidatesOut: {
+            /** Candidates */
+            candidates: components["schemas"]["CandidateOut"][];
         };
         /** ChangeOut */
         ChangeOut: {
@@ -5146,6 +5190,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+                slot_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidatesOut"];
+                };
             };
             /** @description Validation Error */
             422: {

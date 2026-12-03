@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable, Iterator
 from datetime import datetime
 
@@ -11,6 +12,11 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
+
+# Optional features are added while the app is imported, so this is set before any test
+# imports it: whatever the local .env says, tests see the core app, and a feature's own
+# tests add it themselves.
+os.environ["SUGGESTIONS_ENABLED"] = "false"
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
