@@ -44,6 +44,9 @@ ANY_USER: set[Route] = {
     ("GET", "/published-weeks"),
     ("GET", "/me/assignments"),
     ("GET", "/me/notifications"),
+    ("GET", "/me/push"),
+    ("POST", "/me/push/subscribe"),
+    ("POST", "/me/push/unsubscribe"),
     ("POST", "/me/notifications/read"),
     ("GET", "/weeks/{week_start}/public-shifts"),
 }

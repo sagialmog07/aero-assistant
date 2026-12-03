@@ -139,7 +139,7 @@ Done means:
 - [x] A job table in Postgres and a worker inside the web process (D12) that takes jobs with `FOR UPDATE SKIP LOCKED`; jobs survive a restart and a failed job is retried a limited number of times (tested)
 - [x] Scheduled jobs: the deadline notice to employees, the reminder to managers 2 hours before the deadline about non-submitters
 - [x] A notification table: each user's in-app inbox, read and unread
-- [ ] Web push: users who allow it register their device; the push keys are secrets in the environment
+- [x] Web push: users who allow it register their device; the push keys are secrets in the environment
 - [x] Every notification the spec lists is created: sign-up requests, deadline, non-submitters, a lower km reading, calendar events, absence requests, cancellations and decisions
 - [x] Workers on a cancelled shift are notified, with how long before the start it was cancelled; people on a shift whose times changed are notified
 - [x] Notifications and logs never contain constraint reasons or other personal details beyond what is needed (tested)
@@ -164,7 +164,7 @@ Done means:
 - [x] Manager screen for shift types, and picking a type when adding a shift
 - [x] Warnings shown to the manager, with approval for short breaks and for a shared lead
 - [x] Employees are shown the constraint editing deadline
-- [ ] Notification inbox in the app, and a prompt to allow phone notifications
+- [x] Notification inbox in the app, and a prompt to allow phone notifications
 - [x] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
 - [x] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [x] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check

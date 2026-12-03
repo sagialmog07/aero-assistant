@@ -48,6 +48,14 @@ Do it once for staging and once for production, with different passwords.
 3. **The trusted proxy count.** From your phone, try to log in once with a wrong password. In Neon's SQL editor (same branch) run `SELECT * FROM address_attempt;`. The address must be your phone's public address (search "what is my IP" on it). If it is some other address, raise `TRUSTED_PROXY_HOPS` by one in `render.yaml` and repeat. Too low makes everyone share one limit; too high lets a client fake its address.
 4. On a phone, open the address and "Add to Home Screen".
 
+### 5. Phone notifications (when wanted)
+
+1. On your computer: `uv run python -m app.cli push-keys`. It writes both keys to `.env.push-keys`, which git ignores.
+2. In Render, set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (`mailto:` and your address) for the service, with a **different pair for staging**. Delete the file.
+3. In the app, open **הודעות** and allow notifications. On an iPhone, first "Add to Home Screen" and open the app from there.
+
+Changing the keys makes every phone subscribe again.
+
 ## Releasing a new version
 
 1. Merge to `main`. When CI passes, **staging** deploys by itself and runs the migrations as it starts.

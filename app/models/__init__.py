@@ -10,6 +10,7 @@ from app.models.employee import DriverLicense, Employee, PermissionRole
 from app.models.jobs import Job, Notification
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
 from app.models.publication import RosterPublication, RosterPublicationVersion
+from app.models.push import PushSubscription
 from app.models.schedule import Algorithm, ScheduleRun
 from app.models.session import UserSession
 from app.models.shift import (
@@ -25,6 +26,7 @@ from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
 __all__ = [
+    "PushSubscription",
     "Job",
     "Notification",
     "AddressAttempt",

@@ -12,14 +12,19 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Employee, Notification, PermissionRole
+from app.services import jobs, push
 
 
 def notify(
     session: Session, employee_ids: Iterable[int], kind: str, params: dict[str, Any]
 ) -> None:
-    for employee_id in sorted(set(employee_ids)):
+    people = sorted(set(employee_ids))
+    for employee_id in people:
         session.add(Notification(employee_id=employee_id, kind=kind, params=params))
     session.flush()
+    if people and push.enabled():
+        # Sent by a job, so only if this change is saved, and without making it wait.
+        jobs.enqueue(session, push.JOB, {"employee_ids": people}, local_time.now())
 
 
 def manager_ids(session: Session) -> list[int]:

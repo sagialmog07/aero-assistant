@@ -19,6 +19,7 @@ from app.api import (
     errors,
     notifications,
     publication,
+    push,
     scheduling,
     shift_types,
     shifts,
@@ -66,6 +67,7 @@ app.include_router(scheduling.router)
 app.include_router(publication.router)
 app.include_router(publication.any_user_router)
 app.include_router(notifications.router)
+app.include_router(push.router)
 # Optional add-ons, each switched on by its own setting.
 features.install_enabled(app)
 
