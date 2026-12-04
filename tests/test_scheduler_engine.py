@@ -1,5 +1,6 @@
 """The greedy scheduler on plain data, without a database (`app/scheduler`)."""
 
+import random
 import time
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -10,7 +11,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.scheduler.greedy import solve
-from app.scheduler.problem import Missing, Period, Person, Problem, Slot
+from app.scheduler.problem import Missing, Period, Person, Problem, Result, Slot
+from app.scheduler.repair import fill_gaps
 from app.scheduler.rules import driver_shortage
 from tests.scheduler_check import violations
 
@@ -294,6 +296,104 @@ def test_a_driver_just_placed_counts_for_the_next_position() -> None:
         assert chosen & {10, 11} and len(chosen & {10, 11, 13}) == 2
 
 
+# The repair: augmenting paths after the greedy
+
+TUESDAY, WEDNESDAY, THURSDAY, FRIDAY = 24, 48, 72, 96
+
+
+def repaired(slots: list[Slot], people: list[Person], greedy: Result) -> Result:
+    """Run the repair alone on a greedy result written by hand."""
+    problem = Problem(slots=tuple(slots), people=tuple(people), seed=1)
+    result = fill_gaps(problem, greedy, random.Random(1), deadline=1.0, clock=lambda: 0.0)
+    assert violations(problem, result) == []
+    return result
+
+
+def test_greedy_alone_gets_stuck_and_a_chain_fills_it() -> None:
+    """Thursday first (it starts first) goes to Dana, who prefers it and asked for one shift.
+    Noa takes one Friday position, and the other is left: Dana is at her number, Noa is on
+    Friday already. Moving Dana to Friday and Noa to Thursday fills all three.
+    """
+    slots = [slot(1, THURSDAY, THURSDAY + 8), slot(2, FRIDAY, FRIDAY + 8)]
+    slots.append(slot(3, FRIDAY, FRIDAY + 8))
+    dana = operator(10, cap=1, preferred_days=frozenset({at(THURSDAY).date()}))
+    people = [dana, operator(11, cap=2)]
+
+    for seed in range(10):
+        problem = Problem(slots=tuple(slots), people=tuple(people), seed=seed)
+        alone, result = solve(problem, repair=False), solve(problem)
+
+        assert len(alone.missing) == 1
+        assert result.missing == ()
+        assert result.assignments[1] == 11
+        assert {result.assignments[2], result.assignments[3]} == {10, 11}
+        assert violations(problem, result) == []
+
+
+def test_a_chain_moves_someone_the_run_placed() -> None:
+    """Only Dana can take Tuesday, and the run put her on Wednesday. Noa can take Wednesday."""
+    tuesday, wednesday = slot(1, TUESDAY, TUESDAY + 8), slot(2, WEDNESDAY, WEDNESDAY + 8)
+    noa = operator(11, busy=(period(TUESDAY, TUESDAY + 8),))
+    greedy = Result(assignments={2: 10}, missing=(Missing(1, "no_candidate"),))
+
+    result = repaired([tuesday, wednesday], [operator(10, cap=1), noa], greedy)
+
+    assert result.assignments == {1: 10, 2: 11}
+    assert result.missing == ()
+
+
+def test_a_longer_chain_moves_several_people() -> None:
+    """Tuesday: only 10, who is on Wednesday. Wednesday: 10 or 11, who is on Thursday.
+    Thursday: 11 or 12, who is free.
+    """
+    days = [slot(n, start, start + 8) for n, start in enumerate([TUESDAY, WEDNESDAY, THURSDAY])]
+    people = [
+        operator(10, cap=1, busy=(period(THURSDAY, THURSDAY + 8),)),
+        operator(11, cap=1, busy=(period(TUESDAY, TUESDAY + 8),)),
+        operator(12, busy=(period(TUESDAY, WEDNESDAY + 8),)),
+    ]
+    greedy = Result(assignments={1: 10, 2: 11}, missing=(Missing(0, "no_candidate"),))
+
+    result = repaired(days, people, greedy)
+
+    assert result.assignments == {0: 10, 1: 11, 2: 12}
+
+
+def test_an_existing_assignment_never_moves() -> None:
+    """Dana already holds Wednesday from before the run, so nothing can free her."""
+    tuesday = slot(1, TUESDAY, TUESDAY + 8)
+    dana = operator(10, booked=(period(TUESDAY + 10, TUESDAY + 18),))
+    greedy = Result(missing=(Missing(1, "no_candidate"),))
+
+    result = repaired([tuesday], [dana], greedy)
+
+    assert result.assignments == {}
+    assert result.missing == (Missing(1, "no_candidate"),)
+
+
+def test_with_no_chain_the_options_stay_up_to_date() -> None:
+    """Nobody else can take Wednesday, so Dana stays; she is listed as the option."""
+    tuesday, wednesday = slot(1, TUESDAY, TUESDAY + 8), slot(2, WEDNESDAY, WEDNESDAY + 8)
+    greedy = Result(assignments={2: 10}, missing=(Missing(1, "no_candidate"),))
+
+    result = repaired([tuesday, wednesday], [operator(10, cap=1)], greedy)
+
+    assert result.assignments == {2: 10}
+    assert result.missing == (Missing(1, "no_candidate", (10,)),)
+
+
+def test_the_repair_stops_at_the_time_limit() -> None:
+    tuesday, wednesday = slot(1, TUESDAY, TUESDAY + 8), slot(2, WEDNESDAY, WEDNESDAY + 8)
+    noa = operator(11, busy=(period(TUESDAY, TUESDAY + 8),))
+    problem = Problem(slots=(tuesday, wednesday), people=(operator(10, cap=1), noa), seed=1)
+    greedy = Result(assignments={2: 10}, missing=(Missing(1, "no_candidate"),))
+
+    result = fill_gaps(problem, greedy, random.Random(1), deadline=1.0, clock=lambda: 2.0)
+
+    assert result.assignments == {2: 10}  # unchanged, and every slot still accounted for
+    assert violations(problem, result) == []
+
+
 # Running out of time, and bad input
 
 
@@ -375,6 +475,8 @@ def test_no_hard_rule_is_ever_broken(problem: Problem) -> None:
 
     assert violations(problem, result) == []
     assert solve(problem) == result  # and the same input gives the same roster
+    # The repair only adds: it starts from the greedy's roster and never empties a slot.
+    assert len(result.assignments) >= len(solve(problem, repair=False).assignments)
 
 
 def test_the_checker_finds_a_broken_rule() -> None:
