@@ -21,7 +21,9 @@
 
 Every hard rule is checked before a person is chosen, so no result can break one. Being
 greedy, it never takes a choice back, so it may leave a slot missing that a cleverer
-search would fill. Step 10 compares it with CP-SAT for exactly that.
+search would fill. So `solve` then runs augmenting paths (`app/scheduler/repair.py`),
+which move people this run placed to fill such slots. Step 10 compares the result with
+CP-SAT.
 """
 
 import heapq
@@ -33,17 +35,33 @@ from datetime import datetime
 from fractions import Fraction
 
 from app.scheduler.problem import Missing, Person, Problem, Result, Slot
-from app.scheduler.rules import can_drive, driver_shortage, qualifies, rested
+from app.scheduler.repair import fill_gaps
+from app.scheduler.rules import can_drive, driver_shortage, fits, rested
 
 # Count of people who could take it, start time, random order between equals,
 # version, slot id.
 _Entry = tuple[int, datetime, float, int, int]
 
 
-def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Result:
-    """Fill as many slots as the rules allow. Deterministic for a given seed."""
+def solve(
+    problem: Problem, clock: Callable[[], float] = time.monotonic, *, repair: bool = True
+) -> Result:
+    """Fill as many slots as the rules allow. Deterministic for a given seed.
+
+    The greedy first, then augmenting paths for what it left missing (`repair.py`), within
+    the same time limit. `repair=False` gives the greedy alone, to compare the two.
+    """
     deadline = clock() + problem.time_limit_seconds
     rng = random.Random(problem.seed)
+    result = _greedy(problem, rng, deadline, clock)
+    if not repair or result.timed_out or not result.missing:
+        return result
+    return fill_gaps(problem, result, rng, deadline, clock)
+
+
+def _greedy(
+    problem: Problem, rng: random.Random, deadline: float, clock: Callable[[], float]
+) -> Result:
     # Sorted, so the generator's draws happen in the same order on every run.
     slots = sorted(problem.slots, key=lambda slot: slot.id)
     people = {person.id: person for person in sorted(problem.people, key=lambda p: p.id)}
@@ -57,13 +75,13 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
     def allowed(person_id: int, slot: Slot) -> bool:
         return count[person_id] < people[person_id].cap and free(person_id, slot)
 
-    fits = {slot.id: [p.id for p in people.values() if _fits(p, slot)] for slot in slots}
+    fitting = {slot.id: [p.id for p in people.values() if fits(p, slot)] for slot in slots}
     slots_of: defaultdict[int, list[Slot]] = defaultdict(list)
     for slot in slots:
-        for person_id in fits[slot.id]:
+        for person_id in fitting[slot.id]:
             slots_of[person_id].append(slot)
 
-    size = {slot.id: sum(allowed(p, slot) for p in fits[slot.id]) for slot in slots}
+    size = {slot.id: sum(allowed(p, slot) for p in fitting[slot.id]) for slot in slots}
     order = {slot.id: rng.random() for slot in slots}
     version = dict.fromkeys(size, 0)
     by_id = {slot.id: slot for slot in slots}
@@ -84,9 +102,10 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
             break
         slot = by_id[slot_id]
         unfilled.discard(slot_id)
-        candidates = [p for p in fits[slot_id] if allowed(p, slot)]
+        candidates = [p for p in fitting[slot_id] if allowed(p, slot)]
         if not candidates:
-            options = tuple(p for p in fits[slot_id] if count[p] >= people[p].cap and free(p, slot))
+            stopped = [p for p in fitting[slot_id] if count[p] >= people[p].cap]
+            options = tuple(p for p in stopped if free(p, slot))
             missing.append(Missing(slot_id, "no_candidate", options))
             continue
 
@@ -153,13 +172,6 @@ def load(person: Person, count: int) -> Fraction:
     return Fraction(count - person.contract, max(person.contract, 1))
 
 
-def _fits(person: Person, slot: Slot) -> bool:
-    """What never changes during a run: qualified for the slot, and not busy then."""
-    return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
-        busy.overlaps(slot.period) for busy in person.busy
-    )
-
-
 def who_can_take(slot: Slot, people: tuple[Person, ...]) -> tuple[list[int], list[int]]:
     """For one slot as things stand: who may be placed on it, and who fits and is free but
     already holds the shifts they asked for.
@@ -167,7 +179,7 @@ def who_can_take(slot: Slot, people: tuple[Person, ...]) -> tuple[list[int], lis
     free = [
         person
         for person in people
-        if _fits(person, slot) and all(rested(slot.period, other) for other in person.booked)
+        if fits(person, slot) and all(rested(slot.period, other) for other in person.booked)
     ]
     return (
         [person.id for person in free if person.already < person.cap],

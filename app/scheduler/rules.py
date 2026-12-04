@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
-from app.scheduler.problem import Period
+from app.scheduler.problem import Period, Person, Slot
 
 # Less rest than this between two shifts needs the worker's agreement, so the scheduler
 # never creates it. A manager may, with the worker's agreement.
@@ -70,3 +70,10 @@ def driver_shortage(vehicles: Sequence[str], licenses: Sequence[str]) -> tuple[i
 def rested(shift: Period, other: Period) -> bool:
     """No overlap, and at least `FULL_BREAK` between the two, in either order."""
     return other.end + FULL_BREAK <= shift.start or shift.end + FULL_BREAK <= other.start
+
+
+def fits(person: Person, slot: Slot) -> bool:
+    """What never changes during a run: qualified for the slot, and not busy then."""
+    return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
+        busy.overlaps(slot.period) for busy in person.busy
+    )
