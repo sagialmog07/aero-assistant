@@ -47,6 +47,13 @@ def qualifies(person: Qualifications, role: str, platform: str, *, lead: bool) -
     return has_role and certified[platform] and (is_lead or not lead)
 
 
+def certified(person: Qualifications, platform: str) -> bool:
+    """Certified on the platform in either job role, for "certified people on a shift"."""
+    if platform == "2c":
+        return person.operator_2c or person.technician_2c
+    return person.operator_3b or person.technician_3b
+
+
 def can_drive(license: str, vehicle: str) -> bool:
     """A C1 license also drives a regular vehicle."""
     return license == "c1" or (license == "regular" and vehicle == "regular")

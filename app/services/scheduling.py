@@ -26,7 +26,7 @@ Functions flush but do not commit. The locks are released when the caller's tran
 import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -43,12 +43,13 @@ from app.models import (
     EmployeeConstraint,
     PermissionRole,
     RosterSlot,
+    SchedulePriority,
     ScheduleRun,
     ShiftDemand,
 )
 from app.scheduler.greedy import solve
-from app.scheduler.problem import Period, Person, Problem, Result, Slot
-from app.scheduler.rules import FULL_BREAK
+from app.scheduler.problem import Period, Person, Priority, Problem, Result, Slot
+from app.scheduler.rules import FULL_BREAK, certified
 from app.services import audit
 from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
@@ -101,6 +102,7 @@ def run_week(
         people=as_people(session, people, week_start, shifts, held),
         seed=seed,
         time_limit_seconds=get_settings().scheduler_time_limit_seconds,
+        priorities=as_priorities(session, week_start, held),
     )
     result = solve(problem)
     suggestable = {person.id for person in people if may_be_suggested(person)}
@@ -235,7 +237,7 @@ def as_slot(
         position=slot.position,
         platform=shift.platform.value,
         period=Period(shift.report_at, shift.end_at),
-        day=shift.report_at.astimezone(local_time.LOCAL_ZONE).date(),
+        day=local_day(shift.report_at),
         vehicles=tuple(vehicle.license_required.value for vehicle in shift.vehicles),
         crew_licenses=tuple(
             licenses[a.employee_id]
@@ -288,6 +290,7 @@ def as_people(
                 license=employee.driver_license.value,
                 busy=tuple(sorted(busy, key=lambda period: (period.start, period.end))),
                 booked=tuple(Period(a.start_at, a.end_at) for a in mine),
+                booked_days=frozenset(local_day(a.start_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),
                 cap=week.desired_shifts,
                 contract=contract_of(employee),
@@ -296,6 +299,47 @@ def as_people(
             )
         )
     return tuple(result)
+
+
+def local_day(moment: datetime) -> date:
+    """The day in Israel time: what "Tuesday's shift" and preferred days mean."""
+    return moment.astimezone(local_time.LOCAL_ZONE).date()
+
+
+def as_priorities(
+    session: Session, week_start: date, held: Sequence[Assignment]
+) -> tuple[Priority, ...]:
+    """The coordinator's priorities for the week (`services/priorities.py`), as the
+    algorithm sees them. For "certified people on a shift", it counts those already on it,
+    deactivated people included: they still work that shift.
+    """
+    rows = list(
+        session.scalars(
+            select(SchedulePriority)
+            .where(SchedulePriority.week_start == week_start)
+            .order_by(SchedulePriority.id)
+        )
+    )
+    crew_ids = {a.employee_id for a in held}
+    crew = {e.id: e for e in session.scalars(select(Employee).where(Employee.id.in_(crew_ids)))}
+    found = []
+    for row in rows:
+        already = 0
+        if row.certification is not None:
+            on_shift = {a.employee_id for a in held if a.shift_demand_id == row.shift_demand_id}
+            already = sum(certified(crew[e], row.certification.value) for e in on_shift)
+        found.append(
+            Priority(
+                kind=row.kind.value,
+                person_id=row.employee_id,
+                shift_id=row.shift_demand_id,
+                day=row.day,
+                certification=None if row.certification is None else row.certification.value,
+                count=row.count or 0,
+                already=already,
+            )
+        )
+    return tuple(found)
 
 
 def _save_assignments(

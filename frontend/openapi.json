@@ -258,6 +258,39 @@
         "title": "CandidatesOut",
         "type": "object"
       },
+      "CertifiedOnShiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "certification": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "count": {
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "certified_on_shift",
+            "title": "Kind",
+            "type": "string"
+          },
+          "shift_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "shift_id",
+          "certification",
+          "count"
+        ],
+        "title": "CertifiedOnShiftIn",
+        "type": "object"
+      },
       "ChangeOut": {
         "properties": {
           "shifts": {
@@ -1935,6 +1968,28 @@
         "title": "NoLeadOut",
         "type": "object"
       },
+      "NotDaysInARowIn": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "not_days_in_a_row",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "employee_id"
+        ],
+        "title": "NotDaysInARowIn",
+        "type": "object"
+      },
       "NotSentOut": {
         "properties": {
           "person": {
@@ -2123,6 +2178,63 @@
         "title": "PermissionRole",
         "type": "string"
       },
+      "PersonNotOnDayIn": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "employee_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "person_not_on_day",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "employee_id",
+          "day"
+        ],
+        "title": "PersonNotOnDayIn",
+        "type": "object"
+      },
+      "PersonOnShiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "person_on_shift",
+            "title": "Kind",
+            "type": "string"
+          },
+          "shift_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "employee_id",
+          "shift_id"
+        ],
+        "title": "PersonOnShiftIn",
+        "type": "object"
+      },
       "PersonOut": {
         "properties": {
           "employee_id": {
@@ -2285,6 +2397,216 @@
           "version"
         ],
         "title": "PreferenceOut",
+        "type": "object"
+      },
+      "PrioritiesOut": {
+        "properties": {
+          "priorities": {
+            "items": {
+              "$ref": "#/components/schemas/PriorityOut"
+            },
+            "title": "Priorities",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "priorities"
+        ],
+        "title": "PrioritiesOut",
+        "type": "object"
+      },
+      "PriorityKind": {
+        "description": "The same values as the scheduler's kinds (`app/scheduler/problem.py`).",
+        "enum": [
+          "person_on_shift",
+          "person_not_on_day",
+          "certified_on_shift",
+          "not_days_in_a_row"
+        ],
+        "title": "PriorityKind",
+        "type": "string"
+      },
+      "PriorityOut": {
+        "properties": {
+          "certification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Platform"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PriorityPersonOut"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PriorityKind"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriorityPersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriorityReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriorityShiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "person",
+          "shift",
+          "day",
+          "certification",
+          "count",
+          "met",
+          "reason",
+          "created_by",
+          "created_at"
+        ],
+        "title": "PriorityOut",
+        "type": "object"
+      },
+      "PriorityPersonOut": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name"
+        ],
+        "title": "PriorityPersonOut",
+        "type": "object"
+      },
+      "PriorityReason": {
+        "description": "Why a priority is not met.",
+        "enum": [
+          "shift_gone",
+          "not_schedulable",
+          "not_qualified",
+          "not_available",
+          "short_rest",
+          "at_their_number",
+          "position_free",
+          "no_position_left",
+          "too_few_positions",
+          "another_could_take_it",
+          "nobody_else",
+          "shift_started"
+        ],
+        "title": "PriorityReason",
+        "type": "string"
+      },
+      "PriorityShiftOut": {
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "report_at": {
+            "format": "date-time",
+            "title": "Report At",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "location",
+          "platform",
+          "report_at",
+          "end_at"
+        ],
+        "title": "PriorityShiftOut",
         "type": "object"
       },
       "ProfileOut": {
@@ -9370,6 +9692,217 @@
         "summary": "Week Limiting Employees",
         "tags": [
           "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/priorities": {
+      "get": {
+        "description": "The week's priorities, with whether each is met by the roster as it is now.",
+        "operationId": "week_priorities_weeks__week_start__priorities_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrioritiesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Week Priorities",
+        "tags": [
+          "managers"
+        ]
+      },
+      "post": {
+        "operationId": "add_priority_weeks__week_start__priorities_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "certified_on_shift": "#/components/schemas/CertifiedOnShiftIn",
+                    "not_days_in_a_row": "#/components/schemas/NotDaysInARowIn",
+                    "person_not_on_day": "#/components/schemas/PersonNotOnDayIn",
+                    "person_on_shift": "#/components/schemas/PersonOnShiftIn"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PersonOnShiftIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PersonNotOnDayIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CertifiedOnShiftIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NotDaysInARowIn"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriorityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Priority",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/priorities/{priority_id}": {
+      "delete": {
+        "operationId": "remove_priority_weeks__week_start__priorities__priority_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "priority_id",
+            "required": true,
+            "schema": {
+              "title": "Priority Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Priority",
+        "tags": [
           "managers"
         ]
       }

@@ -27,6 +27,7 @@ from app.models import (
     Notification,
     RosterPublication,
     RosterPublicationVersion,
+    SchedulePriority,
     ScheduleRun,
     ShiftDemand,
     UserSession,
@@ -86,6 +87,10 @@ def remove_old_data(session: Session) -> dict[str, int]:
             delete(ContractShortfallApproval).where(
                 ContractShortfallApproval.week_start <= last_old_week
             ),
+        ),
+        (
+            "weekly priorities",
+            delete(SchedulePriority).where(SchedulePriority.week_start <= last_old_week),
         ),
         ("scheduler runs", delete(ScheduleRun).where(ScheduleRun.week_start <= last_old_week)),
         ("constraints", delete(EmployeeConstraint).where(EmployeeConstraint.end_at < cutoff)),

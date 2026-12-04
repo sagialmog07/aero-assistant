@@ -1386,6 +1386,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/priorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week Priorities
+         * @description The week's priorities, with whether each is met by the roster as it is now.
+         */
+        get: operations["week_priorities_weeks__week_start__priorities_get"];
+        put?: never;
+        /** Add Priority */
+        post: operations["add_priority_weeks__week_start__priorities_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/priorities/{priority_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Priority */
+        delete: operations["remove_priority_weeks__week_start__priorities__priority_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/public-shifts": {
         parameters: {
             query?: never;
@@ -1740,6 +1778,19 @@ export interface components {
         CandidatesOut: {
             /** Candidates */
             candidates: components["schemas"]["CandidateOut"][];
+        };
+        /** CertifiedOnShiftIn */
+        CertifiedOnShiftIn: {
+            certification: components["schemas"]["Platform"];
+            /** Count */
+            count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "certified_on_shift";
+            /** Shift Id */
+            shift_id: number;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -2409,6 +2460,16 @@ export interface components {
             /** Slot Id */
             slot_id: number;
         };
+        /** NotDaysInARowIn */
+        NotDaysInARowIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "not_days_in_a_row";
+        };
         /** NotSentOut */
         NotSentOut: {
             person: components["schemas"]["PersonOut"];
@@ -2490,6 +2551,33 @@ export interface components {
          * @enum {string}
          */
         PermissionRole: "manager" | "employee";
+        /** PersonNotOnDayIn */
+        PersonNotOnDayIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "person_not_on_day";
+        };
+        /** PersonOnShiftIn */
+        PersonOnShiftIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "person_on_shift";
+            /** Shift Id */
+            shift_id: number;
+        };
         /** PersonOut */
         PersonOut: {
             /** Employee Id */
@@ -2549,6 +2637,77 @@ export interface components {
             set_by_manager: boolean;
             /** Version */
             version: number;
+        };
+        /** PrioritiesOut */
+        PrioritiesOut: {
+            /** Priorities */
+            priorities: components["schemas"]["PriorityOut"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /**
+         * PriorityKind
+         * @description The same values as the scheduler's kinds (`app/scheduler/problem.py`).
+         * @enum {string}
+         */
+        PriorityKind: "person_on_shift" | "person_not_on_day" | "certified_on_shift" | "not_days_in_a_row";
+        /** PriorityOut */
+        PriorityOut: {
+            certification: components["schemas"]["Platform"] | null;
+            /** Count */
+            count: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["PriorityPersonOut"];
+            /** Day */
+            day: string | null;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["PriorityKind"];
+            /** Met */
+            met: boolean;
+            person: components["schemas"]["PriorityPersonOut"] | null;
+            reason: components["schemas"]["PriorityReason"] | null;
+            shift: components["schemas"]["PriorityShiftOut"] | null;
+        };
+        /** PriorityPersonOut */
+        PriorityPersonOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+        };
+        /**
+         * PriorityReason
+         * @description Why a priority is not met.
+         * @enum {string}
+         */
+        PriorityReason: "shift_gone" | "not_schedulable" | "not_qualified" | "not_available" | "short_rest" | "at_their_number" | "position_free" | "no_position_left" | "too_few_positions" | "another_could_take_it" | "nobody_else" | "shift_started";
+        /** PriorityShiftOut */
+        PriorityShiftOut: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Location */
+            location: string;
+            platform: components["schemas"]["Platform"];
+            /**
+             * Report At
+             * Format: date-time
+             */
+            report_at: string;
+            /** Shift Id */
+            shift_id: number;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -6023,6 +6182,108 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LimitingEmployeeOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_priorities_weeks__week_start__priorities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritiesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_priority_weeks__week_start__priorities_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonOnShiftIn"] | components["schemas"]["PersonNotOnDayIn"] | components["schemas"]["CertifiedOnShiftIn"] | components["schemas"]["NotDaysInARowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriorityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_priority_weeks__week_start__priorities__priority_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                priority_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
