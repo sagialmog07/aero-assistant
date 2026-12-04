@@ -11,7 +11,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { IconAlertTriangle, IconSearch } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, isProblem, unwrap } from "../api/client";
@@ -19,10 +19,10 @@ import { messageFor } from "../api/messages";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../lib/dates";
 import { Candidates } from "./Candidates";
+import { useAllUsers } from "./usersQuery";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
-type User = components["schemas"]["User"];
 
 const JOB_ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
 
@@ -87,11 +87,7 @@ function PickPersonModal({
   const [search, setSearch] = useState("");
   const [assignError, setAssignError] = useState<Error | null>(null);
 
-  const usersQuery = useQuery({
-    queryKey: ["users-all"],
-    queryFn: () => loadAllUsers(),
-    staleTime: 60_000,
-  });
+  const usersQuery = useAllUsers();
 
   const queryClient = useQueryClient();
   const assignMutation = useMutation({
@@ -347,20 +343,4 @@ function ConfirmAssignModal({
       </Stack>
     </Modal>
   );
-}
-
-async function loadAllUsers(): Promise<User[]> {
-  const result: User[] = [];
-  let afterId: number | undefined = undefined;
-  for (;;) {
-    const page: components["schemas"]["UserPage"] = await unwrap(
-      api.GET("/users", {
-        params: { query: { limit: 100, after_id: afterId } },
-      }),
-    );
-    result.push(...page.users);
-    if (page.next_after_id == null) break;
-    afterId = page.next_after_id;
-  }
-  return result;
 }
