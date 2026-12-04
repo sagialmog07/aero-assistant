@@ -85,6 +85,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
     "url",
     [
         f"/weeks/{WEEK}/status",
+        f"/weeks/{WEEK}/limiting-employees",
         f"/weeks/{WEEK}/shifts",
         f"/calendar?from_day={WEEK}&to_day={WEEK + timedelta(days=6)}",
         "/calendar/upcoming",

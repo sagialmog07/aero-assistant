@@ -1069,6 +1069,38 @@
         "title": "JobRole",
         "type": "string"
       },
+      "LimitingEmployeeOut": {
+        "properties": {
+          "blocked_positions": {
+            "title": "Blocked Positions",
+            "type": "integer"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "open_days": {
+            "$ref": "#/components/schemas/OpenDaysOut"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name",
+          "blocked_positions",
+          "open_days"
+        ],
+        "title": "LimitingEmployeeOut",
+        "type": "object"
+      },
       "LogEntry": {
         "properties": {
           "action": {
@@ -9109,6 +9141,71 @@
           }
         },
         "summary": "Set Deadline",
+        "tags": [
+          "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/limiting-employees": {
+      "get": {
+        "description": "The 7 people whose constraints and approved absences block the most positions they\nare qualified for, in the week's shifts. No reasons are shown here.",
+        "operationId": "week_limiting_employees_weeks__week_start__limiting_employees_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LimitingEmployeeOut"
+                  },
+                  "title": "Response Week Limiting Employees Weeks  Week Start  Limiting Employees Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Week Limiting Employees",
         "tags": [
           "availability",
           "managers"

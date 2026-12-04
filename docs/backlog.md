@@ -227,12 +227,12 @@ Answered (2026-12-03): there is no maximum number of consecutive shifts. Answere
 Done means:
 - [x] The order of choice puts people below their contract first, and shares extra shifts in proportion to contracts (D17, tested)
 - [x] A list of people below their contract, with the reason (asked for fewer, not available, a position still free, no position left); a manager ticks each one, and publishing is refused until all are ticked; a tick is cleared if that person's shifts change (tested)
-- [ ] After the greedy, augmenting paths fill missing positions by moving people the run placed, never breaking a rule, within the time limit and by the seed (tested)
+- [x] After the greedy, augmenting paths fill missing positions by moving people the run placed, never breaking a rule, within the time limit and by the seed (tested)
 - [ ] The coordinator sets weekly priorities: a person on a shift, a person not on a day, a number of people with a certification on a shift, a person not on two days in a row; each run reports every priority as met or not, and why
 - [ ] "Generate" computes three options without saving them, compared side by side; the manager applies one
 - [ ] Options, and the roster after hand edits, can be saved as named drafts with a note, which every manager can open, compare and apply; drafts are deleted when the week ends
 - [ ] Each option comes with a short explanation in Hebrew made from facts; an optional AI add-on (`app/features/roster_explainer/`, off by default) phrases it, receiving people as letters only
-- [ ] The managers' constraints screen shows the 7 employees whose constraints block the most positions they are qualified for
+- [x] The managers' constraints screen shows the 7 employees whose constraints block the most positions they are qualified for
 - [ ] Employees see, for the week they are editing, which days are hardest to staff (numbers only, no names)
 
 ## 14. Shift reports
