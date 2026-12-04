@@ -194,8 +194,8 @@ def test_deactivated_people_are_left_out(session: Session, boss: Employee) -> No
     assert figures(session, boss) == []
 
 
-@pytest.mark.parametrize(("count", "listed"), [(None, True), (1, True), (0, False)])
-def test_a_general_manager_is_listed_unless_they_take_no_shifts(
+@pytest.mark.parametrize(("count", "listed"), [(None, False), (1, True), (0, False)])
+def test_a_general_manager_is_listed_only_when_they_take_shifts(
     session: Session, boss: Employee, count: int | None, listed: bool
 ) -> None:
     lead_shift(session, boss)

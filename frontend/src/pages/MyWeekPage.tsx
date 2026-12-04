@@ -79,7 +79,8 @@ export function MyWeekPage() {
   const [addPreference, setAddPreference] = useState(false);
   const [editPreference, setEditPreference] = useState<PreferenceOut | null>(null);
   const [deletePreference, setDeletePreference] = useState<PreferenceOut | null>(null);
-  const [desired, setDesired] = useState<number>(0);
+  // What was typed, and for which week; until then the saved number shows.
+  const [typed, setTyped] = useState<{ week: string; count: number } | null>(null);
 
   const deleteConstraintMutation = useMutation({
     mutationFn: (c: ConstraintOut) =>
@@ -140,10 +141,9 @@ export function MyWeekPage() {
   const week = weekQuery.data;
   const editable = !!week?.editable && !past;
 
-  // Sync desired field when week loads
-  if (week && desired === 0 && (week.desired_shifts ?? 0) !== 0) {
-    setDesired(week.desired_shifts ?? 0);
-  }
+  // A general manager's own number is saved as a manager's number.
+  const saved = week?.desired_shifts ?? week?.manager_desired_shifts ?? 0;
+  const desired = typed?.week === weekStart ? typed.count : saved;
 
   const staleDesired =
     desiredMutation.error instanceof ApiProblem &&
@@ -300,8 +300,8 @@ export function MyWeekPage() {
                 max={7}
                 style={{ width: 100 }}
                 disabled={!editable}
-                value={desired || (week.desired_shifts ?? 0)}
-                onChange={(v) => setDesired(Number(v))}
+                value={desired}
+                onChange={(v) => setTyped({ week: weekStart, count: Number(v) })}
               />
               {editable && (
                 <Button

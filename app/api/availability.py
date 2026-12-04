@@ -400,7 +400,8 @@ def delete_preference(
 
 
 class DesiredShifts(_Strict):
-    # The service applies the real limit: 7 for the employee, the contract for a manager.
+    # The service applies the real limit: 7 for the employee, and for a manager setting
+    # someone else's, that worker's contract (7 if they are a general manager).
     count: int = Field(ge=0, le=100)
     # `submission_version` from the week the screen showed; null if it had none.
     version: int | None
@@ -462,7 +463,9 @@ def set_employee_desired_shifts(
     login: ReadyLogin,
     database: DatabaseSession,
 ) -> WeekOut:
-    """For a general manager: from 0 up to the worker's contract, at any time."""
+    """For a general manager: from 0 up to the worker's contract (7 for a general manager),
+    at any time.
+    """
     if database.get(Employee, employee_id) is None:
         raise _not_found()
     return _set_desired(database, login.employee, employee_id, week_start, body)

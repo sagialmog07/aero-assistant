@@ -2,7 +2,8 @@
 
 The same facts the scheduler uses (`app/services/scheduling.py`), so the two cannot
 disagree about who is free: role, certification and lead flag, no overlapping shift, no
-constraint or approved absence then, not deactivated. People who fit but have a constraint
+constraint or approved absence then, not deactivated. General managers are never
+suggested (`may_be_suggested`). People who fit but have a constraint
 are left out; rating those is the AI part, which is not built yet.
 
 Nothing is assigned here. The manager talks to the person and assigns as usual.
@@ -18,7 +19,12 @@ from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies, rested
 from app.services.assignments import CancelledShiftError, SlotTakenError
 from app.services.permissions import require_manager
-from app.services.scheduling import as_people, assignments_around, schedulable_people
+from app.services.scheduling import (
+    as_people,
+    assignments_around,
+    may_be_suggested,
+    schedulable_people,
+)
 
 
 @dataclass(frozen=True)
@@ -83,5 +89,6 @@ def find_candidates(
         for person in as_people(session, employees, week_start, [shift], held)
         if qualifies(person, slot.job_role.value, shift.platform.value, lead=slot.position == 1)
         and free(person)
+        and may_be_suggested(by_id[person.id])
     ]
     return sorted(found, key=_order)

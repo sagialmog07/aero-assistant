@@ -74,7 +74,11 @@ export function ProfilePage() {
               {profile.data.permission_role === "manager" ? "מנהל" : "עובד"}
             </Field>
             <Field label="רישיון נהיגה">{LICENSES[profile.data.driver_license]}</Field>
-            <Field label="משמרות בשבוע לפי החוזה">{profile.data.shifts_per_week}</Field>
+            <Field label="משמרות בשבוע לפי החוזה">
+              {profile.data.permission_role === "manager"
+                ? "ללא חוזה (מנהל כללי)"
+                : profile.data.shifts_per_week}
+            </Field>
           </SimpleGrid>
           <Text size="xs" c="dimmed" mt="md">
             הסמכות

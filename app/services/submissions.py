@@ -36,7 +36,9 @@ from app.services.weeks import (
 
 
 class TooManyShiftsError(Exception):
-    """An employee asks for 0 to 7 shifts; a manager sets 0 up to the worker's contract."""
+    """An employee asks for 0 to 7 shifts; a manager sets 0 up to the worker's contract, and
+    0 to 7 for a general manager.
+    """
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,14 @@ class WeekEntries:
     absences: list[Absence]  # approved ones only; they count even without "send"
     preferences: list[DayPreference]
     desired_shifts: int
+
+
+def contract_of(employee: Employee) -> int:
+    """The shifts a week expected of this person. None of a general manager: they work only
+    when they choose to, by giving a number for the week. The number stored on their record
+    is kept, and counts again if the permission is removed.
+    """
+    return 0 if employee.permission_role == PermissionRole.MANAGER else employee.shifts_per_week
 
 
 def _require_sunday(week_start: date) -> None:
@@ -120,18 +130,20 @@ def set_desired_shifts(
 
     The employee may ask for more than their contract, up to one a day, and the manager
     decides. A manager enters a number for a worker who did not submit, and may not go
-    above that worker's contract.
+    above that worker's contract. A general manager has no contract: they volunteer, so
+    their number, their own or another manager's, may be anything up to one a day.
     """
     require_owner_or_manager(actor, employee_id)
     _require_sunday(week_start)
     require_open_weeks(session, actor, [week_start])
     by_manager = actor.permission_role == PermissionRole.MANAGER
+    limit = MAX_DESIRED_SHIFTS
     if by_manager:
         # Checked here, because a database constraint cannot compare two tables.
-        contract = session.get_one(Employee, employee_id).shifts_per_week
-        if not 0 <= count <= contract:
-            raise TooManyShiftsError
-    elif not 0 <= count <= MAX_DESIRED_SHIFTS:
+        target = session.get_one(Employee, employee_id)
+        if target.permission_role != PermissionRole.MANAGER:
+            limit = target.shifts_per_week
+    if not 0 <= count <= limit:
         raise TooManyShiftsError
 
     submission = _get_or_add_submission(session, employee_id, week_start)
@@ -264,7 +276,7 @@ def week_view(session: Session, viewer: Employee, employee_id: int, week_start: 
         editable=editable,
         desired_shifts=None if submission is None else submission.desired_shifts,
         manager_desired_shifts=None if submission is None else submission.manager_desired_shifts,
-        contract_shifts=session.get_one(Employee, employee_id).shifts_per_week,
+        contract_shifts=contract_of(session.get_one(Employee, employee_id)),
         submission_version=None if submission is None else submission.version,
     )
 
@@ -327,7 +339,7 @@ def week_entries_for(
     """Apply the submission rules to each employee's week. Keyed by employee id.
 
     Submitted: the employee's view counts. Not submitted: only what managers entered,
-    and the shift count from the contract unless a manager set one.
+    and the shift count from the contract (`contract_of`) unless a manager set one.
 
     Everyone's rows are read together, so the number of queries does not grow with the
     number of employees.
@@ -372,6 +384,6 @@ def week_entries_for(
                 [row for row in preferences if row.employee_id == employee.id],
                 submitted=submitted,
             ),
-            desired_shifts=employee.shifts_per_week if desired is None else desired,
+            desired_shifts=contract_of(employee) if desired is None else desired,
         )
     return result
