@@ -34,6 +34,7 @@ ANY_USER: set[Route] = {
     ("GET", "/auth/devices"),
     ("GET", "/me/profile"),
     ("GET", "/me/weeks/{week_start}"),
+    ("GET", "/me/weeks/{week_start}/needed-days"),
     ("PUT", "/me/weeks/{week_start}/desired-shifts"),
     ("POST", "/me/weeks/{week_start}/submit"),
     ("GET", "/vehicles"),

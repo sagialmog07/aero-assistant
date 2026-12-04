@@ -699,6 +699,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/weeks/{week_start}/needed-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Needed Days
+         * @description How hard each day is to staff, for a week the caller can still edit. Numbers only:
+         *     nobody's name, constraint or place in the roster.
+         */
+        get: operations["my_needed_days_me_weeks__week_start__needed_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/weeks/{week_start}/submit": {
         parameters: {
             query?: never;
@@ -2058,6 +2079,23 @@ export interface components {
          * @enum {string}
          */
         JobRole: "operator" | "technician";
+        /** KindNeedOut */
+        KindNeedOut: {
+            /** Free People */
+            free_people: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Lead */
+            lead: boolean;
+            level: components["schemas"]["Level"];
+            platform: components["schemas"]["Platform"];
+            /** Positions */
+            positions: number;
+        };
+        /**
+         * Level
+         * @enum {string}
+         */
+        Level: "short" | "tight" | "ok";
         /** LimitingEmployeeOut */
         LimitingEmployeeOut: {
             /** Blocked Positions */
@@ -2182,6 +2220,31 @@ export interface components {
             next_before: string | null;
             /** Shifts */
             shifts: components["schemas"]["MyShift"][];
+        };
+        /** NeededDayOut */
+        NeededDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Free People */
+            free_people: number;
+            /** Kinds */
+            kinds: components["schemas"]["KindNeedOut"][];
+            level: components["schemas"]["Level"];
+            /** Positions */
+            positions: number;
+        };
+        /** NeededDaysOut */
+        NeededDaysOut: {
+            /** Days */
+            days: components["schemas"]["NeededDayOut"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** NewAbsence */
         NewAbsence: {
@@ -4477,6 +4540,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeekOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_needed_days_me_weeks__week_start__needed_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NeededDaysOut"];
                 };
             };
             /** @description Validation Error */

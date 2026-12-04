@@ -91,6 +91,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
         "/calendar/upcoming",
         f"/weeks/{WEEK}/warnings",
         f"/weeks/{WEEK}/shortfalls",
+        f"/me/weeks/{WEEK}/needed-days",
     ],
 )
 def test_more_rows_do_not_mean_more_queries(

@@ -276,3 +276,43 @@ describe("MyWeekPage (employee)", () => {
     });
   });
 });
+
+describe("hardest days to staff", () => {
+  const day = {
+    day: weekStart,
+    level: "short",
+    positions: 3,
+    free_people: 5,
+    kinds: [
+      { job_role: "operator", platform: "2c", lead: true, level: "short", positions: 1, free_people: 0 },
+      { job_role: "operator", platform: "2c", lead: false, level: "ok", positions: 2, free_people: 5 },
+    ],
+  };
+
+  it("marks the day and names only the kinds of position that are hard", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: MY_WEEK },
+      [`GET /me/weeks/${weekStart}/needed-days`]: { body: { week_start: weekStart, days: [day] } },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    expect(await screen.findByText("ימים שקשה לאייש")).toBeInTheDocument();
+    expect(screen.getByText("עמדות: 3, פנויים: 5")).toBeInTheDocument();
+    expect(screen.getByText(/מנהל משמרת 2C: עמדות: 1, פנויים: 0/)).toBeInTheDocument();
+    expect(screen.queryByText(/מפעילים 2C/)).not.toBeInTheDocument();
+  });
+
+  it("is not asked for once the week can no longer be edited", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: { ...MY_WEEK, editable: false } },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => expect(screen.getByText("חתונה")).toBeInTheDocument());
+    expect(sent.some((request) => request.path.endsWith("/needed-days"))).toBe(false);
+  });
+});
