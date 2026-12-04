@@ -164,6 +164,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
         {"edit_deadline": "2027-01-08T12:00:00+02:00", "version": None},
     ),
     ("GET", "/weeks/{week}/status", None),
+    ("GET", "/weeks/{week}/limiting-employees", None),
     ("GET", "/shift-types", None),
     ("POST", "/shift-types", SHIFT_TYPE),
     ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),

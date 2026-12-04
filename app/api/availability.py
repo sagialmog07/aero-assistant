@@ -22,7 +22,7 @@ from app.api.errors import ApiError
 from app.api.inputs import Day, Moment
 from app.local_time import LOCAL_ZONE
 from app.models import Absence, DayPreference, Employee, EmployeeConstraint, PermissionRole
-from app.services import constraints, submissions
+from app.services import constraints, limiting_employees, submissions
 from app.services.permissions import NotOwnerError, require_owner_or_manager
 from app.services.weeks import DeadlinePassedError, WeekNotOpenError, find_deadline
 
@@ -575,6 +575,37 @@ def week_status(week_start: Day, login: ManagerLogin, database: DatabaseSession)
         expected_count=len(rows),
         employees=rows,
     )
+
+
+class LimitingEmployeeOut(BaseModel):
+    employee_id: int
+    first_name: str
+    last_name: str
+    blocked_positions: int
+    open_days: OpenDaysOut
+
+
+@managers_router.get("/weeks/{week_start}/limiting-employees")
+def week_limiting_employees(
+    week_start: Day, login: ManagerLogin, database: DatabaseSession
+) -> list[LimitingEmployeeOut]:
+    """The 7 people whose constraints and approved absences block the most positions they
+    are qualified for, in the week's shifts. No reasons are shown here.
+    """
+    try:
+        rows = limiting_employees.most_limiting(database, login.employee, week_start)
+    except ValueError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    return [
+        LimitingEmployeeOut(
+            employee_id=row.employee.id,
+            first_name=row.employee.first_name,
+            last_name=row.employee.last_name,
+            blocked_positions=row.blocked_positions,
+            open_days=OpenDaysOut(weekdays=row.open_days.weekdays, weekend=row.open_days.weekend),
+        )
+        for row in rows
+    ]
 
 
 # Included with the rest of this file's requests.

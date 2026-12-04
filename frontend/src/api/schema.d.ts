@@ -1343,6 +1343,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/limiting-employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week Limiting Employees
+         * @description The 7 people whose constraints and approved absences block the most positions they
+         *     are qualified for, in the week's shifts. No reasons are shown here.
+         */
+        get: operations["week_limiting_employees_weeks__week_start__limiting_employees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/public-shifts": {
         parameters: {
             query?: never;
@@ -1995,6 +2016,18 @@ export interface components {
          * @enum {string}
          */
         JobRole: "operator" | "technician";
+        /** LimitingEmployeeOut */
+        LimitingEmployeeOut: {
+            /** Blocked Positions */
+            blocked_positions: number;
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            open_days: components["schemas"]["OpenDaysOut"];
+        };
         /** LogEntry */
         LogEntry: {
             /** Action */
@@ -5772,6 +5805,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeadlineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_limiting_employees_weeks__week_start__limiting_employees_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitingEmployeeOut"][];
                 };
             };
             /** @description Validation Error */
