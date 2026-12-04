@@ -66,6 +66,37 @@ class Person:
     already: int = 0
     # The shifts a week their contract expects. Below it, they are chosen first (D17).
     contract: int = 0
+    # The days (in Israel time) of the shifts in `booked`, for "not two days in a row".
+    booked_days: frozenset[date] = frozenset()
+
+
+# The kinds of weekly priority a coordinator can set (slice 13, D18).
+PERSON_ON_SHIFT = "person_on_shift"  # "Aviv on Tuesday's shift"
+PERSON_NOT_ON_DAY = "person_not_on_day"  # "try not to put Dana on Friday"
+CERTIFIED_ON_SHIFT = "certified_on_shift"  # "at least 2 certified on 3b on Friday's shift"
+NOT_DAYS_IN_A_ROW = "not_days_in_a_row"  # "Noa not two days in a row"
+PRIORITY_KINDS = (PERSON_ON_SHIFT, PERSON_NOT_ON_DAY, CERTIFIED_ON_SHIFT, NOT_DAYS_IN_A_ROW)
+
+
+@dataclass(frozen=True)
+class Priority:
+    """A coordinator's wish for the week. Soft: it decides who fills a position, never
+    whether it is filled, and never beats covering a vehicle (D17 step 2). Each kind uses
+    only some of the fields.
+    """
+
+    kind: str
+    person_id: int | None = None
+    shift_id: int | None = None
+    day: date | None = None
+    certification: str | None = None  # "2c" or "3b", in either job role
+    count: int = 0
+    # For `CERTIFIED_ON_SHIFT`: how many on the shift hold the certification before the run.
+    already: int = 0
+
+    def __post_init__(self) -> None:
+        if self.kind not in PRIORITY_KINDS:
+            raise ValueError(f"unknown priority kind {self.kind!r}")
 
 
 @dataclass(frozen=True)
@@ -75,6 +106,7 @@ class Problem:
     # Decides every tie. Stored with the run, so the same input gives the same roster.
     seed: int
     time_limit_seconds: float = 10.0
+    priorities: tuple[Priority, ...] = ()
 
     def __post_init__(self) -> None:
         if len({slot.id for slot in self.slots}) != len(self.slots):

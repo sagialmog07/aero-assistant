@@ -4,6 +4,7 @@ A screen that asks once per row is quick with test data and slow with real data.
 queries catches that, and unlike timing, gives the same answer on every run.
 """
 
+import functools
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 
@@ -12,8 +13,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, Platform
-from app.services import assignments, calendar, constraints, shifts, submissions
+from app.models import Employee, PermissionRole, Platform, PriorityKind
+from app.services import assignments, calendar, constraints, priorities, shifts, submissions
 from tests.test_users_api import log_in, new_client, new_user
 
 # A Monday in the week of 10 January 2027, which is open at the default "now".
@@ -76,6 +77,11 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
         technicians=1,
     )
     assignments.assign(session, boss, shift.slots[0], worker)
+    add = functools.partial(priorities.add, session, boss, WEEK)
+    add(PriorityKind.PERSON_ON_SHIFT, employee_id=worker.id, shift_id=shift.id)
+    add(PriorityKind.PERSON_NOT_ON_DAY, employee_id=worker.id, day=report.date())
+    add(PriorityKind.CERTIFIED_ON_SHIFT, shift_id=shift.id, certification=Platform.P3B, count=1)
+    add(PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=worker.id)
     if number % 2 == 0:
         shifts.cancel_shift(session, boss, shift)
     session.commit()
@@ -91,6 +97,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
         "/calendar/upcoming",
         f"/weeks/{WEEK}/warnings",
         f"/weeks/{WEEK}/shortfalls",
+        f"/weeks/{WEEK}/priorities",
     ],
 )
 def test_more_rows_do_not_mean_more_queries(

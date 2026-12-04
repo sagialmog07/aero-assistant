@@ -22,8 +22,10 @@ from app.models import (
     Notification,
     PermissionRole,
     Platform,
+    PriorityKind,
     RosterPublication,
     RosterPublicationVersion,
+    SchedulePriority,
     ScheduleRun,
     ShiftDemand,
     UserSession,
@@ -37,6 +39,7 @@ from app.services import (
     jobs,
     missions,
     notifications,
+    priorities,
     publication,
     scheduling,
     sessions,
@@ -57,6 +60,7 @@ RECORDS = [
     ShiftDemand,
     Assignment,
     JointMission,
+    SchedulePriority,
     ScheduleRun,
     RosterPublication,
     RosterPublicationVersion,
@@ -89,6 +93,9 @@ def history(session: Session, set_now: SetNow) -> Employee:
     shifts.cancel_shift(session, boss, cancelled)
     submissions.set_deadline(session, boss, WEEK, THEN + timedelta(days=1))
     submissions.submit_week(session, dana, dana.id, WEEK)
+    priorities.add(session, boss, WEEK, PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=dana.id)
+    on_first = PriorityKind.PERSON_ON_SHIFT
+    priorities.add(session, boss, WEEK, on_first, employee_id=dana.id, shift_id=first.id)
     scheduling.run_week(session, boss, WEEK, seed=1)
     approve_all(session, boss, WEEK)
     publication.publish_week(session, boss, WEEK)

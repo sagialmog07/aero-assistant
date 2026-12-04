@@ -7,6 +7,8 @@
 3. Pop a slot. Keep the people still allowed: under the number of shifts they asked for,
    no overlap and full rest from every shift they hold. Choose by (D17):
      - covering a vehicle that has no driver yet (one person per vehicle),
+     - then the coordinator's weekly priorities: fewest broken minus met
+       (`app/scheduler/priorities.py`),
      - then being below their contract, the smallest share of it reached first,
      - then a day they preferred,
      - then giving a vehicle type its second driver,
@@ -34,6 +36,7 @@ from collections.abc import Callable
 from datetime import datetime
 from fractions import Fraction
 
+from app.scheduler.priorities import PriorityTracker
 from app.scheduler.problem import Missing, Person, Problem, Result, Slot
 from app.scheduler.repair import fill_gaps
 from app.scheduler.rules import can_drive, driver_shortage, fits, rested
@@ -68,6 +71,7 @@ def _greedy(
     held = {person.id: list(person.booked) for person in people.values()}
     crew = {slot.shift_id: list(slot.crew_licenses) for slot in slots}
     count = {person.id: person.already for person in people.values()}
+    wishes = PriorityTracker(problem)
 
     def free(person_id: int, slot: Slot) -> bool:
         return all(rested(slot.period, other) for other in held[person_id])
@@ -109,12 +113,15 @@ def _greedy(
             missing.append(Missing(slot_id, "no_candidate", options))
             continue
 
-        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, Fraction, bool, bool, Fraction]:
+        def rank(
+            person_id: int, slot: Slot = slot
+        ) -> tuple[bool, int, Fraction, bool, bool, Fraction]:
             person = people[person_id]
             on_shift = crew[slot.shift_id]
             # Smaller sorts first. The booleans say what the person does *not* bring.
             return (
                 not _covers_a_vehicle(person.license, slot.vehicles, on_shift),
+                wishes.cost(person, slot),
                 contract_reached(person, count[person_id]),
                 slot.day not in person.preferred_days,
                 not _adds_second_driver(person.license, slot.vehicles, on_shift),
@@ -130,6 +137,7 @@ def _greedy(
         held[chosen].append(slot.period)
         crew[slot.shift_id].append(people[chosen].license)
         count[chosen] += 1
+        wishes.placed(people[chosen], slot)
         assignments[slot_id] = chosen
         honored += slot.day in people[chosen].preferred_days
         for other in before:

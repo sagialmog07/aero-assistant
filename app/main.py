@@ -18,6 +18,7 @@ from app.api import (
     employees,
     errors,
     notifications,
+    priorities,
     publication,
     push,
     scheduling,
@@ -64,6 +65,7 @@ app.include_router(vehicles.managers_router)
 app.include_router(calendar.router)
 app.include_router(calendar.managers_router)
 app.include_router(scheduling.router)
+app.include_router(priorities.router)
 app.include_router(publication.router)
 app.include_router(publication.any_user_router)
 app.include_router(notifications.router)

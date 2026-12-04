@@ -9,6 +9,7 @@ from app.models.common import ApprovalStatus, JobRole, Platform
 from app.models.employee import DriverLicense, Employee, PermissionRole
 from app.models.jobs import Job, Notification
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
+from app.models.priority import MAX_CERTIFIED_COUNT, PriorityKind, SchedulePriority
 from app.models.publication import RosterPublication, RosterPublicationVersion
 from app.models.push import PushSubscription
 from app.models.schedule import Algorithm, ScheduleRun
@@ -48,11 +49,14 @@ __all__ = [
     "JobRole",
     "JointMission",
     "LoginAttempt",
+    "MAX_CERTIFIED_COUNT",
     "PermissionRole",
     "Platform",
+    "PriorityKind",
     "RosterPublication",
     "RosterPublicationVersion",
     "RosterSlot",
+    "SchedulePriority",
     "ScheduleRun",
     "ShiftDemand",
     "ShiftType",

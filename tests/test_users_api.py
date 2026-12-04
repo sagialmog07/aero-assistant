@@ -204,6 +204,9 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/weeks/{week}/shortfalls", None),
     ("PUT", "/weeks/{week}/shortfalls/{employee}/approval", {"contract": 1, "assignment_ids": []}),
     ("DELETE", "/weeks/{week}/shortfalls/{employee}/approval", None),
+    ("GET", "/weeks/{week}/priorities", None),
+    ("POST", "/weeks/{week}/priorities", {"kind": "not_days_in_a_row", "employee_id": 1}),
+    ("DELETE", "/weeks/{week}/priorities/{priority}", None),
 ]
 
 
@@ -232,6 +235,7 @@ def test_only_a_general_manager_may_use_these_requests(
         absence=1,
         employee=1,
         run=1,
+        priority=1,
         number=1,
     )
 
@@ -272,6 +276,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 absence="{absence_id}",
                 employee="{employee_id}",
                 run="{run_id}",
+                priority="{priority_id}",
                 number="{number}",
             ),
         )

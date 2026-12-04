@@ -242,7 +242,7 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **The goal:** fill as many positions as possible, without breaking a hard rule. Everything below only decides *who* fills a position, never *whether* it is filled.
 - **Order of choice** between people who all fit a position:
   1. whoever covers a vehicle that has no driver yet (a red warning otherwise);
-  2. a priority the coordinator set for the week (from slice 13, PR 3);
+  2. the coordinator's weekly priorities: the fewest broken minus met (D18);
   3. whoever is **below their contract**, the smallest share of it reached first (0 of 2 before 1 of 5);
   4. a preferred day;
   5. whoever gives a vehicle type its second driver;
@@ -260,6 +260,19 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Computed, not stored:** the list comes from the roster as it is. Only the ticks are stored (`contract_shortfall_approval`), each with the contract and the assignment ids the manager saw. It counts only while both match. So no code that changes a roster has to remember to delete ticks. Ids and not a count, because swapping one shift for another keeps the count.
 - **Consequence:** if a change is undone so that exactly the same assignments and contract are back (one added and removed again), the earlier tick counts again. A shift whose hours move keeps its assignment, so the tick stays.
 - **Concurrency:** publishing locks the week's shifts (shared) and then the people, the order a run uses, so the roster cannot change between the check and the published copy. Removing a person by hand now takes the person's lock too.
+
+## D18. The coordinator's weekly priorities
+
+**Decided:** 2026-12-04, from the owner's deep-dive document on the scheduler. Refines D17 step 2.
+
+- **Four kinds**, for one week: a person on a shift; a person not on a day; at least N people certified on a platform (in either job role) on a shift; a person not on two days in a row. Table `schedule_priority`, one row per wish; a CHECK makes each kind fill exactly its own fields, and a unique constraint (`NULLS NOT DISTINCT`) refuses the same wish twice.
+- **In the scheduler** (`app/scheduler/priorities.py`): for a person and a position, the priorities the choice would break minus those it would meet. Lower first, after covering a vehicle and before the contract. One number, not a list in a fixed order, because the coordinator gave the kinds no order between them; each wish counts the same.
+- **A person on a shift is protected early:** placing them first on a shift too close to the wished one (less than 12 hours of rest) counts as breaking the wish, while the wished shift still has an open position. Otherwise the hardest-first order could use them up before reaching it.
+- **A wish never costs a position:** it only decides between people who may all take the position. The repair after the greedy (augmenting paths) may move people against a wish to fill a position.
+- **Met or not, and why, is computed from the roster as it is now**, like the list of people below their contract, and not stored with the run. It stays true after hand edits, cancellations and deactivations, and needs no extra column. The reason is a short code (for example `at_their_number`, `another_could_take_it`); a fuller explanation of trade-offs comes with the explanation of a run (slice 13, later).
+- **No `version` column:** a priority is only added and deleted, never edited, so there is nothing a stale form could overwrite (the convention in `docs/architecture.md`).
+- **Not audited:** a wish changes no permission and no one's data; the roster it leads to is.
+- **Limits:** 50 a week; a count from 1 to 10; the shift and the day must be in the week.
 
 ## Open questions
 
