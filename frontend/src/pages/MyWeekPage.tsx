@@ -23,6 +23,7 @@ import type { components } from "../api/schema";
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { ConstraintFormModal } from "../weeks/ConstraintFormModal";
+import { NeededDays } from "../weeks/NeededDays";
 import { PreferenceFormModal } from "../weeks/PreferenceFormModal";
 import { formatWeekRange, isPastWeek, localDay, weekFrom } from "../weeks/weekDates";
 import { WeekNav } from "../weeks/WeekNav";
@@ -173,6 +174,8 @@ export function MyWeekPage() {
               {!editable && " — עבר המועד"}
             </Alert>
           )}
+
+          {editable && <NeededDays weekStart={weekStart} queryKey={qk} />}
 
           {/* Constraints */}
           <Stack gap="xs">

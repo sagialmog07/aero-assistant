@@ -21,10 +21,23 @@ from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, Moment
 from app.local_time import LOCAL_ZONE
-from app.models import Absence, DayPreference, Employee, EmployeeConstraint, PermissionRole
-from app.services import constraints, limiting_employees, submissions
+from app.models import (
+    Absence,
+    DayPreference,
+    Employee,
+    EmployeeConstraint,
+    JobRole,
+    PermissionRole,
+    Platform,
+)
+from app.services import constraints, limiting_employees, needed_days, submissions
 from app.services.permissions import NotOwnerError, require_owner_or_manager
-from app.services.weeks import DeadlinePassedError, WeekNotOpenError, find_deadline
+from app.services.weeks import (
+    DeadlinePassedError,
+    NotAWeekStartError,
+    WeekNotOpenError,
+    find_deadline,
+)
 
 router = APIRouter(tags=["availability"])
 # General managers only; tagged so that tests/test_users_api.py checks each one.
@@ -259,6 +272,65 @@ def _week(database: Session, viewer: Employee, employee_id: int, week_start: dat
 def my_week(week_start: Day, login: ReadyLogin, database: DatabaseSession) -> WeekOut:
     """`week_start` is a Sunday."""
     return _week(database, login.employee, login.employee.id, week_start)
+
+
+class NeedOut(BaseModel):
+    level: needed_days.Level
+    positions: int
+    free_people: int  # qualified, and no constraint or absence then
+
+
+class KindNeedOut(NeedOut):
+    job_role: JobRole
+    platform: Platform
+    lead: bool  # only the lead positions; otherwise all of the role's positions
+
+
+class NeededDayOut(NeedOut):
+    day: Day
+    # `level` is the hardest of the whole day and of its kinds of position.
+    kinds: list[KindNeedOut]
+
+
+class NeededDaysOut(BaseModel):
+    week_start: Day
+    days: list[NeededDayOut]  # only days that have shifts
+
+
+@router.get("/me/weeks/{week_start}/needed-days")
+def my_needed_days(week_start: Day, login: ReadyLogin, database: DatabaseSession) -> NeededDaysOut:
+    """How hard each day is to staff, for a week the caller can still edit. Numbers only:
+    nobody's name, constraint or place in the roster.
+    """
+    try:
+        days = needed_days.needed_days(database, login.employee, week_start)
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    except (WeekNotOpenError, DeadlinePassedError) as error:
+        raise _week_refusal(error) from None
+    return NeededDaysOut(
+        week_start=week_start,
+        days=[
+            NeededDayOut(
+                day=found.day,
+                level=found.level,
+                positions=found.all.positions,
+                free_people=found.all.free_people,
+                kinds=[
+                    KindNeedOut(
+                        job_role=kind.role,
+                        platform=kind.platform,
+                        lead=kind.lead,
+                        level=need.level,
+                        positions=need.positions,
+                        free_people=need.free_people,
+                    )
+                    for kind, need in found.kinds
+                ],
+            )
+            for found in days
+        ],
+    )
 
 
 @router.get("/employees/{employee_id}/weeks/{week_start}")
