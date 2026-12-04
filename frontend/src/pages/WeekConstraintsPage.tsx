@@ -17,6 +17,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { api, unwrap } from "../api/client";
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { LimitingEmployees } from "../weeks/LimitingEmployees";
 import { formatWeekRange, isPastWeek, weekFrom, weekSegment } from "../weeks/weekDates";
 import { WeekNav } from "../weeks/WeekNav";
 
@@ -105,6 +106,8 @@ export function WeekConstraintsPage() {
             </Group>
           )}
           <ErrorNote error={deadlineMutation.error} />
+
+          <LimitingEmployees weekStart={weekStart} />
 
           <Table highlightOnHover withTableBorder>
             <Table.Thead>

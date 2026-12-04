@@ -91,6 +91,46 @@ describe("WeekConstraintsPage (manager)", () => {
     expect(screen.getByText("שלחו 1/2 עובדים")).toBeInTheDocument();
   });
 
+  it("lists who limits staffing most", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/status`]: { body: WEEK_STATUS },
+      [`GET /weeks/${weekStart}/limiting-employees`]: {
+        body: [
+          {
+            employee_id: 4,
+            first_name: "נועה",
+            last_name: "בר",
+            blocked_positions: 6,
+            open_days: { weekdays: 1, weekend: 0 },
+          },
+        ],
+      },
+    });
+
+    openApp(`/weeks/current/constraints`);
+
+    const link = await screen.findByRole("link", { name: "נועה בר" });
+    expect(link.getAttribute("href")).toBe("/weeks/current/constraints/4");
+    const row = link.closest("tr")!;
+    expect(row).toHaveTextContent("6");
+    expect(row).toHaveTextContent("1 / 0");
+  });
+
+  it("says when nobody limits staffing", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/status`]: { body: WEEK_STATUS },
+      [`GET /weeks/${weekStart}/limiting-employees`]: { body: [] },
+    });
+
+    openApp(`/weeks/current/constraints`);
+
+    expect(
+      await screen.findByText("אין אילוצים שחוסמים עמדות במשמרות השבוע"),
+    ).toBeInTheDocument();
+  });
+
   it("redirects non-manager to home", async () => {
     fakeServer({
       "GET /auth/me": { body: WORKER },

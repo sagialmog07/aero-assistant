@@ -232,7 +232,7 @@ Done means:
 - [ ] "Generate" computes three options without saving them, compared side by side; the manager applies one
 - [ ] Options, and the roster after hand edits, can be saved as named drafts with a note, which every manager can open, compare and apply; drafts are deleted when the week ends
 - [ ] Each option comes with a short explanation in Hebrew made from facts; an optional AI add-on (`app/features/roster_explainer/`, off by default) phrases it, receiving people as letters only
-- [ ] The managers' constraints screen shows the 7 employees whose constraints block the most positions they are qualified for
+- [x] The managers' constraints screen shows the 7 employees whose constraints block the most positions they are qualified for
 - [ ] Employees see, for the week they are editing, which days are hardest to staff (numbers only, no names)
 
 ## 14. Shift reports
