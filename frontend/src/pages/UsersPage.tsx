@@ -25,6 +25,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type User = components["schemas"]["User"];
 
@@ -184,7 +185,15 @@ function EditUserModal({
 
             <Group grow>
               <Select label="רישיון נהיגה" data={LICENSE_OPTS} {...form.getInputProps("driver_license")} />
-              <NumberInput label="משמרות בשבוע" min={0} max={7} {...form.getInputProps("shifts_per_week")} />
+              <NumberInput
+                label="משמרות בשבוע"
+                description={
+                  form.values.permission_role === "manager" ? MANAGER_SHIFTS_NOTE : undefined
+                }
+                min={0}
+                max={7}
+                {...form.getInputProps("shifts_per_week")}
+              />
               <Select label="תפקיד מערכת" data={ROLE_OPTS} {...form.getInputProps("permission_role")} />
             </Group>
 

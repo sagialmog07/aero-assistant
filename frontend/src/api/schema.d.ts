@@ -432,7 +432,8 @@ export interface paths {
         get?: never;
         /**
          * Set Employee Desired Shifts
-         * @description For a general manager: from 0 up to the worker's contract, at any time.
+         * @description For a general manager: from 0 up to the worker's contract (7 for a general manager),
+         *     at any time.
          */
         put: operations["set_employee_desired_shifts_employees__employee_id__weeks__week_start__desired_shifts_put"];
         post?: never;

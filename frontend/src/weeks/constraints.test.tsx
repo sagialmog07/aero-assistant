@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
-import { currentWeekStart } from "./weekDates";
+import { currentWeekStart, nextWeekStart } from "./weekDates";
 
 const weekStart = currentWeekStart();
 
@@ -179,6 +179,34 @@ describe("EmployeeConstraintsPage (manager)", () => {
 });
 
 describe("MyWeekPage (employee)", () => {
+  it("shows a general manager's own number, and sends it unchanged on save", async () => {
+    const user = userEvent.setup();
+    const nextWeek = nextWeekStart();
+    const week = {
+      ...MY_WEEK,
+      week_start: nextWeek,
+      desired_shifts: null,
+      manager_desired_shifts: 2,
+    };
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /me/weeks/${nextWeek}`]: { body: week },
+      [`PUT /me/weeks/${nextWeek}/desired-shifts`]: { body: week },
+    });
+
+    openApp(`/me/weeks/next`);
+
+    await waitFor(() => expect(screen.getByDisplayValue("2")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
+        count: 2,
+        version: 1,
+      }),
+    );
+  });
+
   it("shows constraints and preferences for the employee", async () => {
     fakeServer({
       "GET /auth/me": { body: WORKER },

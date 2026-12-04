@@ -60,7 +60,8 @@ class NoLead:
     shift_id: int
     slot_id: int
     job_role: JobRole
-    options: list[Employee]  # could take it, but already at the shifts they asked for
+    # Could take it, but already at the shifts they asked for. No general managers.
+    options: list[Employee]
 
 
 @dataclass(frozen=True)
@@ -171,7 +172,8 @@ def _leads(session: Session, week_start: date) -> list[NoLead]:
     for shift, slot in empty:
         allowed, options = who_can_take(scheduling.as_slot(shift, slot, held, {}), people)
         if not allowed:
-            found.append(NoLead(shift.id, slot.id, slot.job_role, [by_id[i] for i in options]))
+            ask = [by_id[i] for i in options if scheduling.may_be_suggested(by_id[i])]
+            found.append(NoLead(shift.id, slot.id, slot.job_role, ask))
     return found
 
 

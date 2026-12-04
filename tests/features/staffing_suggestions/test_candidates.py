@@ -117,6 +117,13 @@ def test_people_below_their_number_come_first(session: Session, office: TestClie
     assert [p["below_wanted"] for p in found] == [True, True, False]
 
 
+def test_general_managers_are_never_suggested(session: Session, office: TestClient) -> None:
+    operator(session, "fits")
+    operator(session, "helper", permission_role=PermissionRole.MANAGER)
+
+    assert names(office, add_shift(office)) == ["fits"]
+
+
 @pytest.mark.parametrize(
     "unfit",
     [
