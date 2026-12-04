@@ -24,6 +24,7 @@ import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { ConstraintFormModal } from "../weeks/ConstraintFormModal";
 import { formatWeekRange, isPastWeek, localDay, weekFrom } from "../weeks/weekDates";
+import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 type PreferenceOut = components["schemas"]["PreferenceOut"];
@@ -263,28 +264,34 @@ export function EmployeeConstraintsPage() {
           </Stack>
 
           {/* Manager desired shifts override */}
-          <Stack gap="xs">
-            <Text fw={600}>משמרות רצויות (קביעת מנהל)</Text>
-            <Group>
-              <NumberInput
-                min={0}
-                max={7}
-                disabled={past}
-                style={{ width: 100 }}
-                defaultValue={week.manager_desired_shifts ?? week.desired_shifts ?? 0}
-                {...desiredForm.getInputProps("desired")}
-              />
-              <Button
-                size="sm"
-                disabled={past}
-                loading={desiredMutation.isPending}
-                onClick={() => desiredMutation.mutate(desiredForm.values.desired)}
-              >
-                קבע
-              </Button>
-            </Group>
-            <ErrorNote error={desiredMutation.error} />
-          </Stack>
+          {week.general_manager ? (
+            <Text size="sm" c="dimmed">
+              {MANAGER_SHIFTS_NOTE}
+            </Text>
+          ) : (
+            <Stack gap="xs">
+              <Text fw={600}>משמרות רצויות (קביעת מנהל)</Text>
+              <Group>
+                <NumberInput
+                  min={0}
+                  max={7}
+                  disabled={past}
+                  style={{ width: 100 }}
+                  defaultValue={week.manager_desired_shifts ?? week.desired_shifts ?? 0}
+                  {...desiredForm.getInputProps("desired")}
+                />
+                <Button
+                  size="sm"
+                  disabled={past}
+                  loading={desiredMutation.isPending}
+                  onClick={() => desiredMutation.mutate(desiredForm.values.desired)}
+                >
+                  קבע
+                </Button>
+              </Group>
+              <ErrorNote error={desiredMutation.error} />
+            </Stack>
+          )}
 
           {/* Absences */}
           {week.absences.length > 0 && (

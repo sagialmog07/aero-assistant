@@ -255,14 +255,13 @@ def test_a_deactivated_person_is_never_placed(session: Session, boss: Employee) 
     assert all(missing["options"] == [] for missing in run.missing)
 
 
-def test_a_manager_with_a_job_role_may_be_placed(session: Session, boss: Employee) -> None:
-    working = lead(session, "second", permission_role=PermissionRole.MANAGER)
+def test_a_general_manager_with_a_job_role_is_not_placed(session: Session, boss: Employee) -> None:
+    lead(session, "second", permission_role=PermissionRole.MANAGER)
     add_shift(session, boss)
-    submissions.set_desired_shifts(session, working, working.id, WEEK, 1)  # volunteers
 
     scheduling.run_week(session, boss, WEEK)
 
-    assert list(roster(session).values()) == [working.id]
+    assert roster(session) == {}
 
 
 def test_a_preferred_day_wins(session: Session, boss: Employee) -> None:

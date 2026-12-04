@@ -1,5 +1,5 @@
-"""General managers work only when they choose to: no contract, no shifts unless they give
-a number for the week, and never offered as someone to ask about an empty position.
+"""General managers are placed only on purpose (D19): no contract and no shift number, never
+placed by a run, and never offered as someone to ask about an empty position.
 """
 
 from collections.abc import Callable
@@ -9,8 +9,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Assignment, Employee, PermissionRole
-from app.services import roster_warnings, scheduling, shortfalls, submissions
+from app.models import Assignment, Employee, PermissionRole, WeeklySubmission
+from app.services import assignments, roster_warnings, scheduling, shortfalls, submissions
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 
 
@@ -46,53 +46,70 @@ def placed(session: Session) -> list[int]:
     return list(session.scalars(select(Assignment.employee_id)))
 
 
-def test_by_default_they_have_no_shifts(session: Session, boss: Employee, helper: Employee) -> None:
+def test_they_have_no_contract_and_no_shifts(
+    session: Session, boss: Employee, helper: Employee
+) -> None:
     view = submissions.week_view(session, boss, helper.id, WEEK)
 
-    assert view.contract_shifts == 0
+    assert (view.general_manager, view.contract_shifts) == (True, 0)
     assert submissions.week_entries(session, helper, WEEK).desired_shifts == 0
     assert helper.shifts_per_week == 4  # kept for if the permission is removed
 
 
 @pytest.mark.parametrize("by_themselves", [True, False])
-def test_a_run_places_them_up_to_the_number_given(
+def test_nobody_can_give_them_shifts(
     session: Session, boss: Employee, helper: Employee, by_themselves: bool
 ) -> None:
-    for day in range(3):
-        add_shift(session, boss, MONDAY + timedelta(days=day))
     actor = helper if by_themselves else boss
-    submissions.set_desired_shifts(session, actor, helper.id, WEEK, 2)
+
+    with pytest.raises(submissions.TooManyShiftsError):
+        submissions.set_desired_shifts(session, actor, helper.id, WEEK, 1)
+
+
+@pytest.mark.parametrize("sent", [False, True])
+def test_a_number_stored_earlier_is_ignored_by_a_run(
+    session: Session, boss: Employee, helper: Employee, sent: bool
+) -> None:
+    session.add(
+        WeeklySubmission(
+            employee_id=helper.id,
+            week_start=WEEK,
+            desired_shifts=3 if sent else None,
+            manager_desired_shifts=3,
+            submitted_at=MONDAY - timedelta(days=20) if sent else None,
+        )
+    )
+    add_shift(session, boss)
 
     scheduling.run_week(session, boss, WEEK, seed=1)
 
-    assert placed(session) == [helper.id, helper.id]
+    assert placed(session) == []
 
 
-@pytest.mark.parametrize("count", [-1, 8])
-def test_their_number_stays_within_a_week(
-    session: Session, boss: Employee, helper: Employee, count: int
+def test_a_manager_may_still_be_put_in_by_hand(
+    session: Session, boss: Employee, helper: Employee
 ) -> None:
-    with pytest.raises(submissions.TooManyShiftsError):
-        submissions.set_desired_shifts(session, boss, helper.id, WEEK, count)
+    shift = add_shift(session, boss)
+
+    assignments.assign(session, boss, shift.slots[0], helper)
+
+    assert placed(session) == [helper.id]
 
 
-@pytest.mark.parametrize("count", [None, 1])
 def test_a_run_never_offers_them_for_a_missing_position(
-    session: Session, boss: Employee, helper: Employee, count: int | None
+    session: Session, boss: Employee, helper: Employee
 ) -> None:
-    for hour in (0, 1):  # two overlapping shifts and a third a day later
-        add_shift(session, boss, MONDAY + timedelta(hours=hour))
-    add_shift(session, boss, MONDAY + timedelta(days=1))
+    add_shift(session, boss)
     employee = add_person(session, "dana", is_shift_manager=True, shifts_per_week=0)
-    if count is not None:
-        submissions.set_desired_shifts(session, boss, helper.id, WEEK, count)
 
     run = scheduling.run_week(session, boss, WEEK, seed=1).run
 
-    offered = [entry["options"] for entry in run.missing if entry["position"] == 1]
-    assert offered
-    assert all(helper.id not in options for options in offered)
-    assert any(employee.id in options for options in offered)
+    [offered] = [
+        entry["options"]
+        for entry in run.missing
+        if entry["position"] == 1 and entry["job_role"] == "operator"
+    ]
+    assert offered == [employee.id]
 
 
 def test_the_no_lead_warning_does_not_offer_them(

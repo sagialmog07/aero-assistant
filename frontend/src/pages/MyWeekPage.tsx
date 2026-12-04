@@ -27,6 +27,7 @@ import { NeededDays } from "../weeks/NeededDays";
 import { PreferenceFormModal } from "../weeks/PreferenceFormModal";
 import { formatWeekRange, isPastWeek, localDay, weekFrom } from "../weeks/weekDates";
 import { WeekNav } from "../weeks/WeekNav";
+import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 type PreferenceOut = components["schemas"]["PreferenceOut"];
@@ -142,7 +143,7 @@ export function MyWeekPage() {
   const week = weekQuery.data;
   const editable = !!week?.editable && !past;
 
-  // A general manager's own number is saved as a manager's number.
+  // A number a manager entered shows until the employee saves their own.
   const saved = week?.desired_shifts ?? week?.manager_desired_shifts ?? 0;
   const desired = typed?.week === weekStart ? typed.count : saved;
 
@@ -295,34 +296,40 @@ export function MyWeekPage() {
           </Stack>
 
           {/* Desired shifts */}
-          <Stack gap="xs">
-            <Text fw={600}>מספר משמרות רצוי</Text>
-            <Group>
-              <NumberInput
-                min={0}
-                max={7}
-                style={{ width: 100 }}
-                disabled={!editable}
-                value={desired}
-                onChange={(v) => setTyped({ week: weekStart, count: Number(v) })}
-              />
-              {editable && (
-                <Button
-                  size="sm"
-                  loading={desiredMutation.isPending}
-                  onClick={() => desiredMutation.mutate(desired)}
-                >
-                  שמור
-                </Button>
+          {week.general_manager ? (
+            <Text size="sm" c="dimmed">
+              {MANAGER_SHIFTS_NOTE}
+            </Text>
+          ) : (
+            <Stack gap="xs">
+              <Text fw={600}>מספר משמרות רצוי</Text>
+              <Group>
+                <NumberInput
+                  min={0}
+                  max={7}
+                  style={{ width: 100 }}
+                  disabled={!editable}
+                  value={desired}
+                  onChange={(v) => setTyped({ week: weekStart, count: Number(v) })}
+                />
+                {editable && (
+                  <Button
+                    size="sm"
+                    loading={desiredMutation.isPending}
+                    onClick={() => desiredMutation.mutate(desired)}
+                  >
+                    שמור
+                  </Button>
+                )}
+              </Group>
+              {staleDesired && (
+                <Alert color="orange" variant="light">
+                  הנתונים השתנו. רעננו ונסו שוב.
+                </Alert>
               )}
-            </Group>
-            {staleDesired && (
-              <Alert color="orange" variant="light">
-                הנתונים השתנו. רעננו ונסו שוב.
-              </Alert>
-            )}
-            {!staleDesired && <ErrorNote error={desiredMutation.error} />}
-          </Stack>
+              {!staleDesired && <ErrorNote error={desiredMutation.error} />}
+            </Stack>
+          )}
 
           {/* Submit */}
           {editable && (

@@ -140,6 +140,8 @@ class WeekOut(BaseModel):
     desired_shifts: int | None
     manager_desired_shifts: int | None
     contract_shifts: int
+    # The week's owner is a general manager, who has no shift number.
+    general_manager: bool
     # Send back as `version` when saving the shift count. Empty if nothing is saved yet.
     submission_version: int | None
     constraints: list[ConstraintOut]
@@ -261,6 +263,7 @@ def _week(database: Session, viewer: Employee, employee_id: int, week_start: dat
         desired_shifts=view.desired_shifts,
         manager_desired_shifts=view.manager_desired_shifts,
         contract_shifts=view.contract_shifts,
+        general_manager=view.general_manager,
         submission_version=view.submission_version,
         constraints=[_constraint_out(row) for row in view.constraints],
         preferences=[_preference_out(row) for row in view.preferences],
@@ -472,8 +475,7 @@ def delete_preference(
 
 
 class DesiredShifts(_Strict):
-    # The service applies the real limit: 7 for the employee, and for a manager setting
-    # someone else's, that worker's contract (7 if they are a general manager).
+    # The service applies the real limit: 7 for the employee, the contract for a manager.
     count: int = Field(ge=0, le=100)
     # `submission_version` from the week the screen showed; null if it had none.
     version: int | None
@@ -535,9 +537,7 @@ def set_employee_desired_shifts(
     login: ReadyLogin,
     database: DatabaseSession,
 ) -> WeekOut:
-    """For a general manager: from 0 up to the worker's contract (7 for a general manager),
-    at any time.
-    """
+    """For a general manager: from 0 up to the worker's contract, at any time."""
     if database.get(Employee, employee_id) is None:
         raise _not_found()
     return _set_desired(database, login.employee, employee_id, week_start, body)
