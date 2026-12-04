@@ -63,6 +63,7 @@ export const messages: Record<string, string> = {
   server_error: "תקלה בשרת. נסו שוב מאוחר יותר",
   shift_cancelled: "המשמרת בוטלה",
   shift_has_people: "במשמרת היו עובדים, ולכן אפשר רק לבטל אותה",
+  shortfalls_not_approved: "אי אפשר לפרסם: יש עובדים מתחת לחוזה שעוד לא אושרו",
   signup_limit_reached: "מכסת ההרשמות להיום נגמרה. נסו מחר או פנו למנהל",
   stale_data: "מישהו שינה את הנתונים בינתיים. רעננו ונסו שוב",
   too_many_attempts: "יותר מדי ניסיונות. נסו שוב בעוד 15 דקות",

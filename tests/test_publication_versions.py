@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AuditEntry, Employee, PermissionRole, UserAccount
+from tests.approvals import approve_all_through_the_api
 from tests.test_publication_api import WEEK_START
 from tests.test_shifts_api import create
 from tests.test_users_api import log_in, new_client, new_user
@@ -81,8 +82,10 @@ def test_every_publish_keeps_the_week_as_it_was(
     shift = create(office)
     dana = employee_id(session, "dana")
     put(office, shift, dana)
+    approve_all_through_the_api(office, WEEK_START)
     office.post(f"/weeks/{WEEK_START}/publish")
     remove(office, shift, dana)
+    approve_all_through_the_api(office, WEEK_START)
     office.post(f"/weeks/{WEEK_START}/publish")
 
     listed = office.get(VERSIONS).json()["versions"]
@@ -99,6 +102,7 @@ def test_a_version_keeps_the_seed_of_the_weeks_latest_run(office: TestClient, wo
     create(office)
     run = office.post(f"/weeks/{WEEK_START}/schedule", json={"seed": 4321})
     assert run.status_code == 201, run.json()
+    approve_all_through_the_api(office, WEEK_START)
     office.post(f"/weeks/{WEEK_START}/publish")
 
     [entry] = office.get(VERSIONS).json()["versions"]

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -112,5 +112,64 @@ describe("WeekPlanPage", () => {
     await waitFor(() => {
       expect(screen.getByText("אזהרות")).toBeInTheDocument();
     });
+  });
+});
+
+describe("below contract", () => {
+  const entry = {
+    person: { employee_id: 7, first_name: "אבי", last_name: "כהן" },
+    held: 2,
+    contract: 4,
+    asked: 4,
+    reason: "no_position_left",
+    assignment_ids: [31, 32],
+    approval: null,
+  };
+  const ticked = { ...entry, approval: { approved_by: entry.person, approved_at: weekStart } };
+  const replies = {
+    "GET /auth/me": { body: MANAGER },
+    [`GET /weeks/${weekStart}/shifts`]: { body: [] },
+    [`GET /weeks/${weekStart}/warnings`]: { body: NO_WARNINGS },
+  };
+
+  it("lists the person with the reason, and a tick sends what was shown", async () => {
+    const user = userEvent.setup();
+    const sent = fakeServer({
+      ...replies,
+      [`GET /weeks/${weekStart}/shortfalls`]: [
+        { body: { week_start: weekStart, people: [entry] } },
+        { body: { week_start: weekStart, people: [ticked] } },
+      ],
+      [`PUT /weeks/${weekStart}/shortfalls/7/approval`]: { status: 204 },
+    });
+
+    openApp("/weeks/current/plan");
+
+    const box = await screen.findByRole("checkbox", { name: /אבי כהן: 2 מתוך 4/ });
+    expect(screen.getByText("לא נשארה עמדה מתאימה")).toBeInTheDocument();
+    await user.click(box);
+
+    await waitFor(() => expect(screen.getByText("אושרו 1/1")).toBeInTheDocument());
+    expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
+      contract: 4,
+      assignment_ids: [31, 32],
+    });
+  });
+
+  it("does not let the week be published while someone is not ticked", async () => {
+    const user = userEvent.setup();
+    fakeServer({
+      ...replies,
+      [`GET /weeks/${weekStart}/shortfalls`]: { body: { week_start: weekStart, people: [entry] } },
+    });
+
+    openApp("/weeks/current/plan");
+
+    await screen.findByRole("checkbox", { name: /אבי כהן/ });
+    await user.click(screen.getByRole("button", { name: "שלח פרסום" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/עוד לא אושרו: 1/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "שלח פרסום" })).toBeDisabled();
   });
 });

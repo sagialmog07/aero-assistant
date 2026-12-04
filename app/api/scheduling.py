@@ -1,7 +1,7 @@
 """Running the scheduler, and the warnings about a week's roster. General managers only."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,7 +13,7 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
 from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
-from app.services import roster_warnings, scheduling
+from app.services import roster_warnings, scheduling, shortfalls
 from app.services.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
@@ -218,3 +218,106 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
             NotSentOut(shift_id=w.shift_id, person=_person(w.employee)) for w in found.not_sent
         ],
     )
+
+
+# People below their contract, and the manager's ticks
+
+
+class ShortfallTickOut(BaseModel):
+    approved_by: PersonOut
+    approved_at: datetime
+
+
+class ShortfallOut(BaseModel):
+    person: PersonOut
+    held: int
+    contract: int
+    asked: int  # the week's number: their own, else the manager's, else the contract
+    reason: shortfalls.Reason
+    # Send these back, with `contract`, to tick exactly what was shown.
+    assignment_ids: list[int]
+    approval: ShortfallTickOut | None  # empty: not ticked, so the week cannot be published
+
+
+class ShortfallsOut(BaseModel):
+    week_start: Day
+    people: list[ShortfallOut]
+
+
+class ShortfallTickRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contract: int = Field(ge=1, le=100)
+    assignment_ids: list[Annotated[int, Field(ge=1)]] = Field(max_length=50)
+
+
+def _shortfall(found: shortfalls.Shortfall) -> ShortfallOut:
+    approval = None
+    if found.approval is not None:
+        approval = ShortfallTickOut(
+            approved_by=_person(found.approval.by),
+            approved_at=found.approval.row.approved_at.astimezone(local_time.LOCAL_ZONE),
+        )
+    return ShortfallOut(
+        person=_person(found.employee),
+        held=found.held,
+        contract=found.contract,
+        asked=found.asked,
+        reason=found.reason,
+        assignment_ids=list(found.assignment_ids),
+        approval=approval,
+    )
+
+
+@router.get("/weeks/{week_start}/shortfalls")
+def week_shortfalls(
+    week_start: Day, login: ManagerLogin, database: DatabaseSession
+) -> ShortfallsOut:
+    """Who is below their contract in the roster as it is now, why, and who was ticked."""
+    try:
+        found = shortfalls.week_shortfalls(database, login.employee, week_start)
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    return ShortfallsOut(week_start=week_start, people=[_shortfall(entry) for entry in found])
+
+
+@router.put(
+    "/weeks/{week_start}/shortfalls/{employee_id}/approval",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def approve_shortfall(
+    week_start: Day,
+    employee_id: int,
+    body: ShortfallTickRequest,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> None:
+    """Tick one person: "seen and approved"."""
+    try:
+        shortfalls.approve(
+            database,
+            login.employee,
+            week_start,
+            employee_id,
+            contract=body.contract,
+            assignment_ids=body.assignment_ids,
+        )
+    except shortfalls.ShortfallChangedError:
+        raise ApiError(status.HTTP_409_CONFLICT, "stale_data") from None
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    database.commit()
+
+
+@router.delete(
+    "/weeks/{week_start}/shortfalls/{employee_id}/approval",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def remove_shortfall_approval(
+    week_start: Day, employee_id: int, login: ManagerLogin, database: DatabaseSession
+) -> None:
+    try:
+        shortfalls.remove_approval(database, login.employee, week_start, employee_id)
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    database.commit()

@@ -19,6 +19,7 @@ from app.models import (
     Absence,
     AuditEntry,
     CancelledAssignment,
+    ContractShortfallApproval,
     DayPreference,
     EmployeeConstraint,
     Job,
@@ -79,6 +80,12 @@ def remove_old_data(session: Session) -> dict[str, int]:
         (
             "publications",
             delete(RosterPublication).where(RosterPublication.week_start <= last_old_week),
+        ),
+        (
+            "contract approvals",
+            delete(ContractShortfallApproval).where(
+                ContractShortfallApproval.week_start <= last_old_week
+            ),
         ),
         ("scheduler runs", delete(ScheduleRun).where(ScheduleRun.week_start <= last_old_week)),
         ("constraints", delete(EmployeeConstraint).where(EmployeeConstraint.end_at < cutoff)),

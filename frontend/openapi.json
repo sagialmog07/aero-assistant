@@ -2483,6 +2483,17 @@
         "title": "ReadingOut",
         "type": "object"
       },
+      "Reason": {
+        "description": "Why someone is below their contract. The first that applies, in this order.",
+        "enum": [
+          "asked_for_fewer",
+          "not_available",
+          "position_free",
+          "no_position_left"
+        ],
+        "title": "Reason",
+        "type": "string"
+      },
       "RemovedFrom": {
         "properties": {
           "report_at": {
@@ -2885,6 +2896,122 @@
           "level"
         ],
         "title": "ShortRestOut",
+        "type": "object"
+      },
+      "ShortfallOut": {
+        "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortfallTickOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "assignment_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Assignment Ids",
+            "type": "array"
+          },
+          "contract": {
+            "title": "Contract",
+            "type": "integer"
+          },
+          "held": {
+            "title": "Held",
+            "type": "integer"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          }
+        },
+        "required": [
+          "person",
+          "held",
+          "contract",
+          "asked",
+          "reason",
+          "assignment_ids",
+          "approval"
+        ],
+        "title": "ShortfallOut",
+        "type": "object"
+      },
+      "ShortfallTickOut": {
+        "properties": {
+          "approved_at": {
+            "format": "date-time",
+            "title": "Approved At",
+            "type": "string"
+          },
+          "approved_by": {
+            "$ref": "#/components/schemas/PersonOut"
+          }
+        },
+        "required": [
+          "approved_by",
+          "approved_at"
+        ],
+        "title": "ShortfallTickOut",
+        "type": "object"
+      },
+      "ShortfallTickRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment_ids": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "title": "Assignment Ids",
+            "type": "array"
+          },
+          "contract": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Contract",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contract",
+          "assignment_ids"
+        ],
+        "title": "ShortfallTickRequest",
+        "type": "object"
+      },
+      "ShortfallsOut": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/ShortfallOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "people"
+        ],
+        "title": "ShortfallsOut",
         "type": "object"
       },
       "SignupPage": {
@@ -9557,6 +9684,197 @@
           }
         },
         "summary": "List Week Shifts",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/shortfalls": {
+      "get": {
+        "description": "Who is below their contract in the roster as it is now, why, and who was ticked.",
+        "operationId": "week_shortfalls_weeks__week_start__shortfalls_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortfallsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Week Shortfalls",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/shortfalls/{employee_id}/approval": {
+      "delete": {
+        "operationId": "remove_shortfall_approval_weeks__week_start__shortfalls__employee_id__approval_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "title": "Employee Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Shortfall Approval",
+        "tags": [
+          "managers"
+        ]
+      },
+      "put": {
+        "description": "Tick one person: \"seen and approved\".",
+        "operationId": "approve_shortfall_weeks__week_start__shortfalls__employee_id__approval_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "title": "Employee Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortfallTickRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Shortfall",
         "tags": [
           "managers"
         ]

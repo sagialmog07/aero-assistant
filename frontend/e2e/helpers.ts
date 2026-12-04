@@ -23,3 +23,25 @@ export async function checkAxe(page: Page) {
     .analyze();
   expect(results.violations).toEqual([]);
 }
+
+/** A week is published only once everyone below their contract in it is ticked. */
+export async function approveShortfalls(manager: Page, week: string) {
+  const url = `/api/weeks/${week}/shortfalls`;
+  const listed = await manager.request.get(url);
+  expect(listed.ok()).toBeTruthy();
+  const { people } = await listed.json();
+  for (const entry of people) {
+    const ticked = await manager.request.put(`${url}/${entry.person.employee_id}/approval`, {
+      data: { contract: entry.contract, assignment_ids: entry.assignment_ids },
+    });
+    expect(ticked.ok()).toBeTruthy();
+  }
+}
+
+/** The first day of next week, as the API writes it. */
+export function nextSunday(): string {
+  const day = new Date();
+  day.setDate(day.getDate() - day.getDay() + 7);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}

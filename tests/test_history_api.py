@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, Platform, ShiftDemand
 from app.services import assignments, publication
+from tests.approvals import approve_all
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import log_in, new_client, new_user
 
@@ -56,6 +57,7 @@ def assigned(session: Session, boss: Employee, person: Employee, start: datetime
 
 
 def publish(session: Session, boss: Employee, week: Any) -> None:
+    approve_all(session, boss, week)
     publication.publish_week(session, boss, week)
     session.commit()
 

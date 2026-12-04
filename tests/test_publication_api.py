@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import PermissionRole
+from tests.approvals import approve_all_through_the_api
 from tests.test_shifts_api import WEEK, create
 from tests.test_users_api import log_in, new_client, new_user
 
@@ -94,6 +95,7 @@ def test_get_publication_returns_record_after_publish(office: TestClient) -> Non
 def test_employee_can_read_publication_status(
     employee_client: TestClient, office: TestClient
 ) -> None:
+    approve_all_through_the_api(office, WEEK_START)
     office.post(f"/weeks/{WEEK_START}/publish")
     response = employee_client.get(f"/weeks/{WEEK_START}/publication")
     assert response.status_code == 200
@@ -110,6 +112,7 @@ def test_employee_cannot_read_shifts_before_publish(employee_client: TestClient)
 
 def test_employee_reads_published_roster(office: TestClient, employee_client: TestClient) -> None:
     shift = create(office)
+    approve_all_through_the_api(office, WEEK_START)
     office.post(f"/weeks/{WEEK_START}/publish")
     response = employee_client.get(f"/weeks/{WEEK_START}/public-shifts")
     assert response.status_code == 200

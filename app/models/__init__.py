@@ -22,6 +22,7 @@ from app.models.shift import (
     ShiftVehicle,
 )
 from app.models.shift_type import ShiftType
+from app.models.shortfall import ContractShortfallApproval
 from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
@@ -39,6 +40,7 @@ __all__ = [
     "AuditEntry",
     "CancelledAssignment",
     "CalendarEvent",
+    "ContractShortfallApproval",
     "DayPreference",
     "DriverLicense",
     "Employee",

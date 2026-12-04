@@ -60,6 +60,8 @@ const ACTION_LABEL: Record<string, string> = {
   roster_assigned: "שיבוץ ידני",
   roster_removed: "הסרה מהסידור",
   roster_lead_shared: "אישור מוביל משותף",
+  shortfall_approved: "אישור עובד מתחת לחוזה",
+  shortfall_approval_removed: "ביטול אישור מתחת לחוזה",
 };
 
 function entryColor(action: string) {

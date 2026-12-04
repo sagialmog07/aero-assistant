@@ -21,14 +21,18 @@ from app.models import (
     ScheduleRun,
     ShiftDemand,
 )
-from app.services import audit
+from app.services import audit, shortfalls
 from app.services.permissions import require_manager
 from app.services.shifts import week_shifts_public
 
 
 def publish_week(session: Session, manager: Employee, week_start: date) -> RosterPublication:
-    """Mark a week's roster as published and keep this version of it. Returns the record."""
+    """Mark a week's roster as published and keep this version of it. Returns the record.
+
+    Refused (`ShortfallsNotApprovedError`) while someone below their contract is unticked.
+    """
     require_manager(manager)
+    shortfalls.require_all_approved(session, week_start)
     now = local_time.now()
     row = insert(RosterPublication).values(
         week_start=week_start, published_at=now, published_by_id=manager.id, version=1

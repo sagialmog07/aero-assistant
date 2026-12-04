@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { checkAxe, loginAs } from "./helpers";
+import { approveShortfalls, checkAxe, loginAs } from "./helpers";
 
 function lastSunday(): string {
   const day = new Date();
@@ -17,6 +17,7 @@ test.describe("History — looking back", () => {
     const week = lastSunday();
     const manager = await browser.newPage();
     await loginAs(manager, "manager");
+    await approveShortfalls(manager, week);
     const published = await manager.request.post(`/api/weeks/${week}/publish`);
     expect(published.ok()).toBeTruthy();
     await manager.close();

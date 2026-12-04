@@ -20,6 +20,7 @@ from app.services import (
     shifts,
     vehicles,
 )
+from tests.approvals import approve_all
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import new_user
 
@@ -184,6 +185,7 @@ def test_after_publication_both_the_removed_and_the_remaining_are_told(
     session: Session, boss: Employee, dana: Employee, noa: Employee
 ) -> None:
     shift = staffed(session, boss, dana, noa)
+    approve_all(session, boss, WEEK)
     publication.publish_week(session, boss, WEEK)
     [leaving] = [a for a in assignments.upcoming_assignments(session, dana.id)]
 
@@ -200,6 +202,7 @@ def test_a_run_after_publication_tells_those_it_placed(
     session: Session, boss: Employee, dana: Employee
 ) -> None:
     make_shift(session, boss, Platform.P2C, SUNDAY)
+    approve_all(session, boss, WEEK)
     publication.publish_week(session, boss, WEEK)
 
     scheduling.run_week(session, boss, WEEK, seed=1)
