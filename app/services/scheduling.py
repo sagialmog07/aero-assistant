@@ -280,6 +280,7 @@ def as_people(
                 booked=tuple(Period(a.start_at, a.end_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),
                 cap=week.desired_shifts,
+                contract=employee.shifts_per_week,
                 # A lead shared between the two shifts of a mission is one shift of work.
                 already=sum(a.shared_with_id is None and begins <= a.start_at < ends for a in mine),
             )

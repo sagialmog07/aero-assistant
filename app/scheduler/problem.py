@@ -64,6 +64,8 @@ class Person:
     # Shifts they asked for this week, and how many of the week's shifts they hold already.
     cap: int = 0
     already: int = 0
+    # The shifts a week their contract expects. Below it, they are chosen first (D17).
+    contract: int = 0
 
 
 @dataclass(frozen=True)

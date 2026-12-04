@@ -5,11 +5,13 @@
    with the fewest goes first ("most constrained variable"): if only one person can lead
    a shift, that slot is filled before the same person is used up elsewhere.
 3. Pop a slot. Keep the people still allowed: under the number of shifts they asked for,
-   no overlap and full rest from every shift they hold. Choose by:
+   no overlap and full rest from every shift they hold. Choose by (D17):
      - covering a vehicle that has no driver yet (one person per vehicle),
+     - then being below their contract, the smallest share of it reached first,
      - then a day they preferred,
      - then giving a vehicle type its second driver,
-     - then the most of their number still open, which spreads shifts fairly,
+     - then the fewest shifts compared with their contract, so extra shifts are shared
+       in proportion to contracts,
      - then a random draw from the seeded generator.
    Nobody allowed: the slot is missing, and the people stopped only by their number are
    listed as options.
@@ -28,6 +30,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import datetime
+from fractions import Fraction
 
 from app.scheduler.problem import Missing, Person, Problem, Result, Slot
 from app.scheduler.rules import can_drive, driver_shortage, qualifies, rested
@@ -87,15 +90,16 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
             missing.append(Missing(slot_id, "no_candidate", options))
             continue
 
-        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, bool, bool, int]:
+        def rank(person_id: int, slot: Slot = slot) -> tuple[bool, Fraction, bool, bool, Fraction]:
             person = people[person_id]
             on_shift = crew[slot.shift_id]
-            # False sorts first, so each part says what the person does *not* bring.
+            # Smaller sorts first. The booleans say what the person does *not* bring.
             return (
                 not _covers_a_vehicle(person.license, slot.vehicles, on_shift),
+                contract_reached(person, count[person_id]),
                 slot.day not in person.preferred_days,
                 not _adds_second_driver(person.license, slot.vehicles, on_shift),
-                count[person_id] - person.cap,
+                load(person, count[person_id]),
             )
 
         best = min(rank(p) for p in candidates)
@@ -124,6 +128,29 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
         preferred_days_honored=honored,
         timed_out=timed_out,
     )
+
+
+def contract_reached(person: Person, count: int) -> Fraction:
+    """The share of their contract the person holds, up to 1 once it is reached.
+
+    A share and not a number of shifts: someone with 0 of 2 comes before someone with 1 of
+    5. Counting shifts would always favour big contracts and leave more people below theirs
+    (measured on 200 random weeks: 22.3 people below instead of 20.6).
+    """
+    if person.contract == 0:
+        return Fraction(1)
+    return min(Fraction(count, person.contract), Fraction(1))
+
+
+def load(person: Person, count: int) -> Fraction:
+    """Shifts held compared with the contract. The lowest gets the next extra shift, so
+    extras are shared in proportion: with contracts of 4 and 2, the first gets two extra
+    shifts for each one the second gets.
+
+    An exact fraction, so equal loads compare equal and the seeded draw decides. Someone
+    with no contract counts as a contract of one.
+    """
+    return Fraction(count - person.contract, max(person.contract, 1))
 
 
 def _fits(person: Person, slot: Slot) -> bool:

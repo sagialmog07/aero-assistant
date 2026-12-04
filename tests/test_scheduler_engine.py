@@ -124,11 +124,68 @@ def test_a_person_at_their_number_is_an_option_on_the_missing_slot() -> None:
     assert solve(problem).missing == (Missing(1, "no_candidate", options=(10,)),)
 
 
-def test_the_one_with_more_of_their_number_open_goes_first() -> None:
+def test_the_one_with_fewer_shifts_goes_first() -> None:
     for seed in range(10):
         assert run([slot(1)], [operator(10, cap=3, already=2), operator(11, cap=3)], seed) == {
             1: 11
         }
+
+
+# Contracts (D17)
+
+
+def test_below_the_contract_goes_first() -> None:
+    # Dana reached her contract and prefers the day; Aviv is one short.
+    dana = operator(10, contract=2, already=2, preferred_days=frozenset({MONDAY.date()}))
+    aviv = operator(11, contract=3, already=2)
+
+    for seed in range(10):
+        assert run([slot(1)], [dana, aviv], seed) == {1: 11}
+
+
+def test_the_furthest_below_the_contract_goes_first() -> None:
+    one_short = operator(10, contract=4, already=3)
+    two_short = operator(11, contract=4, already=2)
+
+    for seed in range(10):
+        assert run([slot(1)], [one_short, two_short], seed) == {1: 11}
+
+
+def test_how_far_below_is_a_share_of_the_contract() -> None:
+    # One of five is further along than none of two, although it lacks more shifts.
+    one_of_five = operator(10, contract=5, already=1)
+    none_of_two = operator(11, contract=2)
+
+    for seed in range(10):
+        assert run([slot(1)], [one_of_five, none_of_two], seed) == {1: 11}
+
+
+def test_a_missing_driver_comes_before_the_contract() -> None:
+    short = operator(10, contract=3)
+    driver = operator(11, license="c1", contract=3, already=3)
+
+    for seed in range(10):
+        assert run(driven(1, "c1"), [short, driver], seed) == {0: 11}
+
+
+def test_extra_shifts_are_shared_in_proportion_to_contracts() -> None:
+    # Both reached their contract and asked for more. Six extra shifts on six days:
+    # a contract of 4 gets two for each one a contract of 2 gets.
+    big = operator(10, contract=4, already=4, cap=10)
+    small = operator(11, contract=2, already=2, cap=10)
+    days = [slot(n, 24 * n + 8, 24 * n + 16) for n in range(6)]
+
+    for seed in range(10):
+        placed = list(run(days, [big, small], seed).values())
+        assert (placed.count(10), placed.count(11)) == (4, 2)
+
+
+def test_without_a_contract_the_fewest_shifts_go_first() -> None:
+    busy = operator(10, already=2)
+    free = operator(11, already=1)
+
+    for seed in range(10):
+        assert run([slot(1)], [busy, free], seed) == {1: 11}
 
 
 # Preferences and ties
@@ -293,6 +350,7 @@ def problems(draw: st.DrawFn) -> Problem:
             preferred_days=frozenset(draw(st.lists(st.sampled_from(days), max_size=3))),
             cap=draw(st.integers(0, 4)),
             already=draw(st.integers(0, 2)),
+            contract=draw(st.integers(0, 5)),
         )
 
     people = tuple(person(person_id) for person_id in range(draw(st.integers(0, 10))))

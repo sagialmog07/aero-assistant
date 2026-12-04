@@ -22,7 +22,7 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 - The problem is a variant of the nurse rostering problem, which is NP-hard in general.
 - Tie-breaking is random with a stored seed, so every run is reproducible.
-- **How the greedy one works** (`app/scheduler/greedy.py`): each empty slot goes on a heap keyed by how many people could still take it, fewest first. Assigning someone can lower other slots' counts; those are pushed again with a new version number, and an outdated entry is skipped when it comes up (Python's `heapq` cannot change a key in place). Among the people allowed, it prefers, in this order: whoever covers a vehicle that has no driver yet (that is a red warning), a preferred day, whoever gives a vehicle type its second driver, whoever has the most of their requested number still open, and then a seeded random draw.
+- **How the greedy one works** (`app/scheduler/greedy.py`): each empty slot goes on a heap keyed by how many people could still take it, fewest first. Assigning someone can lower other slots' counts; those are pushed again with a new version number, and an outdated entry is skipped when it comes up (Python's `heapq` cannot change a key in place). Among the people allowed, it chooses in the order of D17.
 - **What it never does:** break a hard rule; give someone more shifts than they asked for (their own number, else the manager's, else the contract); leave anyone less than 12 hours of rest, which needs the worker's agreement. A slot it cannot fill stays missing, with the people stopped only by their number listed as options.
 - **Pure:** the algorithm takes plain data and never touches the database, so it is tested on its own, including a property test that checks hundreds of random weeks against an independent rule checker.
 - **Running it** (`app/services/scheduling.py`): one Postgres advisory lock for all runs, so a second run is refused. One lock and not one per week, because neighbouring weeks share a night, and the rest rule crosses it. The week's shifts and the people are locked until the run is saved, so manual edits wait; the database constraints are the last line of defense.
@@ -233,6 +233,25 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - [Amendment 13 takes effect (Library of Congress)](https://www.loc.gov/item/global-legal-monitor/2025-11-17/israel-amendment-to-privacy-protection-law-goes-into-effect/)
 - [Privacy officers under Amendment 13 (Baker McKenzie)](https://resourcehub.bakermckenzie.com/en/resources/global-data-and-cyber-handbook/emea/israel/topics/dpos-and-notification-requirements)
 - [Neon regions](https://neon.com/docs/introduction/regions), [Render regions](https://render.com/docs/regions)
+
+## D17. The scheduler's goal and order of choice
+
+**Decided:** 2026-12-04, from the owner's deep-dive document on the scheduler. Refines D2.
+
+- **The goal:** fill as many positions as possible, without breaking a hard rule. Everything below only decides *who* fills a position, never *whether* it is filled.
+- **Order of choice** between people who all fit a position:
+  1. whoever covers a vehicle that has no driver yet (a red warning otherwise);
+  2. a priority the coordinator set for the week (from slice 13, PR 3);
+  3. whoever is **below their contract**, the smallest share of it reached first (0 of 2 before 1 of 5);
+  4. a preferred day;
+  5. whoever gives a vehicle type its second driver;
+  6. the fewest shifts **compared with their contract** (`held - contract` divided by the contract), so extra shifts are shared in proportion to contracts: with contracts of 4 and 2, the first gets two extra shifts for each one the second gets;
+  7. a seeded random draw.
+- **Why the contract before a preferred day:** the contract is what the department expects of a person; a preferred day is a wish. Reaching contracts first also spreads the work, so nobody is left far below while others work extra.
+- **A share, not a number of shifts,** for step 3: counting shifts always favoured big contracts. On 200 random weeks it left 22.3 people below their contract on average, against 20.6 with the share and 20.4 with the old order; both new versions cut the shifts short of contracts from 30.6 to about 28.7.
+- **Exact fractions** (`fractions.Fraction`) compare the loads, so equal loads are equal and the seeded draw decides, with no rounding.
+- **Unchanged:** nobody gets more shifts than they asked for (their number, else the manager's, else the contract). A run stays reproducible by its seed.
+- **Rules out:** choosing by "most of their requested number still open", which favoured people who asked for many shifts over people below their contract.
 
 ## Open questions
 
