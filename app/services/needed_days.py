@@ -11,7 +11,7 @@ from the roster, which they may not see before it is published. Assignments are 
 at all. Constraints count by the submission rules a scheduler run follows
 (`scheduling.as_people`).
 
-Not counted as free: general managers (their help is voluntary), and anyone whose number
+Not counted as free: general managers (never placed by a run, D19), and anyone whose number
 of shifts for the week is 0.
 """
 

@@ -197,8 +197,8 @@ def schedulable_people(session: Session, *, lock: bool) -> list[Employee]:
 
 def may_be_suggested(employee: Employee) -> bool:
     """Whether to offer this person to a manager as someone to ask about an empty position.
-    Never a general manager: they help only on their own initiative. A run may still place
-    one, up to the number they gave for the week.
+    Never a general manager (D19). A run does not place one either: their number of shifts
+    is 0 (`submissions.contract_of`).
     """
     return employee.permission_role != PermissionRole.MANAGER
 

@@ -42,16 +42,18 @@ def most_limiting(session: Session, manager: Employee, week_start: date) -> list
     require_manager(manager)
     require_week_start(week_start)
     shifts = _week_shifts(session, week_start)
-    employees = schedulable_people(session, lock=False)
+    # General managers are not counted on as staff, so they limit nothing (D19).
+    employees = [
+        employee
+        for employee in schedulable_people(session, lock=False)
+        if employee.permission_role != PermissionRole.MANAGER
+    ]
     # Assignments do not matter here: only what a person said they cannot do.
     people = as_people(session, employees, week_start, shifts, held=[])
     entries = week_entries_for(session, employees, week_start)
 
     found = []
     for employee, person in zip(employees, people, strict=True):
-        # A general manager with no shifts this week is not helping to staff it.
-        if employee.permission_role == PermissionRole.MANAGER and person.cap == 0:
-            continue
         blocked = _blocked_positions(person, shifts)
         if blocked == 0:
             continue

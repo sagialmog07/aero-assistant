@@ -261,10 +261,7 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Consequence:** if a change is undone so that exactly the same assignments and contract are back (one added and removed again), the earlier tick counts again. A shift whose hours move keeps its assignment, so the tick stays.
 - **Concurrency:** publishing locks the week's shifts (shared) and then the people, the order a run uses, so the roster cannot change between the check and the published copy. Removing a person by hand now takes the person's lock too.
 
-**Added 2026-12-04: general managers volunteer.**
-
-- **The rule (owner):** some general managers work shifts now and then. Their number for a week is 0 unless one is given (0 to 7), and they are never offered as someone to ask about an empty position. A run places them up to that number; manual assignment is unchanged.
-- **Applied when read, not stored** (`submissions.contract_of`): no migration, existing managers follow the rule at once, and someone who loses the permission gets their stored contract back. Because their contract reads as 0, they are never "below contract", and when choosing they come after everyone still below theirs.
+**General managers:** the rule added here on 2026-12-04, letting them volunteer a weekly number, was replaced the same day by D19.
 
 ## D18. The coordinator's weekly priorities
 
@@ -278,6 +275,15 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **No `version` column:** a priority is only added and deleted, never edited, so there is nothing a stale form could overwrite (the convention in `docs/architecture.md`).
 - **Not audited:** a wish changes no permission and no one's data; the roster it leads to is.
 - **Limits:** 50 a week; a count from 1 to 10; the shift and the day must be in the week.
+
+## D19. General managers are placed only on purpose
+
+**Decided:** 2026-12-04, by the owner. Replaces the volunteering rule first added under D17.
+
+- **The rule:** a general manager is never recommended for a position. They are put on a shift only on purpose: by hand, or (still to be built) by a "person on a shift" priority naming them, on that shift only. Until then such a priority reports as not met (`at_their_number`).
+- **How:** their contract and their number for every week read as 0 (`submissions.contract_of`), so a run cannot place them, and `scheduling.may_be_suggested` keeps them out of the lists of people to ask. Nobody can give them a weekly number, and one stored earlier is ignored.
+- **Applied when read, not stored:** no migration, and someone who loses the permission gets their stored contract back. They are never "below contract", and are not counted in "who limits staffing" or in the free people of the hardest days.
+- **Rules out:** a weekly number by which a manager volunteers: a run would then choose when to place them.
 
 ## Open questions
 

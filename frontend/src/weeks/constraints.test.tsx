@@ -179,7 +179,22 @@ describe("EmployeeConstraintsPage (manager)", () => {
 });
 
 describe("MyWeekPage (employee)", () => {
-  it("shows a general manager's own number, and sends it unchanged on save", async () => {
+  it("offers a general manager no shift number", async () => {
+    const nextWeek = nextWeekStart();
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /me/weeks/${nextWeek}`]: {
+        body: { ...MY_WEEK, week_start: nextWeek, general_manager: true },
+      },
+    });
+
+    openApp(`/me/weeks/next`);
+
+    expect(await screen.findByText("מנהל כללי לא משובץ אוטומטית, רק ידנית")).toBeInTheDocument();
+    expect(screen.queryByText("מספר משמרות רצוי")).not.toBeInTheDocument();
+  });
+
+  it("shows a number a manager entered, and sends it unchanged on save", async () => {
     const user = userEvent.setup();
     const nextWeek = nextWeekStart();
     const week = {
@@ -189,7 +204,7 @@ describe("MyWeekPage (employee)", () => {
       manager_desired_shifts: 2,
     };
     const sent = fakeServer({
-      "GET /auth/me": { body: MANAGER },
+      "GET /auth/me": { body: WORKER },
       [`GET /me/weeks/${nextWeek}`]: { body: week },
       [`PUT /me/weeks/${nextWeek}/desired-shifts`]: { body: week },
     });

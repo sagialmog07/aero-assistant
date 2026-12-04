@@ -4327,6 +4327,10 @@
             "title": "Employee Id",
             "type": "integer"
           },
+          "general_manager": {
+            "title": "General Manager",
+            "type": "boolean"
+          },
           "manager_desired_shifts": {
             "anyOf": [
               {
@@ -4375,6 +4379,7 @@
           "desired_shifts",
           "manager_desired_shifts",
           "contract_shifts",
+          "general_manager",
           "submission_version",
           "constraints",
           "preferences",
@@ -6046,7 +6051,7 @@
     },
     "/employees/{employee_id}/weeks/{week_start}/desired-shifts": {
       "put": {
-        "description": "For a general manager: from 0 up to the worker's contract (7 for a general manager),\nat any time.",
+        "description": "For a general manager: from 0 up to the worker's contract, at any time.",
         "operationId": "set_employee_desired_shifts_employees__employee_id__weeks__week_start__desired_shifts_put",
         "parameters": [
           {

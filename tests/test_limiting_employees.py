@@ -194,17 +194,12 @@ def test_deactivated_people_are_left_out(session: Session, boss: Employee) -> No
     assert figures(session, boss) == []
 
 
-@pytest.mark.parametrize(("count", "listed"), [(None, False), (1, True), (0, False)])
-def test_a_general_manager_is_listed_only_when_they_take_shifts(
-    session: Session, boss: Employee, count: int | None, listed: bool
-) -> None:
+def test_a_general_manager_is_never_listed(session: Session, boss: Employee) -> None:
     lead_shift(session, boss)
     helper = add_person(session, "helper", permission_role=PermissionRole.MANAGER)
     block(session, boss, helper)
-    if count is not None:
-        submissions.set_desired_shifts(session, boss, helper.id, WEEK, count)
 
-    assert figures(session, boss) == ([("helper", 1)] if listed else [])
+    assert figures(session, boss) == []
 
 
 def test_an_employee_who_asks_for_no_shifts_is_still_listed(
