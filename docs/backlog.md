@@ -119,7 +119,7 @@ Done means:
 
 Done means:
 - [ ] Lives in `app/features/staffing_suggestions/` with its README, setting (`SUGGESTIONS_ENABLED`, off by default) and its own tables and migrations; when off, its requests do not exist
-- [ ] Deterministic candidates, no AI: qualified for the position, no overlapping shift, not deactivated, no approved absence; free people below their weekly count first, then those at their count
+- [x] Deterministic candidates, no AI: qualified for the position, no overlapping shift, not deactivated, no approved absence; free people below their weekly count first, then those at their count
 - [ ] After the roster is placed, also people whose constraint overlaps, rated by the AI for how movable the reason is; only minor ones are suggested, best first, each with a short Hebrew explanation
 - [ ] RAG: the manager's written guide and past outcomes ("asked: agreed / declined") are embedded locally and stored with pgvector; the closest ones are given to the AI with each request
 - [ ] The manager records the outcome of asking someone, which feeds later suggestions

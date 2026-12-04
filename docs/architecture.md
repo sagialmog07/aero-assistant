@@ -91,7 +91,7 @@ An optional feature is one the department may switch off or delete, for example 
 1. Create `app/features/<name>/` with:
    - `README.md`: what it does, its setting, its cost and privacy notes, and how to remove it;
    - `settings.py`: its own settings, off by default (`<NAME>_ENABLED=false`);
-   - `install.py` with `install(app: FastAPI) -> None`, which includes the feature's router **only when enabled**;
+   - `install.py` with `install(app: FastAPI) -> None`, which includes the feature's router **only when enabled**, and `add_requests(app)`, which always includes it (used to describe the whole API for the frontend's types);
    - its models, services and API inside the folder, following the same layer rules.
 2. Add `<name>` to `FEATURES` in `app/features/__init__.py`.
 3. Tables: name them with the feature's prefix and create them in the feature's own migrations. Import its models in `migrations/env.py` so Alembic sees them.

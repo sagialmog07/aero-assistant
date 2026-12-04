@@ -18,6 +18,7 @@ import { api, isProblem, unwrap } from "../api/client";
 import { messageFor } from "../api/messages";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../lib/dates";
+import { Candidates } from "./Candidates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
@@ -154,6 +155,15 @@ function PickPersonModal({
       size="md"
     >
       <Stack>
+        <Candidates
+          shiftId={shift.id}
+          slotId={slot.slot_id}
+          pendingId={assignMutation.isPending ? assignMutation.variables : undefined}
+          onPick={(employeeId) => {
+            setAssignError(null);
+            assignMutation.mutate(employeeId);
+          }}
+        />
         <TextInput
           placeholder="חיפוש לפי שם..."
           leftSection={<IconSearch size={16} />}
