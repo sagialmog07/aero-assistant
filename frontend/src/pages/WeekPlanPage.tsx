@@ -22,6 +22,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
+import { PrioritiesPanel } from "../weeks/Priorities";
 import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
 import { useShortfalls } from "../weeks/shortfallQuery";
@@ -201,6 +202,8 @@ export function WeekPlanPage() {
           </div>
         );
       })}
+
+      {me.data && !past && <PrioritiesPanel weekStart={weekStart} shifts={shifts} />}
 
       {me.data && !past && <ShortfallPanel weekStart={weekStart} />}
 
