@@ -89,6 +89,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
         f"/calendar?from_day={WEEK}&to_day={WEEK + timedelta(days=6)}",
         "/calendar/upcoming",
         f"/weeks/{WEEK}/warnings",
+        f"/weeks/{WEEK}/shortfalls",
     ],
 )
 def test_more_rows_do_not_mean_more_queries(

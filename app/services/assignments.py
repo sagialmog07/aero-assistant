@@ -275,6 +275,9 @@ def record_roster_change(
 
 def unassign(session: Session, manager: Employee, assignment: Assignment) -> None:
     require_manager(manager)
+    # The lock `check_person` takes, so that a publish in progress finishes first.
+    person = session.get_one(Employee, assignment.employee_id)
+    session.refresh(person, with_for_update={"key_share": True})
     record_roster_change(session, audit.Action.ROSTER_REMOVED, manager, assignment)
     # Removing a lead also removes them from the other shift of the mission, if shared.
     shared = select(Assignment.shift_demand_id).where(Assignment.shared_with_id == assignment.id)

@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { checkAxe, loginAs } from "./helpers";
+import { approveShortfalls, checkAxe, loginAs, nextSunday } from "./helpers";
 
 test.describe("Publishing the roster", () => {
   test("a manager publishes next week and a worker sees it", async ({ page, browser }) => {
     const manager = await browser.newPage();
     await loginAs(manager, "manager");
+    await approveShortfalls(manager, nextSunday());
     await manager.goto("/weeks/next/plan");
     const publish = /^(שלח פרסום|פרסם שוב)$/;
     await manager.getByRole("button", { name: publish }).click();

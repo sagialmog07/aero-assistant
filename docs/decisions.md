@@ -253,6 +253,13 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Unchanged:** nobody gets more shifts than they asked for (their number, else the manager's, else the contract). A run stays reproducible by its seed.
 - **Rules out:** choosing by "most of their requested number still open", which favoured people who asked for many shifts over people below their contract.
 
+**Added 2026-12-04: below contract, approved before publishing.**
+
+- **The rule:** a week is published only when a manager has ticked everyone who holds fewer shifts than their contract, each with a reason. A fourth reason, "a position is still free", was added to the three first planned, because without it someone not yet placed would be shown as having no position left.
+- **Computed, not stored:** the list comes from the roster as it is. Only the ticks are stored (`contract_shortfall_approval`), each with the contract and the assignment ids the manager saw. It counts only while both match. So no code that changes a roster has to remember to delete ticks. Ids and not a count, because swapping one shift for another keeps the count.
+- **Consequence:** if a change is undone so that exactly the same assignments and contract are back (one added and removed again), the earlier tick counts again. A shift whose hours move keeps its assignment, so the tick stays.
+- **Concurrency:** publishing locks the week's shifts (shared) and then the people, the order a run uses, so the roster cannot change between the check and the published copy. Removing a person by hand now takes the person's lock too.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

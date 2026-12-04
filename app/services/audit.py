@@ -42,6 +42,8 @@ class Action(StrEnum):
     ROSTER_ASSIGNED = "roster_assigned"
     ROSTER_REMOVED = "roster_removed"
     ROSTER_LEAD_SHARED = "roster_lead_shared"
+    SHORTFALL_APPROVED = "shortfall_approved"
+    SHORTFALL_APPROVAL_REMOVED = "shortfall_approval_removed"
 
 
 class Subject(StrEnum):

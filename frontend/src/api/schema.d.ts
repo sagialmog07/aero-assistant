@@ -1485,6 +1485,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/shortfalls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Week Shortfalls
+         * @description Who is below their contract in the roster as it is now, why, and who was ticked.
+         */
+        get: operations["week_shortfalls_weeks__week_start__shortfalls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/shortfalls/{employee_id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Approve Shortfall
+         * @description Tick one person: "seen and approved".
+         */
+        put: operations["approve_shortfall_weeks__week_start__shortfalls__employee_id__approval_put"];
+        post?: never;
+        /** Remove Shortfall Approval */
+        delete: operations["remove_shortfall_approval_weeks__week_start__shortfalls__employee_id__approval_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/status": {
         parameters: {
             query?: never;
@@ -2525,6 +2566,12 @@ export interface components {
             lower: boolean;
             status: components["schemas"]["ApprovalStatus"];
         };
+        /**
+         * Reason
+         * @description Why someone is below their contract. The first that applies, in this order.
+         * @enum {string}
+         */
+        Reason: "asked_for_fewer" | "not_available" | "position_free" | "no_position_left";
         /** RemovedFrom */
         RemovedFrom: {
             /**
@@ -2677,6 +2724,46 @@ export interface components {
             person: components["schemas"]["PersonOut"];
             /** Second Shift Id */
             second_shift_id: number;
+        };
+        /** ShortfallOut */
+        ShortfallOut: {
+            approval: components["schemas"]["ShortfallTickOut"] | null;
+            /** Asked */
+            asked: number;
+            /** Assignment Ids */
+            assignment_ids: number[];
+            /** Contract */
+            contract: number;
+            /** Held */
+            held: number;
+            person: components["schemas"]["PersonOut"];
+            reason: components["schemas"]["Reason"];
+        };
+        /** ShortfallTickOut */
+        ShortfallTickOut: {
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+            approved_by: components["schemas"]["PersonOut"];
+        };
+        /** ShortfallTickRequest */
+        ShortfallTickRequest: {
+            /** Assignment Ids */
+            assignment_ids: number[];
+            /** Contract */
+            contract: number;
+        };
+        /** ShortfallsOut */
+        ShortfallsOut: {
+            /** People */
+            people: components["schemas"]["ShortfallOut"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** SignupPage */
         SignupPage: {
@@ -6012,6 +6099,107 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShiftOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_shortfalls_weeks__week_start__shortfalls_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortfallsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_shortfall_weeks__week_start__shortfalls__employee_id__approval_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                employee_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShortfallTickRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_shortfall_approval_weeks__week_start__shortfalls__employee_id__approval_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                employee_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

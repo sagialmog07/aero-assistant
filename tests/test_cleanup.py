@@ -43,6 +43,7 @@ from app.services import (
     shifts,
     submissions,
 )
+from tests.approvals import approve_all
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import new_user
 
@@ -89,6 +90,7 @@ def history(session: Session, set_now: SetNow) -> Employee:
     submissions.set_deadline(session, boss, WEEK, THEN + timedelta(days=1))
     submissions.submit_week(session, dana, dana.id, WEEK)
     scheduling.run_week(session, boss, WEEK, seed=1)
+    approve_all(session, boss, WEEK)
     publication.publish_week(session, boss, WEEK)
     calendar.add_absence(
         session,

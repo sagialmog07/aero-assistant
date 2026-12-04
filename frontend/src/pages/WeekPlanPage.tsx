@@ -24,6 +24,8 @@ import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
 import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
+import { useShortfalls } from "../weeks/shortfallQuery";
+import { ShortfallPanel } from "../weeks/Shortfalls";
 import { WarningsPanel } from "../weeks/WarningsPanel";
 import { WeekNav } from "../weeks/WeekNav";
 import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
@@ -74,6 +76,9 @@ export function WeekPlanPage() {
   });
 
   const [publishConfirm, setPublishConfirm] = useState(false);
+  const shortfallsQuery = useShortfalls(weekStart, !!me.data && !past);
+  // The server refuses to publish while anyone is unticked; this says so before pressing.
+  const waiting = shortfallsQuery.data?.people.filter((entry) => !entry.approval).length ?? 0;
 
   const publishMutation = useMutation({
     mutationFn: () =>
@@ -85,6 +90,9 @@ export function WeekPlanPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["publication", weekStart] });
       setPublishConfirm(false);
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] });
     },
   });
 
@@ -194,6 +202,8 @@ export function WeekPlanPage() {
         );
       })}
 
+      {me.data && !past && <ShortfallPanel weekStart={weekStart} />}
+
       {warningsQuery.data && !past && (
         <WarningsPanel warnings={warningsQuery.data} />
       )}
@@ -218,6 +228,12 @@ export function WeekPlanPage() {
               ? "הסידור כבר פורסם. פרסום נוסף יעדכן את העובדים עם הגרסה הנוכחית."
               : "לאחר הפרסום, כל העובדים יוכלו לראות את הסידור לשבוע זה."}
           </Text>
+          {waiting > 0 && (
+            <Alert variant="light" color="orange">
+              עובדים מתחת לחוזה שעוד לא אושרו: {waiting}. סמנו אותם ברשימה "מתחת לחוזה" בתחתית
+              העמוד.
+            </Alert>
+          )}
           <ErrorNote error={publishMutation.error} />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setPublishConfirm(false)}>
@@ -226,6 +242,7 @@ export function WeekPlanPage() {
             <Button
               leftSection={<IconSend size={16} />}
               loading={publishMutation.isPending}
+              disabled={waiting > 0}
               onClick={() => publishMutation.mutate()}
             >
               {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}

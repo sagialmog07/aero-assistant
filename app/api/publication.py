@@ -12,7 +12,7 @@ from app.api.errors import ApiError
 from app.api.inputs import Day, Limit
 from app.api.shifts import ShiftOut, _shifts_out
 from app.models import Assignment, JobRole, Platform, RosterPublication, ShiftDemand
-from app.services import publication
+from app.services import publication, shortfalls
 from app.services.shifts import week_shifts_public
 from app.services.weeks import NotAWeekStartError
 
@@ -134,7 +134,12 @@ def publish_roster(
     """Publish the roster for a week, making it visible to all employees."""
     if week_start.weekday() != 6:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start")
-    pub = publication.publish_week(database, login.employee, week_start)
+    try:
+        pub = publication.publish_week(database, login.employee, week_start)
+    except shortfalls.ShortfallsNotApprovedError as error:
+        raise ApiError(
+            status.HTTP_409_CONFLICT, "shortfalls_not_approved", {"waiting": error.waiting}
+        ) from None
     result = _pub_out(pub)
     database.commit()
     return result
