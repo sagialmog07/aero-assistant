@@ -41,6 +41,7 @@ from app.models import (
     Assignment,
     Employee,
     EmployeeConstraint,
+    PermissionRole,
     RosterSlot,
     SchedulePriority,
     ScheduleRun,
@@ -53,7 +54,7 @@ from app.services import audit
 from app.services.assignments import new_assignment
 from app.services.permissions import require_manager
 from app.services.roster_notices import rosters_changed
-from app.services.submissions import submission_status, week_entries_for
+from app.services.submissions import contract_of, submission_status, week_entries_for
 from app.services.weeks import require_week_start
 
 # Any fixed number: it names "the scheduler" among Postgres advisory locks.
@@ -104,6 +105,7 @@ def run_week(
         priorities=as_priorities(session, week_start, held),
     )
     result = solve(problem)
+    suggestable = {person.id for person in people if may_be_suggested(person)}
     _save_assignments(session, empty, result)
     changed = {empty[slot_id][0].id: empty[slot_id][0] for slot_id in result.assignments}
     rosters_changed(session, [changed[shift_id] for shift_id in sorted(changed)])
@@ -124,7 +126,7 @@ def run_week(
                 "job_role": empty[entry.slot_id][1].job_role.value,
                 "position": empty[entry.slot_id][1].position,
                 "reason": entry.reason,
-                "options": list(entry.options),
+                "options": [i for i in entry.options if i in suggestable],
             }
             for entry in result.missing
         ],
@@ -191,6 +193,14 @@ def schedulable_people(session: Session, *, lock: bool) -> list[Employee]:
         # FOR NO KEY UPDATE, the lock `assignments.check_person` takes.
         query = query.with_for_update(key_share=True)
     return list(session.scalars(query))
+
+
+def may_be_suggested(employee: Employee) -> bool:
+    """Whether to offer this person to a manager as someone to ask about an empty position.
+    Never a general manager: they help only on their own initiative. A run may still place
+    one, up to the number they gave for the week.
+    """
+    return employee.permission_role != PermissionRole.MANAGER
 
 
 def assignments_around(
@@ -283,7 +293,7 @@ def as_people(
                 booked_days=frozenset(local_day(a.start_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),
                 cap=week.desired_shifts,
-                contract=employee.shifts_per_week,
+                contract=contract_of(employee),
                 # A lead shared between the two shifts of a mission is one shift of work.
                 already=sum(a.shared_with_id is None and begins <= a.start_at < ends for a in mine),
             )

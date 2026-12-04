@@ -1102,6 +1102,50 @@
         "title": "JobRole",
         "type": "string"
       },
+      "KindNeedOut": {
+        "properties": {
+          "free_people": {
+            "title": "Free People",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "lead": {
+            "title": "Lead",
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Platform"
+          },
+          "positions": {
+            "title": "Positions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "positions",
+          "free_people",
+          "job_role",
+          "platform",
+          "lead"
+        ],
+        "title": "KindNeedOut",
+        "type": "object"
+      },
+      "Level": {
+        "enum": [
+          "short",
+          "tight",
+          "ok"
+        ],
+        "title": "Level",
+        "type": "string"
+      },
       "LimitingEmployeeOut": {
         "properties": {
           "blocked_positions": {
@@ -1444,6 +1488,64 @@
           "next_before"
         ],
         "title": "MyShiftsPage",
+        "type": "object"
+      },
+      "NeededDayOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "free_people": {
+            "title": "Free People",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KindNeedOut"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "positions": {
+            "title": "Positions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "positions",
+          "free_people",
+          "day",
+          "kinds"
+        ],
+        "title": "NeededDayOut",
+        "type": "object"
+      },
+      "NeededDaysOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/NeededDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "days"
+        ],
+        "title": "NeededDaysOut",
         "type": "object"
       },
       "NewAbsence": {
@@ -5944,7 +6046,7 @@
     },
     "/employees/{employee_id}/weeks/{week_start}/desired-shifts": {
       "put": {
-        "description": "For a general manager: from 0 up to the worker's contract, at any time.",
+        "description": "For a general manager: from 0 up to the worker's contract (7 for a general manager),\nat any time.",
         "operationId": "set_employee_desired_shifts_employees__employee_id__weeks__week_start__desired_shifts_put",
         "parameters": [
           {
@@ -6802,6 +6904,66 @@
           }
         },
         "summary": "Set My Desired Shifts",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/me/weeks/{week_start}/needed-days": {
+      "get": {
+        "description": "How hard each day is to staff, for a week the caller can still edit. Numbers only:\nnobody's name, constraint or place in the roster.",
+        "operationId": "my_needed_days_me_weeks__week_start__needed_days_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NeededDaysOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Needed Days",
         "tags": [
           "availability"
         ]

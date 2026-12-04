@@ -21,6 +21,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type PendingSignup = components["schemas"]["PendingSignup"];
 
@@ -152,6 +153,9 @@ function ApproveModal({
             />
             <NumberInput
               label="משמרות בשבוע"
+              description={
+                form.values.permission_role === "manager" ? MANAGER_SHIFTS_NOTE : undefined
+              }
               min={0}
               max={7}
               {...form.getInputProps("shifts_per_week")}

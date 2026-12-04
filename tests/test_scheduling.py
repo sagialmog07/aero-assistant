@@ -258,6 +258,7 @@ def test_a_deactivated_person_is_never_placed(session: Session, boss: Employee) 
 def test_a_manager_with_a_job_role_may_be_placed(session: Session, boss: Employee) -> None:
     working = lead(session, "second", permission_role=PermissionRole.MANAGER)
     add_shift(session, boss)
+    submissions.set_desired_shifts(session, working, working.id, WEEK, 1)  # volunteers
 
     scheduling.run_week(session, boss, WEEK)
 

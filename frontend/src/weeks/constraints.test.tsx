@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
-import { currentWeekStart } from "./weekDates";
+import { currentWeekStart, nextWeekStart } from "./weekDates";
 
 const weekStart = currentWeekStart();
 
@@ -179,6 +179,34 @@ describe("EmployeeConstraintsPage (manager)", () => {
 });
 
 describe("MyWeekPage (employee)", () => {
+  it("shows a general manager's own number, and sends it unchanged on save", async () => {
+    const user = userEvent.setup();
+    const nextWeek = nextWeekStart();
+    const week = {
+      ...MY_WEEK,
+      week_start: nextWeek,
+      desired_shifts: null,
+      manager_desired_shifts: 2,
+    };
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /me/weeks/${nextWeek}`]: { body: week },
+      [`PUT /me/weeks/${nextWeek}/desired-shifts`]: { body: week },
+    });
+
+    openApp(`/me/weeks/next`);
+
+    await waitFor(() => expect(screen.getByDisplayValue("2")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
+        count: 2,
+        version: 1,
+      }),
+    );
+  });
+
   it("shows constraints and preferences for the employee", async () => {
     fakeServer({
       "GET /auth/me": { body: WORKER },
@@ -246,5 +274,45 @@ describe("MyWeekPage (employee)", () => {
     await waitFor(() => {
       expect(screen.getByText(/האם למחוק/i)).toBeInTheDocument();
     });
+  });
+});
+
+describe("hardest days to staff", () => {
+  const day = {
+    day: weekStart,
+    level: "short",
+    positions: 3,
+    free_people: 5,
+    kinds: [
+      { job_role: "operator", platform: "2c", lead: true, level: "short", positions: 1, free_people: 0 },
+      { job_role: "operator", platform: "2c", lead: false, level: "ok", positions: 2, free_people: 5 },
+    ],
+  };
+
+  it("marks the day and names only the kinds of position that are hard", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: MY_WEEK },
+      [`GET /me/weeks/${weekStart}/needed-days`]: { body: { week_start: weekStart, days: [day] } },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    expect(await screen.findByText("ימים שקשה לאייש")).toBeInTheDocument();
+    expect(screen.getByText("עמדות: 3, פנויים: 5")).toBeInTheDocument();
+    expect(screen.getByText(/מנהל משמרת 2C: עמדות: 1, פנויים: 0/)).toBeInTheDocument();
+    expect(screen.queryByText(/מפעילים 2C/)).not.toBeInTheDocument();
+  });
+
+  it("is not asked for once the week can no longer be edited", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: WORKER },
+      [`GET /me/weeks/${weekStart}`]: { body: { ...MY_WEEK, editable: false } },
+    });
+
+    openApp(`/me/weeks/current`);
+
+    await waitFor(() => expect(screen.getByText("חתונה")).toBeInTheDocument());
+    expect(sent.some((request) => request.path.endsWith("/needed-days"))).toBe(false);
   });
 });

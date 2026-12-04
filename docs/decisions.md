@@ -261,6 +261,11 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Consequence:** if a change is undone so that exactly the same assignments and contract are back (one added and removed again), the earlier tick counts again. A shift whose hours move keeps its assignment, so the tick stays.
 - **Concurrency:** publishing locks the week's shifts (shared) and then the people, the order a run uses, so the roster cannot change between the check and the published copy. Removing a person by hand now takes the person's lock too.
 
+**Added 2026-12-04: general managers volunteer.**
+
+- **The rule (owner):** some general managers work shifts now and then. Their number for a week is 0 unless one is given (0 to 7), and they are never offered as someone to ask about an empty position. A run places them up to that number; manual assignment is unchanged.
+- **Applied when read, not stored** (`submissions.contract_of`): no migration, existing managers follow the rule at once, and someone who loses the permission gets their stored contract back. Because their contract reads as 0, they are never "below contract", and when choosing they come after everyone still below theirs.
+
 ## D18. The coordinator's weekly priorities
 
 **Decided:** 2026-12-04, from the owner's deep-dive document on the scheduler. Refines D17 step 2.
