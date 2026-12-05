@@ -37,6 +37,10 @@ class Action(StrEnum):
     CERTIFICATIONS_CHANGED = "certifications_changed"
     VEHICLE_RETIRED = "vehicle_retired"
     VEHICLE_RESTORED = "vehicle_restored"
+    SITE_CREATED = "site_created"
+    SITE_CHANGED = "site_changed"
+    SITE_RETIRED = "site_retired"
+    SITE_RESTORED = "site_restored"
     SCHEDULE_RUN = "schedule_run"
     ROSTER_PUBLISHED = "roster_published"
     ROSTER_ASSIGNED = "roster_assigned"
@@ -55,6 +59,7 @@ class Subject(StrEnum):
     WEEK = "week"
     SHIFT = "shift"
     VEHICLE = "vehicle"
+    SITE = "site"
     ROSTER = "roster"
 
 

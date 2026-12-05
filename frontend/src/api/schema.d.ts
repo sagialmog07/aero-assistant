@@ -1086,6 +1086,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sites
+         * @description Sorted by name. Few enough that no paging is needed.
+         */
+        get: operations["list_sites_sites_get"];
+        put?: never;
+        /** Create Site */
+        post: operations["create_site_sites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites/{site_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Site */
+        put: operations["change_site_sites__site_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites/{site_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Site */
+        post: operations["restore_site_sites__site_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites/{site_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retire Site */
+        post: operations["retire_site_sites__site_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
         parameters: {
             query?: never;
@@ -1877,7 +1949,7 @@ export interface components {
              */
             landing_at: string;
             /** Location */
-            location: string;
+            location?: string | null;
             /** Operators */
             operators: number;
             platform: components["schemas"]["Platform"];
@@ -1886,6 +1958,8 @@ export interface components {
              * Format: date-time
              */
             report_at: string;
+            /** Site Id */
+            site_id?: number | null;
             /**
              * Takeoff At
              * Format: date-time
@@ -1905,6 +1979,19 @@ export interface components {
             platform: components["schemas"]["Platform"];
             /** Technicians Required */
             technicians_required: number;
+            /** Version */
+            version: number;
+        };
+        /** ChangedSite */
+        ChangedSite: {
+            /** Flight Minutes */
+            flight_minutes: number;
+            /** Name */
+            name: string;
+            /** To End Minutes */
+            to_end_minutes: number;
+            /** To Takeoff Minutes */
+            to_takeoff_minutes: number;
             /** Version */
             version: number;
         };
@@ -2407,18 +2494,12 @@ export interface components {
          *     include the lead. Without `vehicles`, the shift needs one regular and one C1 vehicle.
          */
         NewShift: {
-            /**
-             * End At
-             * Format: date-time
-             */
-            end_at: string;
-            /**
-             * Landing At
-             * Format: date-time
-             */
-            landing_at: string;
+            /** End At */
+            end_at?: string | null;
+            /** Landing At */
+            landing_at?: string | null;
             /** Location */
-            location: string;
+            location?: string | null;
             /** Operators */
             operators?: number | null;
             platform?: components["schemas"]["Platform"] | null;
@@ -2429,11 +2510,10 @@ export interface components {
             report_at: string;
             /** Shift Type Id */
             shift_type_id?: number | null;
-            /**
-             * Takeoff At
-             * Format: date-time
-             */
-            takeoff_at: string;
+            /** Site Id */
+            site_id?: number | null;
+            /** Takeoff At */
+            takeoff_at?: string | null;
             /** Technicians */
             technicians?: number | null;
             /** Vehicles */
@@ -2912,6 +2992,8 @@ export interface components {
             report_at: string;
             /** Shift Type Id */
             shift_type_id: number | null;
+            /** Site Id */
+            site_id: number | null;
             /**
              * Takeoff At
              * Format: date-time
@@ -3069,6 +3151,34 @@ export interface components {
             person: components["schemas"]["PersonOut"];
             /** Shift Id */
             shift_id: number;
+        };
+        /** SiteFields */
+        SiteFields: {
+            /** Flight Minutes */
+            flight_minutes: number;
+            /** Name */
+            name: string;
+            /** To End Minutes */
+            to_end_minutes: number;
+            /** To Takeoff Minutes */
+            to_takeoff_minutes: number;
+        };
+        /** SiteOut */
+        SiteOut: {
+            /** Flight Minutes */
+            flight_minutes: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Retired */
+            retired: boolean;
+            /** To End Minutes */
+            to_end_minutes: number;
+            /** To Takeoff Minutes */
+            to_takeoff_minutes: number;
+            /** Version */
+            version: number;
         };
         /** Subscription */
         Subscription: {
@@ -5567,6 +5677,181 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sites_sites_get: {
+        parameters: {
+            query?: {
+                retired?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_site_sites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_site_sites__site_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedSite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_site_sites__site_id__restore_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                site_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retire_site_sites__site_id__retire_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                site_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteOut"];
+                };
             };
             /** @description Validation Error */
             422: {

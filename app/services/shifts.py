@@ -24,10 +24,11 @@ from app.models import (
     ShiftDemand,
     ShiftType,
     ShiftVehicle,
+    Site,
     Vehicle,
     VehicleLicense,
 )
-from app.services import audit
+from app.services import audit, sites
 from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
 from app.services.notifications import notify
@@ -71,7 +72,8 @@ def create_shift(
     session: Session,
     manager: Employee,
     *,
-    location: str,
+    location: str = "",
+    site: Site | None = None,
     report_at: datetime,
     takeoff_at: datetime,
     landing_at: datetime,
@@ -87,6 +89,7 @@ def create_shift(
     With a type, `platform`, `operators` and `technicians` override its values for this
     shift only. Without one, all three are required. Both counts include the lead.
     Without `vehicles`, the shift gets one regular and one C1 vehicle.
+    With a `site`, its name is the shift's location.
     """
     require_manager(manager)
 
@@ -102,12 +105,19 @@ def create_shift(
     if not all(has_time_zone(moment) for moment in (report_at, takeoff_at, landing_at, end_at)):
         raise InvalidShiftError("times must include a time zone")
 
+    if site is not None:
+        sites.require_in_use(session, site)
+        location = site.name
+    if not location.strip():
+        raise InvalidShiftError("a shift needs a site or a location")
+
     chosen = DEFAULT_VEHICLES if vehicles is None else vehicles
     require_in_use(session, [choice for choice in chosen if isinstance(choice, Vehicle)])
     crew = ((JobRole.OPERATOR, operators), (JobRole.TECHNICIAN, technicians))
     shift = ShiftDemand(
         shift_type_id=None if shift_type is None else shift_type.id,
         platform=platform,
+        site_id=None if site is None else site.id,
         location=location.strip(),
         report_at=report_at,
         takeoff_at=takeoff_at,

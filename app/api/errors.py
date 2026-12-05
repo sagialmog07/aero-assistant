@@ -16,6 +16,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.services.permissions import NotAManagerError
+from app.services.sites import RetiredSiteError
 from app.services.vehicles import RetiredVehicleError
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,10 @@ def _retired_vehicle(request: Request, error: Exception) -> JSONResponse:
     return error_response(status.HTTP_409_CONFLICT, "vehicle_retired")
 
 
+def _retired_site(request: Request, error: Exception) -> JSONResponse:
+    return error_response(status.HTTP_409_CONFLICT, "site_retired")
+
+
 def _server_error(request: Request, error: Exception) -> JSONResponse:
     # The details go to the server log only, never to the client.
     logger.error("unhandled error on %s %s", request.method, request.url.path, exc_info=error)
@@ -117,4 +122,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(DataError, _unstorable_value)
     app.add_exception_handler(NotAManagerError, _not_a_manager)
     app.add_exception_handler(RetiredVehicleError, _retired_vehicle)
+    app.add_exception_handler(RetiredSiteError, _retired_site)
     app.add_exception_handler(Exception, _server_error)

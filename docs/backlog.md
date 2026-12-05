@@ -245,3 +245,14 @@ Done means:
 - [x] A screen with the form's rubrics, a draft kept on the device, and a finished view
 - [x] The report downloads as a PDF with correct Hebrew, and can be shared from a phone
 - [x] Nothing about a report is sent to the server (tested)
+
+## 15. Weekly plan like the department's sheet
+
+**Goal:** the weekly planner replaces the department's spreadsheet: one column per shift with the crew, times, site, vehicles, project number and notes.
+
+Done means:
+- [x] Managers define sites with the time from arrival to takeoff, in the air, and from landing to the end; choosing a site fills a shift's times, which can still be changed per shift (tested)
+- [ ] Each shift has a project number and notes, a specific vehicle is required, and each vehicle can have a note for that shift
+- [ ] The planning screen can show the week as one column per shift, colored by platform, with total hours
+- [ ] Employees see the same columns in the published roster
+
