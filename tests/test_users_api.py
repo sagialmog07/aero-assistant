@@ -212,6 +212,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/absences/{absence}/reject?version=1", None),
     ("POST", "/weeks/{week}/schedule", {}),
     ("GET", "/schedule-runs/{run}", None),
+    ("POST", "/weeks/{week}/options", None),
+    ("POST", "/weeks/{week}/options/apply", {"seed": 1, "fingerprint": "0" * 64}),
     ("GET", "/weeks/{week}/warnings", None),
     ("POST", "/weeks/{week}/publish", None),
     ("GET", "/weeks/{week}/shortfalls", None),

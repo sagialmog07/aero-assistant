@@ -8,6 +8,28 @@
         "title": "Algorithm",
         "type": "string"
       },
+      "ApplyOption": {
+        "additionalProperties": false,
+        "properties": {
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "fingerprint"
+        ],
+        "title": "ApplyOption",
+        "type": "object"
+      },
       "ApprovalRequest": {
         "description": "What the manager fills in. The fields of `accounts.EmployeeDetails`.",
         "properties": {
@@ -94,6 +116,32 @@
         ],
         "title": "ApprovalStatus",
         "type": "string"
+      },
+      "BelowContractOut": {
+        "properties": {
+          "contract": {
+            "title": "Contract",
+            "type": "integer"
+          },
+          "held": {
+            "title": "Held",
+            "type": "integer"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          }
+        },
+        "required": [
+          "person",
+          "held",
+          "contract",
+          "reason"
+        ],
+        "title": "BelowContractOut",
+        "type": "object"
       },
       "BlockResponse": {
         "properties": {
@@ -2214,6 +2262,114 @@
         "title": "OpenDaysOut",
         "type": "object"
       },
+      "OptionOut": {
+        "properties": {
+          "below_contract": {
+            "items": {
+              "$ref": "#/components/schemas/BelowContractOut"
+            },
+            "title": "Below Contract",
+            "type": "array"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingOut"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "missing_drivers": {
+            "items": {
+              "$ref": "#/components/schemas/MissingDriversOut"
+            },
+            "title": "Missing Drivers",
+            "type": "array"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/PlacementOut"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
+          "preferred_days_met": {
+            "title": "Preferred Days Met",
+            "type": "integer"
+          },
+          "priorities_met": {
+            "title": "Priorities Met",
+            "type": "integer"
+          },
+          "priorities_total": {
+            "title": "Priorities Total",
+            "type": "integer"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          },
+          "unmet_priority_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unmet Priority Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "seed",
+          "fingerprint",
+          "timed_out",
+          "placements",
+          "missing",
+          "below_contract",
+          "priorities_total",
+          "priorities_met",
+          "unmet_priority_ids",
+          "missing_drivers",
+          "preferred_days_met"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
+      "OptionsOut": {
+        "properties": {
+          "not_submitted": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "Not Submitted",
+            "type": "array"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "options",
+          "not_submitted"
+        ],
+        "title": "OptionsOut",
+        "type": "object"
+      },
       "PasswordResetRequest": {
         "properties": {
           "temporary_password": {
@@ -2454,6 +2610,37 @@
           "short_breaks"
         ],
         "title": "PersonToAskOut",
+        "type": "object"
+      },
+      "PlacementOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "slot_id",
+          "job_role",
+          "position",
+          "person"
+        ],
+        "title": "PlacementOut",
         "type": "object"
       },
       "Platform": {
@@ -10300,6 +10487,136 @@
         "summary": "Week Limiting Employees",
         "tags": [
           "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/options": {
+      "post": {
+        "description": "Up to three ways to fill the week's empty positions. Nothing is saved.",
+        "operationId": "generate_options_weeks__week_start__options_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Options",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/options/apply": {
+      "post": {
+        "description": "Save one of the generated options, recorded as a run.",
+        "operationId": "apply_option_weeks__week_start__options_apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyOption"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Option",
+        "tags": [
           "managers"
         ]
       }

@@ -98,3 +98,27 @@ def test_refusals_answer_409(
     monkeypatch.setattr(scheduling, "run_week", refuse)
 
     assert code(office.post(f"/weeks/{WEEK}/schedule", json={})) == (409, name)
+
+
+def test_options_are_generated_without_saving_and_one_is_applied(
+    session: Session, office: TestClient
+) -> None:
+    new_user(session, "noa", operator_2c=True, is_shift_manager=True, shifts_per_week=3)
+    shift = office.post("/shifts", json=NEW_SHIFT).json()
+
+    made = office.post(f"/weeks/{WEEK}/options")
+
+    assert made.status_code == 200, made.json()
+    option = made.json()["options"][0]
+    assert [p["person"]["first_name"] for p in option["placements"]] == ["noa"]
+    positions = office.get(f"/shifts/{shift['id']}").json()["positions"]
+    assert all(position["missing"] for position in positions)
+
+    body = {"seed": option["seed"], "fingerprint": option["fingerprint"]}
+    applied = office.post(f"/weeks/{WEEK}/options/apply", json=body)
+
+    assert applied.status_code == 201, applied.json()
+    assert applied.json()["filled_count"] == 1
+    # The same option again: the position it filled is no longer empty.
+    again = office.post(f"/weeks/{WEEK}/options/apply", json=body)
+    assert code(again) == (409, "option_outdated")
