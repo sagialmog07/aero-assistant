@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.main import app
-from app.models import Employee, PermissionRole, Platform, UserAccount, UserSession
+from app.models import Employee, PermissionRole, Tool, UserAccount, UserSession
 from app.services import accounts, assignments, shifts
-from tests.factories import SHIFT_CAR_ID, certifications, make_employee
+from tests.factories import SHIFT_CAR_ID, TOOL_2C, certifications, flies, make_employee
 
 PASSWORD = "Correct-horse"
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)
@@ -104,7 +104,7 @@ def office(anonymous: TestClient, boss: UserAccount) -> Iterator[TestClient]:
 
 SHIFT_TYPE: dict[str, Any] = {
     "name": "netz",
-    "platform": "2c",
+    "tool_id": 1,
     "operators_required": 3,
     "technicians_required": 2,
 }
@@ -117,7 +117,7 @@ SITE: dict[str, Any] = {
 }
 
 NEW_SHIFT: dict[str, Any] = {
-    "platform": "2c",
+    "tool_id": 1,
     "operators": 2,
     "technicians": 2,
     "location": "base",
@@ -339,7 +339,7 @@ def test_approval_lets_the_new_user_log_in(
 
     assert response.status_code == 200
     employee = session.get_one(Employee, response.json()["employee_id"])
-    assert (employee.work_email, employee.operator_2c) == ("new@example.com", True)
+    assert (employee.work_email, employee.flies) == ("new@example.com", flies("operator_2c"))
     assert office.get("/signups").json()["signups"] == []
     assert log_in(anonymous, "new").status_code == 200
 
@@ -514,7 +514,7 @@ def test_blocking_keeps_shifts_and_warns_about_upcoming_ones(
             takeoff_at=start,
             landing_at=start,
             end_at=start + timedelta(hours=8),
-            platform=Platform.P2C,
+            tool=session.get_one(Tool, TOOL_2C),
             operators=1,
             technicians=1,
         )

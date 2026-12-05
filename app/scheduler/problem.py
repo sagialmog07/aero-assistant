@@ -29,7 +29,7 @@ class Slot:
     shift_id: int
     role: str  # "operator" or "technician"
     position: int  # 1 is the lead: shift manager or technical lead
-    platform: str  # "2c" or "3b"
+    tool: int  # the id of what the shift flies
     period: Period  # from the report time to the end of the shift
     day: date  # the day it reports on, in Israel time, for preferred days
     # The license each of the shift's vehicles needs ("c1" or "regular"), and the
@@ -49,10 +49,7 @@ class Person:
     id: int
     is_operator: bool = False
     is_technician: bool = False
-    operator_2c: bool = False
-    operator_3b: bool = False
-    technician_2c: bool = False
-    technician_3b: bool = False
+    flies: frozenset[tuple[str, int]] = frozenset()  # (job role, tool) certified for
     is_shift_manager: bool = False
     is_technical_lead: bool = False
     license: str = "none"  # "c1", "regular" or "none"
@@ -76,7 +73,7 @@ class Person:
 # The kinds of weekly priority a coordinator can set (slice 13, D18).
 PERSON_ON_SHIFT = "person_on_shift"  # "Aviv on Tuesday's shift"
 PERSON_NOT_ON_DAY = "person_not_on_day"  # "try not to put Dana on Friday"
-CERTIFIED_ON_SHIFT = "certified_on_shift"  # "at least 2 certified on 3b on Friday's shift"
+CERTIFIED_ON_SHIFT = "certified_on_shift"  # "at least 2 certified on 3B on Friday's shift"
 NOT_DAYS_IN_A_ROW = "not_days_in_a_row"  # "Noa not two days in a row"
 PRIORITY_KINDS = (PERSON_ON_SHIFT, PERSON_NOT_ON_DAY, CERTIFIED_ON_SHIFT, NOT_DAYS_IN_A_ROW)
 
@@ -92,7 +89,7 @@ class Priority:
     person_id: int | None = None
     shift_id: int | None = None
     day: date | None = None
-    certification: str | None = None  # "2c" or "3b", in either job role
+    certification: int | None = None  # a tool id, in either job role
     count: int = 0
     # For `CERTIFIED_ON_SHIFT`: how many on the shift hold the certification before the run.
     already: int = 0

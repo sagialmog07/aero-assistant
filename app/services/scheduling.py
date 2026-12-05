@@ -273,7 +273,7 @@ def as_slot(
         shift_id=shift.id,
         role=slot.job_role.value,
         position=slot.position,
-        platform=shift.platform.value,
+        tool=shift.tool_id,
         period=Period(shift.report_at, shift.end_at),
         day=local_day(shift.report_at),
         vehicles=tuple(vehicle.license_required.value for vehicle in shift.vehicles),
@@ -331,10 +331,7 @@ def as_people(
                 id=employee.id,
                 is_operator=employee.is_operator,
                 is_technician=employee.is_technician,
-                operator_2c=employee.operator_2c,
-                operator_3b=employee.operator_3b,
-                technician_2c=employee.technician_2c,
-                technician_3b=employee.technician_3b,
+                flies=employee.flies,
                 is_shift_manager=employee.is_shift_manager,
                 is_technical_lead=employee.is_technical_lead,
                 license=employee.driver_license.value,
@@ -388,16 +385,18 @@ def as_priorities(
     found = []
     for row in rows:
         already = 0
-        if row.certification is not None:
+        if row.certification_tool_id is not None:
             on_shift = {a.employee_id for a in held if a.shift_demand_id == row.shift_demand_id}
-            already = sum(certified(crew[e], row.certification.value) for e in on_shift)
+            already = sum(certified(crew[e], row.certification_tool_id) for e in on_shift)
         found.append(
             Priority(
                 kind=row.kind.value,
                 person_id=row.employee_id,
                 shift_id=row.shift_demand_id,
                 day=row.day,
-                certification=None if row.certification is None else row.certification.value,
+                certification=None
+                if row.certification_tool_id is None
+                else row.certification_tool_id,
                 count=row.count or 0,
                 already=already,
             )

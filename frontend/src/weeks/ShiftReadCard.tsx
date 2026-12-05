@@ -2,7 +2,7 @@ import { Badge, Card, Group, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
 import { ShiftExtras } from "./ShiftExtras";
-import { formatTime, PLATFORM, roleName } from "./shiftText";
+import { formatTime, roleName } from "./shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
@@ -27,7 +27,7 @@ export function ShiftReadCard({
             {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
           </Text>
           <Badge size="sm" variant="light">
-            {PLATFORM[shift.platform] ?? shift.platform}
+            {shift.tool_name}
           </Badge>
         </Group>
         <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>

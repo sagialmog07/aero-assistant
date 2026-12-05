@@ -1,13 +1,13 @@
 """Putting people into roster slots by hand. General managers only.
 
-- Blocked: wrong job role, missing platform certification, or not flagged for a lead
+- Blocked: wrong job role, missing certification for the tool, or not flagged for a lead
   position. Also a person already on an overlapping shift (the database rejects it).
 - Warned, and allowed after confirmation: a constraint or approved absence.
 - Warned, and allowed only if the manager confirms and records that the worker agreed:
   a break shorter than 12 hours before or after another shift (red under 6, yellow from
   6 to under 12).
 
-A shared lead on a two-platform mission is in `app/services/missions.py`.
+A shared lead on a two-tool mission is in `app/services/missions.py`.
 
 Functions flush but do not commit.
 """
@@ -28,7 +28,6 @@ from app.models import (
     Assignment,
     Employee,
     EmployeeConstraint,
-    Platform,
     RosterSlot,
     ShiftDemand,
 )
@@ -93,12 +92,12 @@ class SlotTakenError(Exception):
     """Someone is already on this position. They have to be removed first."""
 
 
-def is_qualified(employee: Qualifications, slot: RosterSlot, platform: Platform) -> bool:
-    """Job role, platform certification and, for position 1, the lead flag.
+def is_qualified(employee: Qualifications, slot: RosterSlot, tool_id: int) -> bool:
+    """Job role, certification for the tool and, for position 1, the lead flag.
 
     The same rule the scheduler uses (`app/scheduler/rules.py`).
     """
-    return qualifies(employee, slot.job_role, platform, lead=slot.position == LEAD_POSITION)
+    return qualifies(employee, slot.job_role, tool_id, lead=slot.position == LEAD_POSITION)
 
 
 def find_conflicts(
@@ -155,7 +154,7 @@ def check_person(
     Short breaks are checked by `assign`, because they need the worker's agreement too.
     """
     # Read again under a shared lock, so that a change to the shift happening at this
-    # moment (times, platform, cancellation) finishes first and is seen here.
+    # moment (times, tool, cancellation) finishes first and is seen here.
     session.refresh(shift, with_for_update={"read": True})
     if shift.cancelled_at is not None:
         raise CancelledShiftError
@@ -166,7 +165,7 @@ def check_person(
     session.refresh(employee, with_for_update={"key_share": True})
     if employee.deactivated_at is not None:
         raise DeactivatedError
-    if not is_qualified(employee, slot, shift.platform):
+    if not is_qualified(employee, slot, shift.tool_id):
         raise NotQualifiedError
     if not confirm_unavailable:
         conflicts = find_conflicts(session, employee, shift)
@@ -293,7 +292,7 @@ def remove_future_assignments(session: Session, employee_id: int) -> list[Assign
     """Empty the positions of shifts that have not started. Returns what was removed.
 
     A shift already in progress keeps its person, because they are working it. A shared
-    lead on a two-platform mission is removed from both shifts.
+    lead on a two-tool mission is removed from both shifts.
     """
     query = (
         select(Assignment)

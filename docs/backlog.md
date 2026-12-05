@@ -253,7 +253,7 @@ Done means:
 **Goal:** managers add the tools shifts fly with, instead of the two fixed platforms.
 
 Done means:
-- [x] Managers define tools with a name and any color; 2C and 3B exist from the start and cannot be retired yet (tested)
+- [x] Managers define tools with a name and any color; 2C and 3B exist from the start (tested)
 - [x] Operator and technician certifications per tool, marked on the employee or, for one tool, from a list of all employees; existing ones carried over (tested)
-- [ ] Shifts, shift types, weekly priorities and the scheduler use tools; the week's columns take the tool's color
-- [ ] The old platform columns are removed
+- [x] Shifts, shift types, weekly priorities and the scheduler use tools; the week's columns take the tool's color; a retired tool is not a new choice and stays where it is (tested)
+- [x] The old platform columns are removed; shifts and types carried over, and weeks published before still read (tested)

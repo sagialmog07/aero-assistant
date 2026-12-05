@@ -18,9 +18,9 @@ from app.models import (
     AuditEntry,
     Employee,
     PermissionRole,
-    Platform,
     ScheduleRun,
     ShiftDemand,
+    Tool,
 )
 from app.scheduler.problem import Result
 from app.services import (
@@ -32,7 +32,7 @@ from app.services import (
     submissions,
 )
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import TOOL_2C, make_employee
 
 # The week of 10 January 2027, open to employees at the default "now" (28 December).
 WEEK = datetime(2027, 1, 10).date()
@@ -83,7 +83,7 @@ def add_shift(
         takeoff_at=start,
         landing_at=start + timedelta(hours=hours),
         end_at=start + timedelta(hours=hours),
-        platform=Platform.P2C,
+        tool=session.get_one(Tool, TOOL_2C),
         operators=operators,
         technicians=1,
     )

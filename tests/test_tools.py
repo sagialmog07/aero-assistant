@@ -37,16 +37,16 @@ def listed(office: TestClient, **query: Any) -> dict[str, dict[str, Any]]:
 
 
 def test_the_two_platforms_are_there_from_the_start(office: TestClient) -> None:
-    assert [(t["name"], t["color"], t["built_in"]) for t in listed(office).values()] == [
-        ("2C", "#7c2d12", True),
-        ("3B", "#ffb020", True),
+    assert [(t["name"], t["color"]) for t in listed(office).values()] == [
+        ("2C", "#7c2d12"),
+        ("3B", "#ffb020"),
     ]
 
 
 def test_a_manager_adds_a_tool_with_any_color(session: Session, office: TestClient) -> None:
     tool = made(office.post("/tools", json={"name": " Heron ", "color": "#12ABef"}))
 
-    assert (tool["name"], tool["color"], tool["built_in"]) == ("Heron", "#12abef", False)
+    assert (tool["name"], tool["color"]) == ("Heron", "#12abef")
     assert "Heron" in listed(office)
     [entry] = session.scalars(select(AuditEntry).where(AuditEntry.action == "tool_created"))
     assert entry.after == {"name": "Heron", "color": "#12abef"}
@@ -105,13 +105,12 @@ def test_a_retired_tool_frees_its_name_and_can_come_back(office: TestClient) -> 
     assert made(office.post(restore))["retired"] is False
 
 
-def test_the_two_platforms_cannot_be_retired_yet(office: TestClient) -> None:
+def test_the_first_two_tools_can_be_retired_too(office: TestClient) -> None:
     tool = listed(office)["2C"]
 
-    response = office.post(f"/tools/{tool['id']}/retire?version={tool['version']}")
+    made(office.post(f"/tools/{tool['id']}/retire?version={tool['version']}"))
 
-    assert code(response) == (409, "tool_built_in")
-    assert "2C" in listed(office)
+    assert "2C" not in listed(office)
 
 
 def test_an_unknown_tool_is_not_found(office: TestClient) -> None:

@@ -18,6 +18,7 @@ from app.scheduler.problem import (
     Problem,
     Slot,
 )
+from tests.factories import TOOL_2C, TOOL_3B, flies
 from tests.scheduler_check import violations
 from tests.test_scheduler_engine import MONDAY, at, operator, problems, slot
 
@@ -77,17 +78,17 @@ def test_certified_people_on_a_shift() -> None:
     """Two positions on a 2c shift; the coordinator wants one person certified on 3b."""
     positions = [slot(1, shift=7), slot(2, shift=7, position=3)]
     people = [operator(10, contract=2), operator(11, contract=2), operator(12, operator_3b=True)]
-    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=7, certification="3b", count=1)
+    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=7, certification=TOOL_3B, count=1)
     for seed in SEEDS:
         assert 12 in run(positions, people, wish, seed=seed).values()
 
 
 def test_a_technician_certification_counts_too() -> None:
-    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=1, certification="3b", count=1)
+    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=1, certification=TOOL_3B, count=1)
     tech = slot(1, role="technician")
     people = [
-        Person(id=10, is_technician=True, technician_2c=True, cap=5, contract=2),
-        Person(id=11, is_technician=True, technician_2c=True, technician_3b=True, cap=5),
+        Person(id=10, is_technician=True, flies=flies("technician_2c"), cap=5, contract=2),
+        Person(id=11, is_technician=True, flies=flies("technician_2c", "technician_3b"), cap=5),
     ]
     for seed in SEEDS:
         assert run([tech], people, wish, seed=seed) == {1: 11}
@@ -96,7 +97,7 @@ def test_a_technician_certification_counts_too() -> None:
 def test_certified_people_already_on_the_shift_count() -> None:
     """One 3b holder is on the shift from before, so the wish is met: the contract decides."""
     people = [operator(10, contract=2), operator(11, operator_3b=True)]
-    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=1, certification="3b", count=1, already=1)
+    wish = Priority(CERTIFIED_ON_SHIFT, shift_id=1, certification=TOOL_3B, count=1, already=1)
     for seed in SEEDS:
         assert run([slot(1)], people, wish, seed=seed) == {1: 10}
 
@@ -148,7 +149,7 @@ def with_priorities(draw: st.DrawFn) -> Problem:
                 person_id=None if kind == CERTIFIED_ON_SHIFT else draw(st.sampled_from(person_ids)),
                 shift_id=draw(st.sampled_from(shift_ids)),
                 day=draw(st.sampled_from(days)),
-                certification=draw(st.sampled_from(["2c", "3b"])),
+                certification=draw(st.sampled_from([TOOL_2C, TOOL_3B])),
                 count=draw(st.integers(1, 3)),
                 already=draw(st.integers(0, 2)),
             )

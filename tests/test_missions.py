@@ -14,13 +14,13 @@ from app.models import (
     JobRole,
     JointMission,
     PermissionRole,
-    Platform,
     RosterSlot,
     ShiftDemand,
+    Tool,
 )
 from app.services import assignments, constraints, missions, shifts
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import TOOL_2C, TOOL_3B, make_employee
 
 REPORT = datetime(2027, 1, 5, 8, 0, tzinfo=LOCAL_ZONE)
 HOUR = timedelta(hours=1)
@@ -57,7 +57,7 @@ def leader(session: Session, set_now: Callable[[datetime], None]) -> Employee:
 def make_shift(
     session: Session,
     manager: Employee,
-    platform: Platform,
+    tool_id: int,
     start: datetime = REPORT,
     **times: datetime,
 ) -> ShiftDemand:
@@ -71,7 +71,7 @@ def make_shift(
         session,
         manager,
         location="base",
-        platform=platform,
+        tool=session.get_one(Tool, tool_id),
         operators=2,
         technicians=2,
         **(fields | times),
@@ -90,8 +90,8 @@ Pair = tuple[ShiftDemand, ShiftDemand]
 @pytest.fixture
 def pair(session: Session, manager: Employee) -> Pair:
     """The two linked shifts of one mission. Takeoff times differ."""
-    first = make_shift(session, manager, Platform.P2C)
-    second = make_shift(session, manager, Platform.P3B, takeoff_at=REPORT + 2 * HOUR)
+    first = make_shift(session, manager, TOOL_2C)
+    second = make_shift(session, manager, TOOL_3B, takeoff_at=REPORT + 2 * HOUR)
     missions.link_shifts(session, manager, first, second)
     session.commit()
     return first, second
@@ -118,37 +118,37 @@ def test_links_shifts_with_different_takeoff_times(pair: Pair) -> None:
 
 
 @pytest.mark.parametrize(
-    ("platform", "times"),
+    ("tool_id", "times"),
     [
-        (Platform.P2C, {}),  # the same platform twice
-        (Platform.P3B, {"report_at": REPORT - HOUR}),
-        (Platform.P3B, {"end_at": REPORT + 9 * HOUR}),
+        (TOOL_2C, {}),  # the same tool twice
+        (TOOL_3B, {"report_at": REPORT - HOUR}),
+        (TOOL_3B, {"end_at": REPORT + 9 * HOUR}),
     ],
 )
 def test_rejects_shifts_that_are_not_one_mission(
-    session: Session, manager: Employee, platform: Platform, times: dict[str, datetime]
+    session: Session, manager: Employee, tool_id: int, times: dict[str, datetime]
 ) -> None:
-    first = make_shift(session, manager, Platform.P2C)
-    second = make_shift(session, manager, platform, **times)
+    first = make_shift(session, manager, TOOL_2C)
+    second = make_shift(session, manager, tool_id, **times)
 
     with pytest.raises(missions.InvalidMissionError):
         missions.link_shifts(session, manager, first, second)
 
 
 def test_a_shift_joins_only_one_mission(session: Session, manager: Employee, pair: Pair) -> None:
-    third = make_shift(session, manager, Platform.P3B)
+    third = make_shift(session, manager, TOOL_3B)
 
     with pytest.raises(missions.InvalidMissionError):
         missions.link_shifts(session, manager, pair[0], third)
 
 
-def test_database_allows_one_shift_per_platform_in_a_mission(
+def test_database_allows_one_shift_per_tool_in_a_mission(
     session: Session, manager: Employee, pair: Pair
 ) -> None:
-    third = make_shift(session, manager, Platform.P2C)
+    third = make_shift(session, manager, TOOL_2C)
     third.joint_mission_id = pair[0].joint_mission_id
 
-    with pytest.raises(IntegrityError, match="uq_shift_demand_joint_mission_id_platform"):
+    with pytest.raises(IntegrityError, match="uq_shift_demand_joint_mission_id_tool_id"):
         session.commit()
 
 
@@ -245,7 +245,7 @@ def test_database_rejects_sharing_with_other_times(
     session: Session, manager: Employee, leader: Employee, pair: Pair
 ) -> None:
     first = lead(session, manager, pair[0], leader)
-    later = make_shift(session, manager, Platform.P3B, REPORT + HOUR)
+    later = make_shift(session, manager, TOOL_3B, REPORT + HOUR)
     session.add(_forced_share(manager, first, later, slot_of(later)))
 
     with pytest.raises(IntegrityError, match="fk_assignment_shared_with_id"):
@@ -297,15 +297,15 @@ def test_a_third_shift_still_overlaps(
 ) -> None:
     first = lead(session, manager, pair[0], leader)
     missions.share_lead(session, manager, first, slot_of(pair[1]))
-    third = make_shift(session, manager, Platform.P2C, REPORT + HOUR)
+    third = make_shift(session, manager, TOOL_2C, REPORT + HOUR)
 
     with pytest.raises(assignments.OverlapError):
         assignments.assign(session, manager, slot_of(third), leader)
 
 
 def test_shifts_must_be_linked(session: Session, manager: Employee, leader: Employee) -> None:
-    first_shift = make_shift(session, manager, Platform.P2C)
-    unlinked = make_shift(session, manager, Platform.P3B)
+    first_shift = make_shift(session, manager, TOOL_2C)
+    unlinked = make_shift(session, manager, TOOL_3B)
     first = lead(session, manager, first_shift, leader)
 
     with pytest.raises(missions.SharedLeadError):

@@ -103,8 +103,8 @@ def update(
     lost = [
         shift
         for slot, shift in coming
-        if is_qualified(employee, slot, shift.platform)
-        and not is_qualified(after, slot, shift.platform)
+        if is_qualified(employee, slot, shift.tool_id)
+        and not is_qualified(after, slot, shift.tool_id)
     ]
     if lost:
         raise StillAssignedError(list(dict.fromkeys(lost)))

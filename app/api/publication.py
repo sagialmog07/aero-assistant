@@ -11,7 +11,7 @@ from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, Limit
 from app.api.shifts import ShiftOut, _shifts_out
-from app.models import Assignment, JobRole, Platform, RosterPublication, ShiftDemand
+from app.models import Assignment, JobRole, RosterPublication, ShiftDemand
 from app.services import publication, shortfalls
 from app.services.shifts import week_shifts_public
 from app.services.weeks import NotAWeekStartError
@@ -49,7 +49,7 @@ class VersionPosition(BaseModel):
 
 class VersionShift(BaseModel):
     shift_id: int
-    platform: Platform
+    tool: str  # its name when published
     location: str
     report_at: datetime
     end_at: datetime
@@ -69,7 +69,8 @@ class PublishedWeeks(BaseModel):
 
 class MyShift(BaseModel):
     shift_id: int
-    platform: Platform
+    tool_name: str
+    tool_color: str
     location: str
     report_at: datetime
     takeoff_at: datetime
@@ -108,7 +109,8 @@ def _my_shift(assignment: Assignment, shift: ShiftDemand) -> MyShift:
 
     return MyShift(
         shift_id=shift.id,
-        platform=shift.platform,
+        tool_name=shift.tool.name,
+        tool_color=shift.tool.color,
         location=shift.location,
         report_at=local(shift.report_at),
         takeoff_at=local(shift.takeoff_at),
@@ -187,7 +189,9 @@ def get_publication_version(
     names = publication.names_in(database, found.roster)
     shifts = [
         VersionShift(
-            **{key: value for key, value in shift.items() if key != "positions"},
+            **{k: v for k, v in shift.items() if k not in ("positions", "platform", "tool")},
+            # Versions published before tools hold the platform, "2c", which was its name.
+            tool=shift.get("tool") or shift["platform"].upper(),
             positions=[
                 VersionPosition(**position, employee_name=names.get(position["employee_id"]))
                 for position in shift["positions"]

@@ -21,37 +21,27 @@ class Qualifications(Protocol):
     @property
     def is_technician(self) -> bool: ...
     @property
-    def operator_2c(self) -> bool: ...
-    @property
-    def operator_3b(self) -> bool: ...
-    @property
-    def technician_2c(self) -> bool: ...
-    @property
-    def technician_3b(self) -> bool: ...
+    def flies(self) -> frozenset[tuple[str, int]]: ...
     @property
     def is_shift_manager(self) -> bool: ...
     @property
     def is_technical_lead(self) -> bool: ...
 
 
-def qualifies(person: Qualifications, role: str, platform: str, *, lead: bool) -> bool:
-    """Job role, platform certification and, for the lead position, the lead flag."""
+def qualifies(person: Qualifications, role: str, tool: int, *, lead: bool) -> bool:
+    """Job role, certification for the tool in it and, for the lead position, the lead flag."""
     if role == "operator":
         has_role, is_lead = person.is_operator, person.is_shift_manager
-        certified = {"2c": person.operator_2c, "3b": person.operator_3b}
     elif role == "technician":
         has_role, is_lead = person.is_technician, person.is_technical_lead
-        certified = {"2c": person.technician_2c, "3b": person.technician_3b}
     else:
         raise ValueError(f"unknown job role {role!r}")
-    return has_role and certified[platform] and (is_lead or not lead)
+    return has_role and (role, tool) in person.flies and (is_lead or not lead)
 
 
-def certified(person: Qualifications, platform: str) -> bool:
-    """Certified on the platform in either job role, for "certified people on a shift"."""
-    if platform == "2c":
-        return person.operator_2c or person.technician_2c
-    return person.operator_3b or person.technician_3b
+def certified(person: Qualifications, tool: int) -> bool:
+    """Certified for the tool in either job role, for "certified people on a shift"."""
+    return ("operator", tool) in person.flies or ("technician", tool) in person.flies
 
 
 def can_drive(license: str, vehicle: str) -> bool:
@@ -85,6 +75,6 @@ def fits(person: Person, slot: Slot) -> bool:
     """
     if person.only_shifts is not None and slot.shift_id not in person.only_shifts:
         return False
-    return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
+    return qualifies(person, slot.role, slot.tool, lead=slot.is_lead) and not any(
         busy.overlaps(slot.period) for busy in person.busy
     )

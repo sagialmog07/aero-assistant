@@ -10,8 +10,8 @@ from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
-from app.models import MAX_CERTIFIED_COUNT, Employee, Platform, PriorityKind, ShiftDemand
-from app.services import priorities
+from app.models import MAX_CERTIFIED_COUNT, Employee, PriorityKind, ShiftDemand
+from app.services import priorities, tools
 from app.services.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
@@ -39,7 +39,7 @@ class PersonNotOnDayIn(_New):
 class CertifiedOnShiftIn(_New):
     kind: Literal[PriorityKind.CERTIFIED_ON_SHIFT]
     shift_id: Id
-    certification: Platform
+    certification_tool_id: Id
     count: int = Field(ge=1, le=MAX_CERTIFIED_COUNT)
 
 
@@ -63,7 +63,7 @@ class PriorityPersonOut(BaseModel):
 class PriorityShiftOut(BaseModel):
     shift_id: int
     location: str
-    platform: Platform
+    tool_name: str
     report_at: datetime
     end_at: datetime
 
@@ -75,7 +75,8 @@ class PriorityOut(BaseModel):
     # Empty for a shift that was cancelled or moved out of the week (reason `shift_gone`).
     shift: PriorityShiftOut | None
     day: date | None
-    certification: Platform | None
+    certification_tool_id: int | None
+    certification_name: str | None
     count: int | None
     met: bool
     reason: priorities.PriorityReason | None  # why not, when not met
@@ -98,7 +99,7 @@ def _shift(shift: ShiftDemand) -> PriorityShiftOut:
     return PriorityShiftOut(
         shift_id=shift.id,
         location=shift.location,
-        platform=shift.platform,
+        tool_name=shift.tool.name,
         report_at=shift.report_at.astimezone(local_time.LOCAL_ZONE),
         end_at=shift.end_at.astimezone(local_time.LOCAL_ZONE),
     )
@@ -112,7 +113,8 @@ def _out(found: priorities.PriorityStatus) -> PriorityOut:
         person=None if found.employee is None else _person(found.employee),
         shift=None if found.shift is None else _shift(found.shift),
         day=row.day,
-        certification=row.certification,
+        certification_tool_id=row.certification_tool_id,
+        certification_name=None if row.certification_tool is None else row.certification_tool.name,
         count=row.count,
         met=found.met,
         reason=found.reason,
@@ -150,6 +152,10 @@ def add_priority(
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "employee_not_schedulable") from None
     except priorities.ShiftNotInWeekError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "shift_not_in_week") from None
+    except priorities.UnknownToolError:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found") from None
+    except tools.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except priorities.DayNotInWeekError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "day_not_in_week") from None
     except priorities.TooManyPrioritiesError:

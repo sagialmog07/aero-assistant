@@ -16,7 +16,7 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Assignment, AuditEntry, Employee, PermissionRole, RosterSlot
 from app.services import assignments, audit, calendar, constraints
-from tests.factories import make_employee
+from tests.factories import TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -363,7 +363,7 @@ def test_new_hours_report_the_short_breaks_they_create(office: TestClient, aviv:
         f"/shifts/{far['id']}",
         json={
             "version": current["version"],
-            "platform": "2c",
+            "tool_id": 1,
             "location": "base",
             "report_at": start.isoformat(),
             "takeoff_at": start.isoformat(),
@@ -413,7 +413,7 @@ def link(office: TestClient, first: dict[str, Any], second: dict[str, Any]) -> R
 
 
 def test_links_and_unlinks_two_shifts(office: TestClient) -> None:
-    first, second = create(office), create(office, platform="3b")
+    first, second = create(office), create(office, tool_id=TOOL_3B)
 
     linked = link(office, first, second)
 
@@ -428,8 +428,8 @@ def test_links_and_unlinks_two_shifts(office: TestClient) -> None:
 @pytest.mark.parametrize(
     ("overrides", "start", "problem"),
     [
-        ({}, REPORT, "same_platform"),
-        ({"platform": "3b"}, REPORT + timedelta(hours=1), "hours_differ"),
+        ({}, REPORT, "same_tool"),
+        ({"tool_id": 2}, REPORT + timedelta(hours=1), "hours_differ"),
     ],
 )
 def test_shifts_that_do_not_match_cannot_be_linked(
@@ -441,10 +441,10 @@ def test_shifts_that_do_not_match_cannot_be_linked(
 
 
 def test_a_linked_or_cancelled_shift_cannot_be_linked(office: TestClient) -> None:
-    first, second = create(office), create(office, platform="3b")
+    first, second = create(office), create(office, tool_id=TOOL_3B)
     link(office, first, second)
-    third = create(office, platform="3b")
-    cancelled = create(office, platform="3b")
+    third = create(office, tool_id=TOOL_3B)
+    cancelled = create(office, tool_id=TOOL_3B)
     office.post(f"/shifts/{cancelled['id']}/cancel", params={"version": 1})
     fourth = create(office)
 
@@ -455,13 +455,13 @@ def test_a_linked_or_cancelled_shift_cannot_be_linked(office: TestClient) -> Non
 def test_one_shift_cannot_be_linked_to_itself(office: TestClient) -> None:
     shift = create(office)
 
-    assert code(link(office, shift, shift)) == (409, "same_platform")
+    assert code(link(office, shift, shift)) == (409, "same_tool")
 
 
 @pytest.fixture
 def pair(office: TestClient, aviv: Employee) -> tuple[dict[str, Any], dict[str, Any]]:
     """A mission in which Aviv is the shift manager of the first shift."""
-    first, second = create(office), create(office, platform="3b")
+    first, second = create(office), create(office, tool_id=TOOL_3B)
     link(office, first, second)
     put_on(office, first, aviv)
     return first, second

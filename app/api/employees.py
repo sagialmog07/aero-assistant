@@ -10,7 +10,7 @@ from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, Certific
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
-from app.services import accounts, certifications, employees
+from app.services import accounts, certifications, employees, tools
 
 router = APIRouter(tags=["profile"])
 managers_router = APIRouter(tags=["managers"])
@@ -115,7 +115,7 @@ def edit_user(
         raise still_assigned(error) from None
     except certifications.InvalidCertificationError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
-    except certifications.RetiredToolError:
+    except tools.RetiredToolError:
         raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except accounts.LastManagerError:
         raise ApiError(status.HTTP_409_CONFLICT, "last_manager") from None

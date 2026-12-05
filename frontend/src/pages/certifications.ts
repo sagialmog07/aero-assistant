@@ -9,7 +9,7 @@ export type ToolChoice = { id: number; name: string };
 
 /** The tools in use, and any the person already holds, which may since have been retired. */
 export function useToolChoices(
-  held: components["schemas"]["CertificationOut"][] = [],
+  held: { tool_id: number; tool_name: string }[] = [],
 ): ToolChoice[] {
   const tools = useQuery({
     queryKey: ["tools", { retired: false }],

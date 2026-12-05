@@ -751,7 +751,7 @@ export interface paths {
         put?: never;
         /**
          * Link Shifts
-         * @description Join two shifts into one mission: different platforms, same report and end.
+         * @description Join two shifts into one mission: different tools, same report and end.
          */
         post: operations["link_shifts_missions_post"];
         delete?: never;
@@ -927,7 +927,7 @@ export interface paths {
          * Change Shift
          * @description Nobody is removed automatically. A change that cannot be saved answers
          *     `change_blocked` with who is in the way. A change of report or end time returns
-         *     the people to ask, and applies to both shifts of a two-platform mission.
+         *     the people to ask, and applies to both shifts of a two-tool mission.
          */
         put: operations["change_shift_shifts__shift_id__put"];
         post?: never;
@@ -2020,7 +2020,8 @@ export interface components {
         };
         /** CertifiedOnShiftIn */
         CertifiedOnShiftIn: {
-            certification: components["schemas"]["Platform"];
+            /** Certification Tool Id */
+            certification_tool_id: number;
             /** Count */
             count: number;
             /**
@@ -2144,7 +2145,6 @@ export interface components {
             notes?: string | null;
             /** Operators */
             operators: number;
-            platform: components["schemas"]["Platform"];
             /** Project Number */
             project_number?: string | null;
             /**
@@ -2162,6 +2162,8 @@ export interface components {
             takeoff_at: string;
             /** Technicians */
             technicians: number;
+            /** Tool Id */
+            tool_id: number;
             /** Vehicles */
             vehicles?: components["schemas"]["VehicleChoice"][] | null;
             /** Version */
@@ -2173,9 +2175,10 @@ export interface components {
             name: string;
             /** Operators Required */
             operators_required: number;
-            platform: components["schemas"]["Platform"];
             /** Technicians Required */
             technicians_required: number;
+            /** Tool Id */
+            tool_id: number;
             /** Version */
             version: number;
         };
@@ -2430,9 +2433,12 @@ export interface components {
             /** Lead */
             lead: boolean;
             level: components["schemas"]["Level"];
-            platform: components["schemas"]["Platform"];
             /** Positions */
             positions: number;
+            /** Tool Id */
+            tool_id: number;
+            /** Tool Name */
+            tool_name: string;
         };
         /**
          * Level
@@ -2541,7 +2547,6 @@ export interface components {
             landing_at: string;
             /** Location */
             location: string;
-            platform: components["schemas"]["Platform"];
             /** Position */
             position: number;
             /**
@@ -2556,6 +2561,10 @@ export interface components {
              * Format: date-time
              */
             takeoff_at: string;
+            /** Tool Color */
+            tool_color: string;
+            /** Tool Name */
+            tool_name: string;
         };
         /** MyShiftsPage */
         MyShiftsPage: {
@@ -2694,9 +2703,9 @@ export interface components {
         };
         /**
          * NewShift
-         * @description With `shift_type_id`, the type fills platform and crew; any given here override it.
+         * @description With `shift_type_id`, the type fills tool and crew; any given here override it.
          *
-         *     Without it, `platform`, `operators` and `technicians` are required. Both counts
+         *     Without it, `tool_id`, `operators` and `technicians` are required. Both counts
          *     include the lead. At least one vehicle is required.
          */
         NewShift: {
@@ -2710,7 +2719,6 @@ export interface components {
             notes?: string | null;
             /** Operators */
             operators?: number | null;
-            platform?: components["schemas"]["Platform"] | null;
             /** Project Number */
             project_number?: string | null;
             /**
@@ -2728,6 +2736,8 @@ export interface components {
             takeoff_at?: string | null;
             /** Technicians */
             technicians?: number | null;
+            /** Tool Id */
+            tool_id?: number | null;
             /** Vehicles */
             vehicles: components["schemas"]["VehicleChoice"][];
         };
@@ -2941,11 +2951,6 @@ export interface components {
             /** Slot Id */
             slot_id: number;
         };
-        /**
-         * Platform
-         * @enum {string}
-         */
-        Platform: "2c" | "3b";
         /** PositionOut */
         PositionOut: {
             job_role: components["schemas"]["JobRole"];
@@ -2995,7 +3000,10 @@ export interface components {
         PriorityKind: "person_on_shift" | "person_not_on_day" | "certified_on_shift" | "not_days_in_a_row";
         /** PriorityOut */
         PriorityOut: {
-            certification: components["schemas"]["Platform"] | null;
+            /** Certification Name */
+            certification_name: string | null;
+            /** Certification Tool Id */
+            certification_tool_id: number | null;
             /** Count */
             count: number | null;
             /**
@@ -3039,7 +3047,6 @@ export interface components {
             end_at: string;
             /** Location */
             location: string;
-            platform: components["schemas"]["Platform"];
             /**
              * Report At
              * Format: date-time
@@ -3047,6 +3054,8 @@ export interface components {
             report_at: string;
             /** Shift Id */
             shift_id: number;
+            /** Tool Name */
+            tool_name: string;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -3238,7 +3247,6 @@ export interface components {
             location: string;
             /** Notes */
             notes: string | null;
-            platform: components["schemas"]["Platform"];
             /** Positions */
             positions: components["schemas"]["PositionOut"][];
             /** Project Number */
@@ -3258,6 +3266,12 @@ export interface components {
              * Format: date-time
              */
             takeoff_at: string;
+            /** Tool Color */
+            tool_color: string;
+            /** Tool Id */
+            tool_id: number;
+            /** Tool Name */
+            tool_name: string;
             /** Vehicles */
             vehicles: components["schemas"]["ShiftVehicleOut"][];
             /** Version */
@@ -3269,9 +3283,10 @@ export interface components {
             name: string;
             /** Operators Required */
             operators_required: number;
-            platform: components["schemas"]["Platform"];
             /** Technicians Required */
             technicians_required: number;
+            /** Tool Id */
+            tool_id: number;
         };
         /** ShiftTypeOut */
         ShiftTypeOut: {
@@ -3281,9 +3296,14 @@ export interface components {
             name: string;
             /** Operators Required */
             operators_required: number;
-            platform: components["schemas"]["Platform"];
             /** Technicians Required */
             technicians_required: number;
+            /** Tool Color */
+            tool_color: string;
+            /** Tool Id */
+            tool_id: number;
+            /** Tool Name */
+            tool_name: string;
             /** Version */
             version: number;
         };
@@ -3468,8 +3488,6 @@ export interface components {
         };
         /** ToolOut */
         ToolOut: {
-            /** Built In */
-            built_in: boolean;
             /** Color */
             color: string;
             /** Id */
@@ -3672,7 +3690,6 @@ export interface components {
             end_at: string;
             /** Location */
             location: string;
-            platform: components["schemas"]["Platform"];
             /** Positions */
             positions: components["schemas"]["VersionPosition"][];
             /**
@@ -3682,6 +3699,8 @@ export interface components {
             report_at: string;
             /** Shift Id */
             shift_id: number;
+            /** Tool */
+            tool: string;
         };
         /** WarningsOut */
         WarningsOut: {

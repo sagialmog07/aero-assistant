@@ -63,3 +63,8 @@ def holds(body: dict[str, Any], name: str) -> bool:
     """Whether a profile in an answer has this certification, such as "operator_2c"."""
     tool_id, role = FLAGS[name]
     return any(c["tool_id"] == tool_id and c["job_role"] == role for c in body["certifications"])
+
+
+def flies(*names: str) -> frozenset[tuple[str, int]]:
+    """For the scheduler's `Person`, such as `flies("operator_2c")`."""
+    return frozenset((FLAGS[name][1].value, FLAGS[name][0]) for name in names)

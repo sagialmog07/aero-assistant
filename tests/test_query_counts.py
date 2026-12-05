@@ -13,8 +13,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, Platform, PriorityKind
+from app.models import Employee, PermissionRole, PriorityKind, Tool
 from app.services import assignments, calendar, constraints, priorities, shifts, submissions
+from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_users_api import log_in, new_client, new_user
 
 # A Monday in the week of 10 January 2027, which is open at the default "now".
@@ -72,7 +73,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
         takeoff_at=report,
         landing_at=report + timedelta(hours=2),
         end_at=report + timedelta(hours=2),
-        platform=Platform.P2C,
+        tool=session.get_one(Tool, TOOL_2C),
         operators=2,
         technicians=1,
     )
@@ -80,7 +81,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
     add = functools.partial(priorities.add, session, boss, WEEK)
     add(PriorityKind.PERSON_ON_SHIFT, employee_id=worker.id, shift_id=shift.id)
     add(PriorityKind.PERSON_NOT_ON_DAY, employee_id=worker.id, day=report.date())
-    add(PriorityKind.CERTIFIED_ON_SHIFT, shift_id=shift.id, certification=Platform.P3B, count=1)
+    add(PriorityKind.CERTIFIED_ON_SHIFT, shift_id=shift.id, certification_tool_id=TOOL_3B, count=1)
     add(PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=worker.id)
     if number % 2 == 0:
         shifts.cancel_shift(session, boss, shift)

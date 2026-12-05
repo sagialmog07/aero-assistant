@@ -97,7 +97,7 @@ def _blocked_positions(person: Person, shifts: Sequence[ShiftDemand]) -> int:
         if not any(busy.overlaps(period) for busy in person.busy):
             continue
         count += sum(
-            qualifies(person, slot.job_role.value, shift.platform.value, lead=slot.position == 1)
+            qualifies(person, slot.job_role.value, shift.tool_id, lead=slot.position == 1)
             for slot in shift.slots
         )
     return count

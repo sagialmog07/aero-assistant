@@ -11,7 +11,9 @@ const SHIFT = {
   id: 10,
   version: 4,
   shift_type_id: null,
-  platform: "2c",
+  tool_id: 1,
+  tool_name: "2C",
+  tool_color: "#7c2d12",
   sequence_type: "air",
   site_id: null,
   location: "תל נוף",
@@ -74,7 +76,7 @@ describe("the shift form", () => {
     await waitFor(() =>
       expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
         version: 4,
-        platform: "2c",
+        tool_id: 1,
         sequence_type: "air",
         site_id: 3,
         project_number: "",
@@ -120,6 +122,30 @@ describe("the shift form", () => {
         notes: "חתימה על ציוד",
         vehicles: [{ vehicle_id: 5, note: "לחבר קרון" }],
       }),
+    );
+  });
+
+  it("moves a shift to another tool a manager added", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
+      "GET /shift-types": { body: [] },
+      "GET /sites": { body: [] },
+      "GET /tools": { body: [{ id: 3, version: 1, name: "Heron", color: "#1c7ed6", retired: false }] },
+      "PUT /shifts/10": { body: { shifts: [SHIFT], to_ask: [] } },
+    });
+    openApp("/weeks/next/demand");
+
+    await userEvent.click(await screen.findByRole("button", { name: "ערוך" }));
+    const form = await screen.findByRole("dialog");
+    // The shift's own tool is offered although it is no longer in the list of those in use.
+    await waitFor(() => expect(within(form).getByRole("combobox", { name: "כלי" })).toHaveValue("2C"));
+    await userEvent.click(within(form).getByRole("combobox", { name: "כלי" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Heron", hidden: true }));
+    await userEvent.click(within(form).getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toMatchObject({ tool_id: 3 }),
     );
   });
 

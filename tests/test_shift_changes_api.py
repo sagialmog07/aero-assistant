@@ -1,4 +1,4 @@
-"""Changing a shift: hours, platform, crew size, vehicles, and removing people."""
+"""Changing a shift: hours, tool, crew size, vehicles, and removing people."""
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -20,9 +20,9 @@ from app.models import (
     Employee,
     JobRole,
     PermissionRole,
-    Platform,
     RosterSlot,
     ShiftDemand,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
@@ -36,7 +36,7 @@ from app.services import (
     vehicles,
 )
 from app.services.permissions import NotAManagerError
-from tests.factories import SHIFT_CAR_ID, make_employee
+from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -92,7 +92,7 @@ def put(session: Session, office: TestClient, shift_id: int, **overrides: Any) -
         key: current[key]
         for key in (
             "version",
-            "platform",
+            "tool_id",
             "location",
             "report_at",
             "takeoff_at",
@@ -312,33 +312,33 @@ def test_after_removing_the_person_the_change_is_saved(
     assert removed.json()[0]["positions"][0]["missing"] is True
 
 
-# Changing the platform
+# Changing the tool
 
 
-def test_a_person_not_certified_for_the_new_platform_blocks_the_change(
+def test_a_person_not_certified_for_the_new_tool_blocks_the_change(
     session: Session, office: TestClient, boss: Employee
 ) -> None:
     shift = create(office)
     assign(session, boss, shift["id"], person(session, "aviv"))
     assign(session, boss, shift["id"], person(session, "noa", operator_3b=False), position=2)
 
-    response = put(session, office, shift["id"], platform="3b")
+    response = put(session, office, shift["id"], tool_id=TOOL_3B)
 
     body = response.json()
     assert (response.status_code, body["code"]) == (409, "change_blocked")
     assert [p["first_name"] for p in body["details"]["not_certified"]] == ["noa"]
-    assert office.get(f"/shifts/{shift['id']}").json()["platform"] == "2c"
+    assert office.get(f"/shifts/{shift['id']}").json()["tool_id"] == TOOL_2C
 
 
-def test_a_platform_change_with_certified_people_is_saved(
+def test_a_tool_change_with_certified_people_is_saved(
     session: Session, office: TestClient, boss: Employee
 ) -> None:
     shift = create(office)
     assign(session, boss, shift["id"], person(session, "aviv"))
 
-    body = put(session, office, shift["id"], platform="3b").json()
+    body = put(session, office, shift["id"], tool_id=TOOL_3B).json()
 
-    assert body["shifts"][0]["platform"] == "3b"
+    assert body["shifts"][0]["tool_id"] == TOOL_3B
     assert body["to_ask"] == []  # the hours did not move
 
 
@@ -423,7 +423,7 @@ def test_all_blockers_are_reported_together(
     assert details["not_certified"] == []
 
 
-# Two-platform missions
+# Two-tool missions
 
 
 @dataclass(frozen=True)
@@ -436,7 +436,7 @@ class Mission:
 def mission(session: Session, office: TestClient, boss: Employee) -> Mission:
     """Two linked shifts with one person leading both."""
     first = create(office)
-    second = create(office, platform="3b")
+    second = create(office, tool_id=TOOL_3B)
     a = session.get_one(ShiftDemand, first["id"])
     b = session.get_one(ShiftDemand, second["id"])
     missions.link_shifts(session, boss, a, b)
@@ -499,7 +499,7 @@ def test_changes_to_the_two_shifts_of_a_mission_take_turns(
                 other.get_one(Employee, boss.id),
                 row,
                 shift_changes.Details(
-                    platform=row.platform,
+                    tool=row.tool,
                     location="north",
                     report_at=row.report_at,
                     takeoff_at=row.takeoff_at,
@@ -515,12 +515,12 @@ def test_changes_to_the_two_shifts_of_a_mission_take_turns(
         pool.submit(change_the_second).result()
 
 
-def test_a_mission_shift_cannot_take_its_partners_platform(
+def test_a_mission_shift_cannot_take_its_partners_tool(
     session: Session, office: TestClient, mission: Mission
 ) -> None:
-    response = put(session, office, mission.shift_ids[0], platform="3b")
+    response = put(session, office, mission.shift_ids[0], tool_id=TOOL_3B)
 
-    assert response.json() == {"code": "same_platform_in_mission"}
+    assert response.json() == {"code": "same_tool_in_mission"}
 
 
 def test_hours_that_cut_the_partners_flight_are_refused(
@@ -678,7 +678,7 @@ def test_nobody_can_be_assigned_while_a_shift_is_being_changed(
     session.refresh(shift)
     slot_id = slot_of(shift).id
     details = shift_changes.Details(
-        platform=Platform.P3B,
+        tool=session.get_one(Tool, TOOL_3B),
         location=shift.location,
         report_at=shift.report_at,
         takeoff_at=shift.takeoff_at,
@@ -708,7 +708,7 @@ def test_the_service_checks_permission(session: Session, boss: Employee) -> None
         session,
         boss,
         location="base",
-        platform=Platform.P2C,
+        tool=session.get_one(Tool, TOOL_2C),
         operators=1,
         technicians=1,
         report_at=REPORT,

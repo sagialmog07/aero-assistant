@@ -276,7 +276,7 @@ def _constraints_cost_shifts(person: Person, shifts: Sequence[ShiftDemand]) -> b
             qualifies(
                 person,
                 slot.job_role.value,
-                shift.platform.value,
+                shift.tool_id,
                 lead=slot.position == LEAD_POSITION,
             )
             for slot in shift.slots

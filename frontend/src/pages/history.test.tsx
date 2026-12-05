@@ -13,7 +13,9 @@ const PUBLISHED = {
 };
 const MY_SHIFT = {
   shift_id: 3,
-  platform: "2c",
+  tool_id: 1,
+  tool_name: "2C",
+  tool_color: "#7c2d12",
   sequence_type: "air",
   location: "חצור",
   report_at: "2026-06-01T08:00:00+03:00",
@@ -75,7 +77,9 @@ describe("looking back at a week", () => {
       id: 20,
       version: 1,
       shift_type_id: null,
-      platform: "3b",
+      tool_id: 2,
+      tool_name: "3B",
+      tool_color: "#ffb020",
       sequence_type: "air",
       location: "חצור",
       report_at: `${LAST_WEEK}T08:00:00+02:00`,

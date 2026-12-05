@@ -9,7 +9,7 @@ step 1 (covering a vehicle with no driver) still comes first.
   that, on a shift too close to it to leave 12 hours of rest, while it still has an open
   position.
 - **Person not on a day:** breaks it to put them on a position that reports that day.
-- **Certified people on a shift:** meets it to put someone certified on the platform (as
+- **Certified people on a shift:** meets it to put someone certified for the tool (as
   an operator or a technician) on that shift, while it has fewer than the number asked for.
 - **Not two days in a row:** breaks it to put them on the day before or after a day they
   already work, counting shifts held from before the run.

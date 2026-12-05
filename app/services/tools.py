@@ -15,8 +15,8 @@ from app.services import audit
 from app.services.permissions import require_manager
 
 
-class BuiltInToolError(Exception):
-    """2C and 3B cannot be retired while shifts still name them by platform."""
+class RetiredToolError(Exception):
+    """A retired tool cannot be chosen for something new."""
 
 
 @dataclass(frozen=True)
@@ -58,8 +58,6 @@ def update_tool(
 def retire(session: Session, manager: Employee, tool: Tool, *, version: int) -> None:
     require_manager(manager)
     _lock(session, tool, version)
-    if tool.legacy_platform is not None:
-        raise BuiltInToolError
     if tool.retired_at is not None:
         return
     tool.retired_at = local_time.now()
@@ -77,6 +75,17 @@ def restore(session: Session, manager: Employee, tool: Tool, *, version: int) ->
     tool.retired_by_id = None
     session.flush()
     _record(session, audit.Action.TOOL_RESTORED, manager, tool)
+
+
+def require_in_use(session: Session, tool: Tool) -> None:
+    """Refuse a retired tool, for a new choice of it.
+
+    Read again under a shared lock: a retirement happening at this moment either finishes
+    first and is seen here, or waits.
+    """
+    session.refresh(tool, with_for_update={"read": True})
+    if tool.retired_at is not None:
+        raise RetiredToolError
 
 
 def _lock(session: Session, tool: Tool, version: int) -> None:
