@@ -15,7 +15,7 @@ from app.local_time import LOCAL_ZONE
 from app.main import app
 from app.models import Employee, PermissionRole, Platform, UserAccount, UserSession
 from app.services import accounts, assignments, shifts
-from tests.factories import SHIFT_CAR_ID, make_employee
+from tests.factories import SHIFT_CAR_ID, certifications, make_employee
 
 PASSWORD = "Correct-horse"
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)
@@ -24,7 +24,7 @@ APPROVAL: dict[str, Any] = {
     "driver_license": "c1",
     "shifts_per_week": 4,
     "is_operator": True,
-    "operator_2c": True,
+    "certifications": certifications("operator_2c"),
 }
 
 
@@ -133,9 +133,6 @@ PROFILE: dict[str, Any] = APPROVAL | {
     "last_name": "Levi",
     "work_email": "dana.levi@example.com",
     "is_technician": False,
-    "operator_3b": False,
-    "technician_2c": False,
-    "technician_3b": False,
     "is_shift_manager": False,
     "is_technical_lead": False,
     "version": 1,
@@ -185,6 +182,12 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PUT", "/tools/{tool}", TOOL | {"version": 1}),
     ("POST", "/tools/{tool}/retire?version=1", None),
     ("POST", "/tools/{tool}/restore?version=1", None),
+    ("GET", "/tools/{tool}/certifications", None),
+    (
+        "PUT",
+        "/tools/{tool}/certifications/{user}",
+        {"version": 1, "operator": True, "technician": False},
+    ),
     ("GET", "/shift-types", None),
     ("POST", "/shift-types", SHIFT_TYPE),
     ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),
@@ -354,7 +357,9 @@ def test_a_request_is_decided_once(office: TestClient, pending: UserAccount, act
     "changes",
     [
         {"is_operator": False},  # an employee needs a job role
-        {"technician_2c": True},  # a certification without its job role
+        # A certification without its job role.
+        {"certifications": certifications("technician_2c")},
+        {"certifications": [{"tool_id": 999, "job_role": "operator"}]},
         {"shifts_per_week": -1},
         {"driver_license": "truck"},
     ],

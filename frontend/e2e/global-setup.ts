@@ -68,10 +68,8 @@ export default async function globalSetup() {
         is_technician: false,
         is_shift_manager: false,
         is_technical_lead: false,
-        operator_2c: true,
-        operator_3b: false,
-        technician_2c: false,
-        technician_3b: false,
+        // 2C, the first tool the migration creates.
+        certifications: [{ tool_id: 1, job_role: "operator" }],
         driver_license: "regular",
         shifts_per_week: 3,
         permission_role: "employee",

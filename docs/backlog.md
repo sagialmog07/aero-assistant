@@ -254,6 +254,6 @@ Done means:
 
 Done means:
 - [x] Managers define tools with a name and any color; 2C and 3B exist from the start and cannot be retired yet (tested)
-- [ ] Operator and technician certifications per tool, marked on the employee or, for one tool, from a list of all employees
+- [x] Operator and technician certifications per tool, marked on the employee or, for one tool, from a list of all employees; existing ones carried over (tested)
 - [ ] Shifts, shift types, weekly priorities and the scheduler use tools; the week's columns take the tool's color
 - [ ] The old platform columns are removed

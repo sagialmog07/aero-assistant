@@ -13,8 +13,10 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, Platform, RosterSlot, ShiftDemand, UserAccount
-from app.services import accounts, assignments, employees, shift_changes
+from app.services import accounts, assignments, certifications, employees, shift_changes
+from app.services.certifications import Grant
 from app.services.permissions import NotAManagerError
+from tests.factories import FLAGS, changed_profile, holds
 from tests.test_users_api import NEW_SHIFT, PASSWORD, log_in, new_client, new_user
 
 pytestmark = pytest.mark.usefixtures("shift_car")
@@ -52,7 +54,7 @@ def employee_of(session: Session, account: UserAccount) -> Employee:
 
 def edit(office: TestClient, account: UserAccount, **changes: Any) -> Response:
     """Read the profile and send it back with these changes."""
-    body = office.get(f"/users/{account.id}").json() | changes
+    body = changed_profile(office.get(f"/users/{account.id}").json(), changes)
     response: Response = office.put(f"/users/{account.id}", json=body)
     return response
 
@@ -112,7 +114,11 @@ def test_permission_and_certification_changes_are_logged(
     assert edit(office, aviv, permission_role="manager", operator_3b=False).status_code == 200
 
     assert sorted(logged(office)) == [
-        ("certifications_changed", {"operator_3b": True}, {"operator_3b": False}),
+        (
+            "certifications_changed",
+            {"certifications": ["operator 2C", "operator 3B"]},
+            {"certifications": ["operator 2C"]},
+        ),
         (
             "permission_changed",
             {"permission_role": "employee"},
@@ -133,7 +139,7 @@ def test_a_change_based_on_old_data_is_refused(office: TestClient, aviv: UserAcc
 
 def test_a_field_left_out_is_refused(office: TestClient, aviv: UserAccount) -> None:
     body = office.get(f"/users/{aviv.id}").json()
-    del body["operator_2c"]
+    del body["certifications"]
 
     assert code(office.put(f"/users/{aviv.id}", json=body)) == (422, "invalid_input")
 
@@ -191,7 +197,7 @@ def test_a_certification_in_use_cannot_be_removed(
 
     assert code(response) == (409, "assigned_to_shifts")
     assert [s["shift_id"] for s in response.json()["details"]["shifts"]] == [shift["id"]]
-    assert office.get(f"/users/{aviv.id}").json()["operator_2c"] is True
+    assert holds(office.get(f"/users/{aviv.id}").json(), "operator_2c")
     assert logged(office) == []
     # The shift manager flag is in use too: the person holds that position.
     assert code(edit(office, aviv, is_shift_manager=False)) == (409, "assigned_to_shifts")
@@ -264,7 +270,14 @@ def test_a_manager_demoted_a_moment_ago_can_change_nothing(
 
 def profile_of(employee: Employee, **changes: Any) -> employees.Profile:
     names = employees.Profile.__dataclass_fields__
-    return employees.Profile(**({name: getattr(employee, name) for name in names} | changes))
+    current = {name: getattr(employee, name) for name in names if name != "certifications"}
+    grants = set(certifications.grants_of(employee))
+    for flag, (tool_id, role) in FLAGS.items():
+        if flag in changes:
+            grants.discard(Grant(tool_id, role))
+            if changes.pop(flag):
+                grants.add(Grant(tool_id, role))
+    return employees.Profile(**(current | {"certifications": frozenset(grants)} | changes))
 
 
 def test_removing_a_certification_waits_for_an_assignment(

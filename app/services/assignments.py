@@ -32,7 +32,7 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
-from app.scheduler.rules import FULL_BREAK, qualifies
+from app.scheduler.rules import FULL_BREAK, Qualifications, qualifies
 from app.services import audit
 from app.services.permissions import require_manager
 from app.services.roster_notices import roster_changed
@@ -93,7 +93,7 @@ class SlotTakenError(Exception):
     """Someone is already on this position. They have to be removed first."""
 
 
-def is_qualified(employee: Employee, slot: RosterSlot, platform: Platform) -> bool:
+def is_qualified(employee: Qualifications, slot: RosterSlot, platform: Platform) -> bool:
     """Job role, platform certification and, for position 1, the lead flag.
 
     The same rule the scheduler uses (`app/scheduler/rules.py`).

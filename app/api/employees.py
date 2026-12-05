@@ -6,10 +6,11 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
+from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, CertificationOut, grants
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
-from app.services import accounts, employees
+from app.services import accounts, certifications, employees
 
 router = APIRouter(tags=["profile"])
 managers_router = APIRouter(tags=["managers"])
@@ -28,10 +29,7 @@ class ProfileOut(BaseModel):
     shifts_per_week: int
     is_operator: bool
     is_technician: bool
-    operator_2c: bool
-    operator_3b: bool
-    technician_2c: bool
-    technician_3b: bool
+    certifications: list[CertificationOut]
     is_shift_manager: bool
     is_technical_lead: bool
 
@@ -54,10 +52,7 @@ class ProfileUpdate(BaseModel):
     shifts_per_week: int = Field(ge=0, le=100)
     is_operator: bool
     is_technician: bool
-    operator_2c: bool
-    operator_3b: bool
-    technician_2c: bool
-    technician_3b: bool
+    certifications: list[CertificationIn] = Field(max_length=MAX_CERTIFICATIONS)
     is_shift_manager: bool
     is_technical_lead: bool
     version: int
@@ -67,6 +62,18 @@ class AssignedShift(BaseModel):
     shift_id: int
     start_at: datetime
     end_at: datetime
+
+
+def still_assigned(error: employees.StillAssignedError) -> ApiError:
+    """The change would leave the person unfit for coming shifts they are on."""
+    shifts = [
+        AssignedShift(shift_id=s.id, start_at=s.report_at, end_at=s.end_at) for s in error.shifts
+    ]
+    return ApiError(
+        status.HTTP_409_CONFLICT,
+        "assigned_to_shifts",
+        {"shifts": [shift.model_dump(mode="json") for shift in shifts]},
+    )
 
 
 def _user(database: DatabaseSession, account_id: int) -> tuple[UserAccount, Employee]:
@@ -93,7 +100,10 @@ def edit_user(
     account_id: int, body: ProfileUpdate, login: ManagerLogin, database: DatabaseSession
 ) -> UserProfile:
     account, _ = _user(database, account_id)
-    profile = employees.Profile(**body.model_dump(exclude={"version"}))
+    profile = employees.Profile(
+        **body.model_dump(exclude={"version", "certifications"}),
+        certifications=grants(body.certifications),
+    )
     try:
         employee = employees.update(
             database, login.employee, account, profile, version=body.version
@@ -102,15 +112,11 @@ def edit_user(
         result = UserProfile.model_validate(employee)
         database.commit()
     except employees.StillAssignedError as error:
-        shifts = [
-            AssignedShift(shift_id=s.id, start_at=s.report_at, end_at=s.end_at)
-            for s in error.shifts
-        ]
-        raise ApiError(
-            status.HTTP_409_CONFLICT,
-            "assigned_to_shifts",
-            {"shifts": [shift.model_dump(mode="json") for shift in shifts]},
-        ) from None
+        raise still_assigned(error) from None
+    except certifications.InvalidCertificationError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
+    except certifications.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except accounts.LastManagerError:
         raise ApiError(status.HTTP_409_CONFLICT, "last_manager") from None
     except accounts.EmailTakenError:

@@ -1216,6 +1216,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tools/{tool_id}/certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tool Certifications
+         * @description Everyone who works here, by name, marked or not. The department is small enough
+         *     that no paging is needed.
+         */
+        get: operations["list_tool_certifications_tools__tool_id__certifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tools/{tool_id}/certifications/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Tool Certification */
+        put: operations["change_tool_certification_tools__tool_id__certifications__account_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tools/{tool_id}/restore": {
         parameters: {
             query?: never;
@@ -1853,6 +1891,11 @@ export interface components {
          * @description What the manager fills in. The fields of `accounts.EmployeeDetails`.
          */
         ApprovalRequest: {
+            /**
+             * Certifications
+             * @default []
+             */
+            certifications: components["schemas"]["CertificationIn"][];
             driver_license: components["schemas"]["DriverLicense"];
             /**
              * Is Operator
@@ -1874,29 +1917,9 @@ export interface components {
              * @default false
              */
             is_technician: boolean;
-            /**
-             * Operator 2C
-             * @default false
-             */
-            operator_2c: boolean;
-            /**
-             * Operator 3B
-             * @default false
-             */
-            operator_3b: boolean;
             permission_role: components["schemas"]["PermissionRole"];
             /** Shifts Per Week */
             shifts_per_week: number;
-            /**
-             * Technician 2C
-             * @default false
-             */
-            technician_2c: boolean;
-            /**
-             * Technician 3B
-             * @default false
-             */
-            technician_3b: boolean;
         };
         /** ApprovalResponse */
         ApprovalResponse: {
@@ -1978,6 +2001,23 @@ export interface components {
             /** Candidates */
             candidates: components["schemas"]["CandidateOut"][];
         };
+        /**
+         * CertificationIn
+         * @description Extra fields are ignored, so that a profile can be sent back as it was read.
+         */
+        CertificationIn: {
+            job_role: components["schemas"]["JobRole"];
+            /** Tool Id */
+            tool_id: number;
+        };
+        /** CertificationOut */
+        CertificationOut: {
+            job_role: components["schemas"]["JobRole"];
+            /** Tool Id */
+            tool_id: number;
+            /** Tool Name */
+            tool_name: string;
+        };
         /** CertifiedOnShiftIn */
         CertifiedOnShiftIn: {
             certification: components["schemas"]["Platform"];
@@ -1990,6 +2030,28 @@ export interface components {
             kind: "certified_on_shift";
             /** Shift Id */
             shift_id: number;
+        };
+        /**
+         * CertifiedPerson
+         * @description One person on a tool's screen, with the roles in which they may fly it.
+         */
+        CertifiedPerson: {
+            /** Account Id */
+            account_id: number;
+            /** First Name */
+            first_name: string;
+            /** Is Operator */
+            is_operator: boolean;
+            /** Is Technician */
+            is_technician: boolean;
+            /** Last Name */
+            last_name: string;
+            /** Operator */
+            operator: boolean;
+            /** Technician */
+            technician: boolean;
+            /** Version */
+            version: number;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -2988,6 +3050,8 @@ export interface components {
         };
         /** ProfileOut */
         ProfileOut: {
+            /** Certifications */
+            certifications: components["schemas"]["CertificationOut"][];
             driver_license: components["schemas"]["DriverLicense"];
             /** First Name */
             first_name: string;
@@ -3001,17 +3065,9 @@ export interface components {
             is_technician: boolean;
             /** Last Name */
             last_name: string;
-            /** Operator 2C */
-            operator_2c: boolean;
-            /** Operator 3B */
-            operator_3b: boolean;
             permission_role: components["schemas"]["PermissionRole"];
             /** Shifts Per Week */
             shifts_per_week: number;
-            /** Technician 2C */
-            technician_2c: boolean;
-            /** Technician 3B */
-            technician_3b: boolean;
             /** Work Email */
             work_email: string;
         };
@@ -3020,6 +3076,8 @@ export interface components {
          * @description The whole profile. No field has a default, so leaving one out cannot erase it.
          */
         ProfileUpdate: {
+            /** Certifications */
+            certifications: components["schemas"]["CertificationIn"][];
             driver_license: components["schemas"]["DriverLicense"];
             /** First Name */
             first_name: string;
@@ -3033,17 +3091,9 @@ export interface components {
             is_technician: boolean;
             /** Last Name */
             last_name: string;
-            /** Operator 2C */
-            operator_2c: boolean;
-            /** Operator 3B */
-            operator_3b: boolean;
             permission_role: components["schemas"]["PermissionRole"];
             /** Shifts Per Week */
             shifts_per_week: number;
-            /** Technician 2C */
-            technician_2c: boolean;
-            /** Technician 3B */
-            technician_3b: boolean;
             /** Version */
             version: number;
             /** Work Email */
@@ -3400,6 +3450,15 @@ export interface components {
             /** P256Dh */
             p256dh: string;
         };
+        /** ToolCertificationChange */
+        ToolCertificationChange: {
+            /** Operator */
+            operator: boolean;
+            /** Technician */
+            technician: boolean;
+            /** Version */
+            version: number;
+        };
         /** ToolFields */
         ToolFields: {
             /** Color */
@@ -3476,6 +3535,8 @@ export interface components {
         };
         /** UserProfile */
         UserProfile: {
+            /** Certifications */
+            certifications: components["schemas"]["CertificationOut"][];
             driver_license: components["schemas"]["DriverLicense"];
             /** First Name */
             first_name: string;
@@ -3489,17 +3550,9 @@ export interface components {
             is_technician: boolean;
             /** Last Name */
             last_name: string;
-            /** Operator 2C */
-            operator_2c: boolean;
-            /** Operator 3B */
-            operator_3b: boolean;
             permission_role: components["schemas"]["PermissionRole"];
             /** Shifts Per Week */
             shifts_per_week: number;
-            /** Technician 2C */
-            technician_2c: boolean;
-            /** Technician 3B */
-            technician_3b: boolean;
             /** Version */
             version: number;
             /** Work Email */
@@ -6224,6 +6277,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tool_certifications_tools__tool_id__certifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tool_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertifiedPerson"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_tool_certification_tools__tool_id__certifications__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tool_id: number;
+                account_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolCertificationChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertifiedPerson"];
                 };
             };
             /** @description Validation Error */

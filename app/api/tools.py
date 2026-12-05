@@ -6,9 +6,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
+from app.api.employees import still_assigned
 from app.api.errors import ApiError
-from app.models import TOOL_NAME_LENGTH, Tool
-from app.services import tools
+from app.models import TOOL_NAME_LENGTH, Employee, JobRole, Tool, UserAccount
+from app.services import accounts, certifications, employees, tools
 
 router = APIRouter(tags=["managers"])
 
@@ -41,6 +42,41 @@ def _out(tool: Tool) -> ToolOut:
         color=tool.color,
         built_in=tool.legacy_platform is not None,
         retired=tool.retired_at is not None,
+    )
+
+
+class CertifiedPerson(BaseModel):
+    """One person on a tool's screen, with the roles in which they may fly it."""
+
+    account_id: int
+    first_name: str
+    last_name: str
+    version: int  # the employee's, sent back with a change
+    is_operator: bool
+    is_technician: bool
+    operator: bool
+    technician: bool
+
+
+class ToolCertificationChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int
+    operator: bool
+    technician: bool
+
+
+def _person(account: UserAccount, employee: Employee, tool: Tool) -> CertifiedPerson:
+    roles = {c.job_role for c in employee.certifications if c.tool_id == tool.id}
+    return CertifiedPerson(
+        account_id=account.id,
+        first_name=employee.first_name,
+        last_name=employee.last_name,
+        version=employee.version,
+        is_operator=employee.is_operator,
+        is_technician=employee.is_technician,
+        operator=JobRole.OPERATOR in roles,
+        technician=JobRole.TECHNICIAN in roles,
     )
 
 
@@ -119,4 +155,53 @@ def restore_tool(
         raise _name_taken(error) from None
     result = _out(tool)
     database.commit()
+    return result
+
+
+@router.get("/tools/{tool_id}/certifications")
+def list_tool_certifications(
+    tool_id: int, login: ManagerLogin, database: DatabaseSession
+) -> list[CertifiedPerson]:
+    """Everyone who works here, by name, marked or not. The department is small enough
+    that no paging is needed.
+    """
+    tool = _find(database, tool_id)
+    return [_person(*found, tool) for found in employees.active_users(database, login.employee)]
+
+
+@router.put("/tools/{tool_id}/certifications/{account_id}")
+def change_tool_certification(
+    tool_id: int,
+    account_id: int,
+    body: ToolCertificationChange,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> CertifiedPerson:
+    tool = _find(database, tool_id)
+    account = database.get(UserAccount, account_id)
+    if account is None or account.employee_id is None:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found")
+    try:
+        employee = employees.set_tool_certification(
+            database,
+            login.employee,
+            account,
+            tool,
+            operator=body.operator,
+            technician=body.technician,
+            version=body.version,
+        )
+        # Built before committing, which forgets the loaded values.
+        result = _person(account, employee, tool)
+        database.commit()
+    except employees.StillAssignedError as error:
+        raise still_assigned(error) from None
+    except certifications.InvalidCertificationError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
+    except certifications.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
+    except accounts.ManagerBlockedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None
+    except accounts.ManagerDeactivatedError:
+        raise ApiError(status.HTTP_403_FORBIDDEN, "account_deactivated") from None
     return result

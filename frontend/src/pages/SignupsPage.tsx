@@ -21,6 +21,8 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { CertificationBoxes } from "./CertificationBoxes";
+import { heldWith, useToolChoices, type Certification } from "./certifications";
 import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type PendingSignup = components["schemas"]["PendingSignup"];
@@ -44,6 +46,7 @@ function ApproveModal({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const tools = useToolChoices();
 
   const form = useForm({
     initialValues: {
@@ -51,10 +54,7 @@ function ApproveModal({
       is_technician: false,
       is_shift_manager: false,
       is_technical_lead: false,
-      operator_2c: false,
-      operator_3b: false,
-      technician_2c: false,
-      technician_3b: false,
+      certifications: [] as Certification[],
       driver_license: "none" as "none" | "regular" | "c1",
       shifts_per_week: 3,
       permission_role: "employee" as "employee" | "manager",
@@ -66,7 +66,7 @@ function ApproveModal({
       unwrap(
         api.POST("/signups/{account_id}/approve", {
           params: { path: { account_id: signup.account_id } },
-          body: values,
+          body: { ...values, certifications: heldWith(values.certifications, values) },
         }),
       ),
     onSuccess: () => {
@@ -113,13 +113,11 @@ function ApproveModal({
 
           {form.values.is_operator && (
             <Group gap="xs">
-              <Checkbox
-                label="הסמכה 2c"
-                {...form.getInputProps("operator_2c", { type: "checkbox" })}
-              />
-              <Checkbox
-                label="הסמכה 3b"
-                {...form.getInputProps("operator_3b", { type: "checkbox" })}
+              <CertificationBoxes
+                role="operator"
+                tools={tools}
+                value={form.values.certifications}
+                onChange={(rows) => form.setFieldValue("certifications", rows)}
               />
               <Checkbox
                 label="מנהל משמרת"
@@ -130,13 +128,11 @@ function ApproveModal({
 
           {form.values.is_technician && (
             <Group gap="xs">
-              <Checkbox
-                label="הסמכה 2c"
-                {...form.getInputProps("technician_2c", { type: "checkbox" })}
-              />
-              <Checkbox
-                label="הסמכה 3b"
-                {...form.getInputProps("technician_3b", { type: "checkbox" })}
+              <CertificationBoxes
+                role="technician"
+                tools={tools}
+                value={form.values.certifications}
+                onChange={(rows) => form.setFieldValue("certifications", rows)}
               />
               <Checkbox
                 label="מוביל טכני"

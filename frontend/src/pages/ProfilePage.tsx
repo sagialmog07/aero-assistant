@@ -27,10 +27,9 @@ function roles(profile: Profile): string {
 
 function certifications(profile: Profile): string[] {
   const found = [];
-  if (profile.operator_2c) found.push("מפעיל 2c");
-  if (profile.operator_3b) found.push("מפעיל 3b");
-  if (profile.technician_2c) found.push("טכנאי 2c");
-  if (profile.technician_3b) found.push("טכנאי 3b");
+  for (const { job_role, tool_name } of profile.certifications) {
+    found.push(`${job_role === "operator" ? "מפעיל" : "טכנאי"} ${tool_name}`);
+  }
   if (profile.is_shift_manager) found.push("מנהל משמרת");
   if (profile.is_technical_lead) found.push("מוביל טכני");
   return found;

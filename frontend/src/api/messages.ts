@@ -85,6 +85,7 @@ export const messages: Record<string, string> = {
   site_name_taken: "כבר יש אתר פעיל בשם הזה",
   site_retired: "האתר יצא משימוש",
   tool_name_taken: "כבר יש כלי פעיל בשם הזה",
+  tool_retired: "הכלי יצא משימוש, ולא מסמיכים אליו",
   tool_built_in: "את 2C ו־3B עוד אי אפשר להוציא משימוש",
   times_out_of_order: "סדר השעות לא תקין: התייצבות, המראה, נחיתה, סיום",
   vehicle_twice: "אותו רכב נבחר פעמיים למשמרת",

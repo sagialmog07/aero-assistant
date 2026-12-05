@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Assignment, DriverLicense, Employee, PermissionRole, UserAccount
-from app.services import audit
+from app.services import audit, certifications
 from app.services.assignments import remove_future_assignments
+from app.services.certifications import Grant
 from app.services.login_limit import clear_attempts, count_attempt, forget_attempts
 from app.services.notifications import manager_ids, notify
 from app.services.passwords import WeakPasswordError, hash_password, verify_password
@@ -86,12 +87,9 @@ class EmployeeDetails:
     shifts_per_week: int
     is_operator: bool = False
     is_technician: bool = False
-    operator_2c: bool = False
-    operator_3b: bool = False
-    technician_2c: bool = False
-    technician_3b: bool = False
     is_shift_manager: bool = False
     is_technical_lead: bool = False
+    certifications: frozenset[Grant] = frozenset()
 
 
 def sign_up(
@@ -173,11 +171,20 @@ def approve(
     """Create the employee from the request and the manager's details."""
     require_manager(manager)
     _require_pending(account)
+    fields = asdict(details)
+    del fields["certifications"]
+    rows = certifications.rows_for(
+        session,
+        details.certifications,
+        is_operator=details.is_operator,
+        is_technician=details.is_technician,
+    )
     employee = Employee(
         first_name=account.requested_first_name,
         last_name=account.requested_last_name,
         work_email=account.requested_email,
-        **asdict(details),
+        certifications=rows,
+        **fields,
     )
     session.add(employee)
     session.flush()  # assigns employee.id
@@ -189,7 +196,12 @@ def approve(
         manager,
         account,
         before={"status": "pending"},
-        after={"status": "approved", "employee_id": employee.id, **asdict(details)},
+        after={
+            "status": "approved",
+            "employee_id": employee.id,
+            **fields,
+            "certifications": certifications.described(session, details.certifications),
+        },
     )
     return employee
 

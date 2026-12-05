@@ -18,6 +18,7 @@ from app.models import (
     Absence,
     AuditEntry,
     Employee,
+    JobRole,
     LoginAttempt,
     PermissionRole,
     UserAccount,
@@ -34,14 +35,18 @@ from app.services import (
     submissions,
     vehicles,
 )
+from app.services.certifications import Grant
 from app.services.permissions import NotAManagerError
+from tests.factories import TOOL_2C
 from tests.test_users_api import APPROVAL, PASSWORD, log_in, new_client, new_user
 
 NOW = datetime(2026, 12, 28, 12, 0, tzinfo=LOCAL_ZONE)
 WEEK = date(2027, 1, 3)
 VACATION = datetime(2027, 3, 1, 8, 0, tzinfo=LOCAL_ZONE)
 TEMPORARY = "Temporary-1!"
-DETAILS = accounts.EmployeeDetails(**APPROVAL)
+DETAILS = accounts.EmployeeDetails(
+    **(APPROVAL | {"certifications": frozenset({Grant(TOOL_2C, JobRole.OPERATOR)})})
+)
 
 
 @pytest.fixture(autouse=True)
@@ -107,6 +112,7 @@ def test_approving_a_signup_is_recorded(session: Session, boss: Employee) -> Non
     assert entry.after is not None
     assert entry.after["employee_id"] == employee.id
     assert entry.after["permission_role"] == "employee"
+    assert entry.after["certifications"] == ["operator 2C"]
 
 
 def test_a_rejected_signup_keeps_the_username_only(session: Session, boss: Employee) -> None:

@@ -16,7 +16,14 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconArchive, IconArchiveOff, IconDrone, IconEdit, IconPlus } from "@tabler/icons-react";
+import {
+  IconArchive,
+  IconArchiveOff,
+  IconDrone,
+  IconEdit,
+  IconPlus,
+  IconUsers,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -25,6 +32,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { ToolPeopleModal } from "./ToolPeopleModal";
 
 type ToolOut = components["schemas"]["ToolOut"];
 
@@ -104,6 +112,8 @@ export function ToolsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tools"] }),
   });
 
+  const [people, setPeople] = useState<ToolOut | null>(null);
+
   if (me && !isManager(me)) return <Navigate to="/" replace />;
 
   const tools = toolsQuery.data ?? [];
@@ -121,8 +131,8 @@ export function ToolsPage() {
       </Group>
 
       <Text size="sm" c="dimmed">
-        בינתיים המשמרות, ההסמכות והשיבוץ עובדים עם 2C ו־3B ובצבעים הקבועים שלהם. כלים חדשים
-        ושינויי שם או צבע יופיעו שם בשלבים הבאים.
+        בינתיים המשמרות והשיבוץ עובדים עם 2C ו־3B ובצבעים הקבועים שלהם. כלים חדשים ושינויי
+        צבע יופיעו שם בשלבים הבאים.
       </Text>
 
       <Switch
@@ -155,6 +165,15 @@ export function ToolsPage() {
                 )}
               </Group>
               <Group gap={4} wrap="nowrap">
+                <Button
+                  size="compact-sm"
+                  variant="light"
+                  leftSection={<IconUsers size={14} />}
+                  aria-label={`מוסמכים על ${tool.name}`}
+                  onClick={() => setPeople(tool)}
+                >
+                  מוסמכים
+                </Button>
                 <Tooltip label="ערוך">
                   <ActionIcon
                     size="sm"
@@ -186,6 +205,8 @@ export function ToolsPage() {
           </Card>
         ))}
       </Stack>
+
+      {people && <ToolPeopleModal tool={people} onClose={() => setPeople(null)} />}
 
       {editing && (
         <ToolFormModal
