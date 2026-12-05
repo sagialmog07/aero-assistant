@@ -113,23 +113,13 @@ Done means:
 - [x] A run has a time limit, and a test with realistic sizes stays within it
 - [x] Tests for: a shift crossing midnight, an employee who did not submit, no valid roster exists, a tie between two employees with the same preference (same seed gives the same result)
 
-## 7. Staffing suggestions (optional, AI)
+## 7. Staffing suggestions (optional, no AI)
 
-**Goal:** when a position is missing, the manager presses it and sees who to talk to. The feature is optional, off by default, and removable (D10, `docs/architecture.md`).
+**Goal:** when a position is missing, the manager presses it and sees who to talk to. The feature is optional, off by default, and removable (D10, `docs/architecture.md`). The AI part was dropped on 2026-12-05 (D10).
 
 Done means:
-- [ ] Lives in `app/features/staffing_suggestions/` with its README, setting (`SUGGESTIONS_ENABLED`, off by default) and its own tables and migrations; when off, its requests do not exist
+- [x] Lives in `app/features/staffing_suggestions/` with its README and setting (`SUGGESTIONS_ENABLED`, off by default); when off, its requests do not exist
 - [x] Deterministic candidates, no AI: qualified for the position, no overlapping shift, not deactivated, no approved absence; free people below their weekly count first, then those at their count
-- [ ] After the roster is placed, also people whose constraint overlaps, rated by the AI for how movable the reason is; only minor ones are suggested, best first, each with a short Hebrew explanation
-- [ ] RAG: the manager's written guide and past outcomes ("asked: agreed / declined") are embedded locally and stored with pgvector; the closest ones are given to the AI with each request
-- [ ] The manager records the outcome of asking someone, which feeds later suggestions
-- [ ] Privacy: the AI receives reasons, details and times only, never names or ids (people become A, B, C); reasons are never logged; outcomes follow the 2-year cleanup (tested)
-- [ ] The AI only orders people the hard rules already allow, so no answer can break a rule; reasons are passed as data, and its output is validated
-- [ ] If the AI fails or times out, the deterministic list still comes back, marked "AI unavailable" (tested)
-- [ ] Ratings are cached per constraint version
-- [ ] Tests use fake embedder and rater and never call the internet; a small Hebrew quality set is run by hand before release
-- [ ] Docker and CI use the `pgvector/pgvector:pg16` image; the feature's Python packages are an optional extra (`uv sync --extra suggestions`)
-- [ ] Removing it (delete the folder, its `FEATURES` entry and its tables) leaves every other test passing
 
 ## 8. Jobs and notifications
 
@@ -160,7 +150,7 @@ Done means:
 - [x] Employee mode: my constraints (submission form), my profile with "my devices", weekly roster (read only)
 - [x] Manager mode: home and weekly planning grid, employee constraints table and detail, client demand, sign-up requests, run scheduler button
 - [x] Missing slots shown in red with the word "חסר"
-- [ ] When staffing suggestions are on (slice 7): pressing a missing slot shows who to ask, the "asked: agreed / declined" buttons, and a screen for the managers' guide
+- [x] When staffing suggestions are on (slice 7): pressing a missing slot shows who to ask
 - [x] Manager screen for shift types, and picking a type when adding a shift
 - [x] Warnings shown to the manager, with approval for short breaks and for a shared lead
 - [x] Employees are shown the constraint editing deadline

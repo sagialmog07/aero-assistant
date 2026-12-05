@@ -86,7 +86,7 @@ Rules:
 
 ## Adding an optional feature
 
-An optional feature is one the department may switch off or delete, for example AI staffing suggestions (D10).
+An optional feature is one the department may switch off or delete, for example staffing suggestions (D10).
 
 1. Create `app/features/<name>/` with:
    - `README.md`: what it does, its setting, its cost and privacy notes, and how to remove it;
