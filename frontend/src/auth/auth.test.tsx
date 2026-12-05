@@ -33,6 +33,17 @@ describe("logging in", () => {
     });
   });
 
+  it("writes the username and password left to right", async () => {
+    // So a name or password with symbols shows in the order it is typed.
+    fakeServer({});
+    openApp("/login");
+
+    const username = await screen.findByLabelText(/שם משתמש/);
+    // The field takes its direction from the closest element that names one.
+    expect(username.closest("[dir]")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByLabelText(/סיסמה/).closest("[dir]")).toHaveAttribute("dir", "ltr");
+  });
+
   it("opens the app after a good password", async () => {
     fakeServer({
       "POST /auth/login": { body: { must_change_password: false } },

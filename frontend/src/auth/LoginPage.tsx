@@ -35,12 +35,14 @@ export function LoginPage() {
           <TextInput
             label="שם משתמש"
             autoComplete="username"
+            dir="ltr"
             required
             {...form.getInputProps("username")}
           />
           <PasswordInput
             label="סיסמה"
             autoComplete="current-password"
+            dir="ltr"
             required
             {...form.getInputProps("password")}
           />
