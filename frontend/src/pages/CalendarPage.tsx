@@ -454,6 +454,7 @@ export function CalendarPage() {
 
       <AbsenceFormModal opened={absenceOpen} onClose={() => setAbsenceOpen(false)} />
       <EventFormModal
+        key={editEvent?.id ?? "new"}
         opened={addEventOpen || editEvent !== null}
         onClose={() => { setAddEventOpen(false); setEditEvent(null); }}
         event={editEvent ?? undefined}
