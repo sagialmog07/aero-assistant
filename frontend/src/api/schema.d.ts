@@ -2018,6 +2018,7 @@ export interface components {
              * Format: date-time
              */
             report_at: string;
+            sequence_type?: components["schemas"]["SequenceType"] | null;
             /** Site Id */
             site_id?: number | null;
             /**
@@ -2574,6 +2575,8 @@ export interface components {
              * Format: date-time
              */
             report_at: string;
+            /** @default air */
+            sequence_type: components["schemas"]["SequenceType"];
             /** Shift Type Id */
             shift_type_id?: number | null;
             /** Site Id */
@@ -3067,6 +3070,12 @@ export interface components {
             /** Seed */
             seed?: number | null;
         };
+        /**
+         * SequenceType
+         * @description What a shift's sequence is: flying, or on the ground.
+         * @enum {string}
+         */
+        SequenceType: "air" | "ground";
         /** SharedLead */
         SharedLead: {
             /**
@@ -3108,6 +3117,7 @@ export interface components {
              * Format: date-time
              */
             report_at: string;
+            sequence_type: components["schemas"]["SequenceType"];
             /** Shift Type Id */
             shift_type_id: number | null;
             /** Site Id */

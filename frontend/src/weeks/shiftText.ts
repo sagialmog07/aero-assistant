@@ -1,6 +1,7 @@
 /** How shifts and positions are written on the screens. */
 
 export const PLATFORM: Record<string, string> = { "2c": "2C", "3b": "3B" };
+export const SEQUENCE: Record<string, string> = { air: "אווירי", ground: "קרקעי" };
 const ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
 
 export function roleName(jobRole: string, position: number): string {

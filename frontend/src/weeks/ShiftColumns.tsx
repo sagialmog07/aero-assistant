@@ -2,7 +2,7 @@ import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Text, Tooltip } fr
 import { IconUserMinus } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
-import { formatTime, PLATFORM, roleName } from "./shiftText";
+import { formatTime, PLATFORM, roleName, SEQUENCE } from "./shiftText";
 import { formatDuration } from "./siteTimes";
 import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
 
@@ -121,6 +121,9 @@ function ShiftColumn({
       <Box {...header} p={6} data-platform={shift.platform}>
         <Text size="sm" fw={700} ta="center">
           {PLATFORM[shift.platform] ?? shift.platform}
+        </Text>
+        <Text size="xs" fw={600} ta="center">
+          רצף {SEQUENCE[shift.sequence_type]}
         </Text>
       </Box>
       <Stack gap={4} p={6}>

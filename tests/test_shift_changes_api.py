@@ -644,6 +644,16 @@ def test_details_and_vehicles_are_saved_together(
     ]
 
 
+def test_the_sequence_type_changes_only_when_given(session: Session, office: TestClient) -> None:
+    shift = create(office)
+
+    assert put(session, office, shift["id"], sequence_type="ground").status_code == 200
+    # A form that does not send it leaves it alone.
+    assert put(session, office, shift["id"], notes="n").status_code == 200
+
+    assert office.get(f"/shifts/{shift['id']}").json()["sequence_type"] == "ground"
+
+
 def test_nothing_is_saved_when_the_vehicles_are_refused(
     session: Session, office: TestClient, dmax: Vehicle
 ) -> None:

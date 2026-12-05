@@ -32,6 +32,7 @@ from app.models import (
     JobRole,
     Platform,
     RosterSlot,
+    SequenceType,
     ShiftDemand,
     Site,
     Vehicle,
@@ -76,6 +77,7 @@ class Details:
     site: Site | None = None  # when given, its name replaces `location`
     project_number: str | None = None
     notes: str | None = None
+    sequence_type: SequenceType | None = None  # when not given, it stays
 
 
 @dataclass(frozen=True)
@@ -340,6 +342,8 @@ def change_shift(
         _resize(session, shift, slot_role, size)
 
     shift.platform = details.platform
+    if details.sequence_type is not None:
+        shift.sequence_type = details.sequence_type
     shift.project_number = details.project_number
     shift.notes = details.notes
     shift.site_id = None if details.site is None else details.site.id

@@ -18,6 +18,7 @@ import { useState } from "react";
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { SEQUENCE } from "./shiftText";
 import { changeTime, fillFromSite, type TimeField } from "./siteTimes";
 import { allChosen, emptyRow, rowsOf, vehiclesBody, type VehicleRow } from "./shiftVehicles";
 import { VehicleRows } from "./VehicleRows";
@@ -29,10 +30,12 @@ const PLATFORMS: { value: string; label: string }[] = [
   { value: "2c", label: "2C" },
   { value: "3b", label: "3B" },
 ];
+const SEQUENCES = Object.entries(SEQUENCE).map(([value, label]) => ({ value, label }));
 
 interface FormValues {
   shift_type_id: string | null;
   platform: string | null;
+  sequence_type: string;
   site_id: string | null;
   location: string;
   operators: number | string;
@@ -51,6 +54,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
     return {
       shift_type_id: null,
       platform: null,
+      sequence_type: "air",
       site_id: null,
       location: "",
       operators: 1,
@@ -67,6 +71,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
   return {
     shift_type_id: shift.shift_type_id ? String(shift.shift_type_id) : null,
     platform: shift.platform,
+    sequence_type: shift.sequence_type,
     site_id: shift.site_id ? String(shift.site_id) : null,
     location: shift.location,
     operators: shift.positions.filter((p) => p.job_role === "operator").length,
@@ -280,6 +285,14 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
               disabled={!noType && !shift}
               {...form.getInputProps("platform")}
             />
+            <Select
+              label="סוג רצף"
+              data={SEQUENCES}
+              allowDeselect={false}
+              {...form.getInputProps("sequence_type")}
+            />
+          </Group>
+          <Group grow>
             <NumberInput
               label="מפעילים"
               min={1}
@@ -408,7 +421,11 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
 }
 
 function detailsBody(values: FormValues) {
-  return { project_number: values.project_number, notes: values.notes };
+  return {
+    sequence_type: values.sequence_type as "air" | "ground",
+    project_number: values.project_number,
+    notes: values.notes,
+  };
 }
 
 /** A chosen site, or else the place as typed. */

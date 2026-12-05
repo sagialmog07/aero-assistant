@@ -28,6 +28,7 @@ from app.models import (
     JointMission,
     Platform,
     RosterSlot,
+    SequenceType,
     ShiftDemand,
     ShiftType,
     Site,
@@ -80,6 +81,7 @@ class NewShift(BaseModel):
 
     shift_type_id: int | None = None
     platform: Platform | None = None
+    sequence_type: SequenceType = SequenceType.AIR
     operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
     technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
     # Either a site, whose name becomes the location, or a location typed by hand.
@@ -112,6 +114,7 @@ class ChangedShift(BaseModel):
 
     version: int
     platform: Platform
+    sequence_type: SequenceType | None = None  # left out, it stays
     site_id: int | None = None
     location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
     report_at: Moment
@@ -187,6 +190,7 @@ class ShiftOut(BaseModel):
     version: int
     shift_type_id: int | None
     platform: Platform
+    sequence_type: SequenceType
     site_id: int | None
     location: str
     project_number: str | None
@@ -314,6 +318,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                 version=shift.version,
                 shift_type_id=shift.shift_type_id,
                 platform=shift.platform,
+                sequence_type=shift.sequence_type,
                 site_id=shift.site_id,
                 location=shift.location,
                 project_number=shift.project_number,
@@ -535,6 +540,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
             end_at=end_at,
             shift_type=shift_type,
             platform=body.platform,
+            sequence_type=body.sequence_type,
             operators=body.operators,
             technicians=body.technicians,
             vehicles=vehicles,

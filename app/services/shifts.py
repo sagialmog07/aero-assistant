@@ -21,6 +21,7 @@ from app.models import (
     JointMission,
     Platform,
     RosterSlot,
+    SequenceType,
     ShiftDemand,
     ShiftType,
     ShiftVehicle,
@@ -98,6 +99,7 @@ def create_shift(
     vehicle_notes: Mapping[int, str] | None = None,  # by vehicle id
     project_number: str | None = None,
     notes: str | None = None,
+    sequence_type: SequenceType = SequenceType.AIR,
 ) -> ShiftDemand:
     """Create a shift by hand, or from a shift type.
 
@@ -132,6 +134,7 @@ def create_shift(
     shift = ShiftDemand(
         shift_type_id=None if shift_type is None else shift_type.id,
         platform=platform,
+        sequence_type=sequence_type,
         site_id=None if site is None else site.id,
         location=location.strip(),
         project_number=project_number,

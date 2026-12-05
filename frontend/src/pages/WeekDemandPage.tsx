@@ -21,6 +21,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
+import { SequenceBadge } from "../weeks/SequenceBadge";
 import { ShiftFormModal } from "../weeks/ShiftFormModal";
 import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../weeks/weekDates";
 import { formatWeekRange } from "../weeks/weekDates";
@@ -236,6 +237,7 @@ function ShiftCard({
             <Badge size="sm" variant="light">
               {PLATFORM[shift.platform] ?? shift.platform}
             </Badge>
+            <SequenceBadge shift={shift} />
             {cancelled && (
               <Badge size="sm" color="red">
                 בוטלה

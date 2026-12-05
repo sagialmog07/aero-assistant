@@ -10,6 +10,13 @@ class Platform(StrEnum):
     P3B = "3b"
 
 
+class SequenceType(StrEnum):
+    """What a shift's sequence is: flying, or on the ground."""
+
+    AIR = "air"
+    GROUND = "ground"
+
+
 class ApprovalStatus(StrEnum):
     """For requests that a general manager decides, such as a km update or an absence."""
 

@@ -12,6 +12,7 @@ const shift = (id: number, location: string, employeeId: number, name: string) =
   version: 1,
   shift_type_id: null,
   platform: "3b",
+  sequence_type: "air",
   site_id: null,
   location,
   project_number: null,

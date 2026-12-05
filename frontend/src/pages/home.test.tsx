@@ -11,6 +11,7 @@ const SHIFT = {
   version: 1,
   shift_type_id: null,
   platform: "3b",
+  sequence_type: "air",
   location: "חצור",
   report_at: `${week}T08:00:00+02:00`,
   takeoff_at: `${week}T09:00:00+02:00`,
@@ -53,6 +54,7 @@ describe("home screen", () => {
     const mine = {
       shift_id: 1,
       platform: "2c",
+      sequence_type: "air",
       location: "רמון",
       report_at: "2099-06-01T08:00:00+03:00",
       takeoff_at: "2099-06-01T09:00:00+03:00",

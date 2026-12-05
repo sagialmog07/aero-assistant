@@ -12,6 +12,7 @@ const SHIFT = {
   version: 1,
   shift_type_id: null,
   platform: "3b",
+  sequence_type: "air",
   site_id: null,
   location: "חצור",
   project_number: "277",
