@@ -12,6 +12,7 @@ const MISSING_SHIFT = {
   version: 1,
   shift_type_id: null,
   platform: "3b",
+  sequence_type: "air",
   location: "חצור",
   report_at: `${weekStart}T08:00:00+02:00`,
   takeoff_at: `${weekStart}T09:00:00+02:00`,

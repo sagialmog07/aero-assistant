@@ -1,6 +1,7 @@
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
+import { SequenceBadge } from "./SequenceBadge";
 import { formatTime, PLATFORM, roleName } from "./shiftText";
 import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
 
@@ -42,6 +43,7 @@ function ShiftCell({ shift }: { shift: ShiftOut }) {
         <Badge size="sm" variant="light">
           {PLATFORM[shift.platform] ?? shift.platform}
         </Badge>
+        <SequenceBadge shift={shift} />
         <Text size="sm" fw={600} truncate>
           {shift.location}
         </Text>

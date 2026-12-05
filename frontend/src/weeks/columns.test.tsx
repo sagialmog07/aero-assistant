@@ -12,6 +12,7 @@ const NIGHT = {
   version: 1,
   shift_type_id: null,
   platform: "2c",
+  sequence_type: "ground",
   site_id: 3,
   location: "מגן",
   project_number: "277",
@@ -70,6 +71,7 @@ describe("the week as columns", () => {
     const column = await screen.findByRole("article", { name: /2C מגן/ });
     const text = column.textContent ?? "";
     const order = [
+      "רצף קרקעי",
       "אביה לוי",
       "תמיר כץ",
       "מוביל טכני",

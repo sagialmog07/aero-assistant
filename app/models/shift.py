@@ -4,7 +4,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import JobRole, Platform, text_enum
+from app.models.common import JobRole, Platform, SequenceType, text_enum
 from app.models.vehicle import VehicleLicense
 
 # The lead is always the first position: shift manager or technical lead.
@@ -42,6 +42,9 @@ class ShiftDemand(Base):
         ForeignKey("shift_type.id", ondelete="SET NULL")
     )
     platform: Mapped[Platform] = mapped_column(text_enum(Platform, "platform"))
+    sequence_type: Mapped[SequenceType] = mapped_column(
+        text_enum(SequenceType, "sequence_type"), server_default=SequenceType.AIR.value
+    )
     joint_mission_id: Mapped[int | None] = mapped_column(
         ForeignKey("joint_mission.id", ondelete="SET NULL")
     )

@@ -12,6 +12,7 @@ const SHIFT = {
   version: 1,
   shift_type_id: null,
   platform: "2c",
+  sequence_type: "air",
   location: "תל נוף",
   report_at: `${weekStart}T06:00:00+02:00`,
   takeoff_at: `${weekStart}T07:00:00+02:00`,

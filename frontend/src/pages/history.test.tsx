@@ -14,6 +14,7 @@ const PUBLISHED = {
 const MY_SHIFT = {
   shift_id: 3,
   platform: "2c",
+  sequence_type: "air",
   location: "חצור",
   report_at: "2026-06-01T08:00:00+03:00",
   takeoff_at: "2026-06-01T09:00:00+03:00",
@@ -75,6 +76,7 @@ describe("looking back at a week", () => {
       version: 1,
       shift_type_id: null,
       platform: "3b",
+      sequence_type: "air",
       location: "חצור",
       report_at: `${LAST_WEEK}T08:00:00+02:00`,
       takeoff_at: `${LAST_WEEK}T09:00:00+02:00`,

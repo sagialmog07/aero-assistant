@@ -574,6 +574,16 @@
             "title": "Report At",
             "type": "string"
           },
+          "sequence_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SequenceType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "site_id": {
             "anyOf": [
               {
@@ -2042,6 +2052,10 @@
             "title": "Report At",
             "type": "string"
           },
+          "sequence_type": {
+            "$ref": "#/components/schemas/SequenceType",
+            "default": "air"
+          },
           "shift_type_id": {
             "anyOf": [
               {
@@ -3371,6 +3385,15 @@
         "title": "RunRequest",
         "type": "object"
       },
+      "SequenceType": {
+        "description": "What a shift's sequence is: flying, or on the ground.",
+        "enum": [
+          "air",
+          "ground"
+        ],
+        "title": "SequenceType",
+        "type": "string"
+      },
       "SharedLead": {
         "additionalProperties": false,
         "properties": {
@@ -3468,6 +3491,9 @@
             "title": "Report At",
             "type": "string"
           },
+          "sequence_type": {
+            "$ref": "#/components/schemas/SequenceType"
+          },
           "shift_type_id": {
             "anyOf": [
               {
@@ -3512,6 +3538,7 @@
           "version",
           "shift_type_id",
           "platform",
+          "sequence_type",
           "site_id",
           "location",
           "project_number",

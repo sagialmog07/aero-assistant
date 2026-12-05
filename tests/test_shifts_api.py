@@ -127,6 +127,8 @@ def test_without_a_type_platform_and_crew_are_required(office: TestClient) -> No
         {"vehicles": [{"vehicle_id": SHIFT_CAR_ID, "note": "x" * 201}]},
         {"project_number": "1" * 21},
         {"notes": "x" * 301},
+        {"sequence_type": "sea"},
+        {"sequence_type": None},
         {"vehicles": [{"vehicle_id": 1, "license_required": "c1"}]},
     ],
 )
@@ -182,6 +184,13 @@ def test_a_shift_keeps_its_project_number_and_notes(office: TestClient) -> None:
     shift = create(office, project_number=" 277 ", notes="sign for the equipment")
 
     assert (shift["project_number"], shift["notes"]) == ("277", "sign for the equipment")
+
+
+@pytest.mark.parametrize(("sent", "saved"), [({}, "air"), ({"sequence_type": "ground"}, "ground")])
+def test_a_shift_is_an_air_sequence_unless_said_otherwise(
+    office: TestClient, sent: dict[str, str], saved: str
+) -> None:
+    assert create(office, **sent)["sequence_type"] == saved
 
 
 def test_the_same_vehicle_twice_is_refused(office: TestClient, dmax: Vehicle) -> None:

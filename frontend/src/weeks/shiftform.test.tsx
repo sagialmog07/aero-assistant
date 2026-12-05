@@ -12,6 +12,7 @@ const SHIFT = {
   version: 4,
   shift_type_id: null,
   platform: "2c",
+  sequence_type: "air",
   site_id: null,
   location: "תל נוף",
   report_at: `${weekStart}T11:00:00+02:00`,
@@ -74,6 +75,7 @@ describe("the shift form", () => {
       expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
         version: 4,
         platform: "2c",
+        sequence_type: "air",
         site_id: 3,
         project_number: "",
         notes: "",
@@ -117,6 +119,29 @@ describe("the shift form", () => {
         project_number: "277",
         notes: "חתימה על ציוד",
         vehicles: [{ vehicle_id: 5, note: "לחבר קרון" }],
+      }),
+    );
+  });
+
+  it("saves a ground sequence", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
+      "GET /shift-types": { body: [] },
+      "GET /sites": { body: [] },
+      "PUT /shifts/10": { body: { shifts: [SHIFT], to_ask: [] } },
+    });
+    openApp("/weeks/next/demand");
+
+    await userEvent.click(await screen.findByRole("button", { name: "ערוך" }));
+    const form = await screen.findByRole("dialog");
+    await userEvent.click(within(form).getByRole("combobox", { name: "סוג רצף" }));
+    await userEvent.click(await screen.findByRole("option", { name: "קרקעי", hidden: true }));
+    await userEvent.click(within(form).getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toMatchObject({
+        sequence_type: "ground",
       }),
     );
   });
