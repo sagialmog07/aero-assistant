@@ -46,7 +46,10 @@ export function menuFor(manager: boolean): MenuGroup[] {
       },
       {
         title: "כלים ואתרים",
-        items: [{ label: "אתרים", path: "/sites" }],
+        items: [
+          { label: "כלים", path: "/tools" },
+          { label: "אתרים", path: "/sites" },
+        ],
       },
       {
         title: "ניהול",

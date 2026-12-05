@@ -25,6 +25,7 @@ from app.api import (
     shift_types,
     shifts,
     sites,
+    tools,
     users,
     vehicles,
 )
@@ -62,6 +63,7 @@ app.include_router(availability.router)
 app.include_router(shift_types.router)
 app.include_router(shifts.router)
 app.include_router(sites.router)
+app.include_router(tools.router)
 app.include_router(vehicles.router)
 app.include_router(vehicles.managers_router)
 app.include_router(calendar.router)

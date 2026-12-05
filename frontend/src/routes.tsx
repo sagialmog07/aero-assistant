@@ -20,6 +20,7 @@ import { ShiftReportPage } from "./pages/ShiftReportPage";
 import { ShiftTypesPage } from "./pages/ShiftTypesPage";
 import { SignupsPage } from "./pages/SignupsPage";
 import { SitesPage } from "./pages/SitesPage";
+import { ToolsPage } from "./pages/ToolsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
 import { WeekConstraintsPage } from "./pages/WeekConstraintsPage";
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
           { path: "users", element: <UsersPage /> },
           { path: "shift-types", element: <ShiftTypesPage /> },
           { path: "sites", element: <SitesPage /> },
+          { path: "tools", element: <ToolsPage /> },
           { path: "audit-log", element: <AuditLogPage /> },
           { path: "*", element: <ComingSoon /> },
         ],

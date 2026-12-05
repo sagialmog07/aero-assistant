@@ -41,6 +41,10 @@ class Action(StrEnum):
     SITE_CHANGED = "site_changed"
     SITE_RETIRED = "site_retired"
     SITE_RESTORED = "site_restored"
+    TOOL_CREATED = "tool_created"
+    TOOL_CHANGED = "tool_changed"
+    TOOL_RETIRED = "tool_retired"
+    TOOL_RESTORED = "tool_restored"
     SCHEDULE_RUN = "schedule_run"
     ROSTER_PUBLISHED = "roster_published"
     ROSTER_ASSIGNED = "roster_assigned"
@@ -60,6 +64,7 @@ class Subject(StrEnum):
     SHIFT = "shift"
     VEHICLE = "vehicle"
     SITE = "site"
+    TOOL = "tool"
     ROSTER = "roster"
 
 

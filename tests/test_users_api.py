@@ -153,6 +153,8 @@ NEW_EVENT: dict[str, Any] = {
     "end_at": "2027-03-01T10:00:00+02:00",
 }
 
+TOOL: dict[str, Any] = {"name": "Heron", "color": "#1c7ed6"}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -178,6 +180,11 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PUT", "/sites/{site}", SITE | {"version": 1}),
     ("POST", "/sites/{site}/retire?version=1", None),
     ("POST", "/sites/{site}/restore?version=1", None),
+    ("GET", "/tools", None),
+    ("POST", "/tools", TOOL),
+    ("PUT", "/tools/{tool}", TOOL | {"version": 1}),
+    ("POST", "/tools/{tool}/retire?version=1", None),
+    ("POST", "/tools/{tool}/restore?version=1", None),
     ("GET", "/shift-types", None),
     ("POST", "/shift-types", SHIFT_TYPE),
     ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),
@@ -243,6 +250,7 @@ def test_only_a_general_manager_may_use_these_requests(
         type=1,
         shift=1,
         slot=1,
+        tool=1,
         mission=1,
         vehicle=1,
         update=1,
@@ -285,6 +293,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 type="{type_id}",
                 shift="{shift_id}",
                 slot="{slot_id}",
+                tool="{tool_id}",
                 mission="{mission_id}",
                 vehicle="{vehicle_id}",
                 update="{update_id}",
