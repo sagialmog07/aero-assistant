@@ -247,3 +247,13 @@ Done means:
 - [x] Employees see the same columns in the published roster, with their own places marked (tested)
 - [x] "My shifts" in the side menu for the current and next week: only the user's own published shifts, with their number and total hours, with their own places marked (tested)
 - [x] Each shift says whether it is an air or a ground sequence, chosen in the shift form and shown in the weekly views (tested)
+
+## 16. Tools beyond 2C and 3B
+
+**Goal:** managers add the tools shifts fly with, instead of the two fixed platforms.
+
+Done means:
+- [x] Managers define tools with a name and any color; 2C and 3B exist from the start and cannot be retired yet (tested)
+- [ ] Operator and technician certifications per tool, marked on the employee or, for one tool, from a list of all employees
+- [ ] Shifts, shift types, weekly priorities and the scheduler use tools; the week's columns take the tool's color
+- [ ] The old platform columns are removed

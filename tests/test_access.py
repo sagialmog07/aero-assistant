@@ -108,6 +108,7 @@ def url_of(path: str) -> str:
         "run",
         "priority",
         "site",
+        "tool",
     ]
     return path.format(week_start="2027-01-10", number=1, **{f"{name}_id": 1 for name in names})
 
