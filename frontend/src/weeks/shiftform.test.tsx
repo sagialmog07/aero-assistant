@@ -50,7 +50,7 @@ const DMAX = {
 };
 
 describe("the shift form", () => {
-  it("fills the times from the chosen site and saves them", async () => {
+  it("counts arrival and end from the chosen site and saves them", async () => {
     const sent = fakeServer({
       "GET /auth/me": { body: MANAGER },
       [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
@@ -79,10 +79,12 @@ describe("the shift form", () => {
         notes: "",
         operators: 1,
         technicians: 1,
-        report_at: after(0),
-        takeoff_at: after(3),
-        landing_at: after(12),
-        end_at: after(15),
+        // A saved takeoff and landing stay: arrival is 3 hours before the one, the end
+        // 3 hours after the other.
+        report_at: after(-2),
+        takeoff_at: after(1),
+        landing_at: after(2),
+        end_at: after(5),
       }),
     );
   });

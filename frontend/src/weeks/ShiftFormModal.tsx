@@ -13,6 +13,7 @@ import {
 import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
@@ -107,6 +108,11 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
   const form = useForm<FormValues>({
     initialValues: initialValues(shift),
   });
+  // The times the manager typed, which the site never overwrites. A saved shift's takeoff
+  // and landing count: they are what the client needs.
+  const [typed, setTyped] = useState<ReadonlySet<TimeField>>(
+    () => new Set<TimeField>(shift ? ["takeoff_at", "landing_at"] : []),
+  );
 
   const vehiclesChanged = (rows: VehicleRow[]) =>
     JSON.stringify(rows) !== JSON.stringify(rowsOf(shift?.vehicles ?? []));
@@ -207,17 +213,26 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
   function chooseSite(id: string | null) {
     const chosen = siteOf(id);
     // The site last: the filled times carry the form as it was before this choice.
-    form.setValues({ ...(chosen ? fillFromSite(chosen, form.values) : {}), site_id: id });
+    form.setValues({
+      ...(chosen ? fillFromSite(chosen, form.values, typed) : {}),
+      site_id: id,
+    });
   }
 
   function timeProps(field: TimeField) {
     return {
       ...form.getInputProps(field),
       // The picker answers with text such as "2027-01-12 11:00:00", in local time.
-      onChange: (value: unknown) =>
-        form.setValues(
-          changeTime(site, form.values, field, value ? new Date(value as string) : null),
-        ),
+      onChange: (value: unknown) => {
+        const time = value ? new Date(value as string) : null;
+        form.setValues(changeTime(site, form.values, field, time, typed));
+        setTyped((before) => {
+          const after = new Set(before);
+          if (time) after.add(field);
+          else after.delete(field);
+          return after;
+        });
+      },
     };
   }
 
@@ -286,7 +301,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
           <Select
             label="אתר"
             placeholder="בחרו אתר"
-            description="האתר ממלא את שעות ההמראה, הנחיתה והסיום לפי שעת ההתייצבות"
+            description="כתבו המראה ונחיתה, והאתר יחשב מתי להגיע למשרד ומתי מסיימים"
             data={siteOptions}
             rightSection={sites.isLoading ? <Loader size="xs" /> : undefined}
             clearable
@@ -332,12 +347,16 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             />
           </Group>
 
-          {site && form.values.report_at && (
+          {site && (form.values.report_at || form.values.takeoff_at) && (
             <Button
               variant="subtle"
               size="compact-xs"
               style={{ alignSelf: "flex-start" }}
-              onClick={() => form.setValues(fillFromSite(site, form.values))}
+              onClick={() =>
+                form.setValues(
+                  fillFromSite(site, form.values, new Set(["takeoff_at", "landing_at"])),
+                )
+              }
             >
               חשב מחדש לפי האתר
             </Button>
