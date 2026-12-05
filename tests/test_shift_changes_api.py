@@ -36,9 +36,11 @@ from app.services import (
     vehicles,
 )
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import SHIFT_CAR_ID, make_employee
 from tests.test_missions import EVERYTHING, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
+
+pytestmark = pytest.mark.usefixtures("shift_car")
 
 # "Now" is 28 December 2026 (set_now). The shift is on 12 January, 08:00 to 16:00.
 REPORT = datetime(2027, 1, 12, 8, 0, tzinfo=LOCAL_ZONE)
@@ -205,7 +207,10 @@ def test_a_cancelled_shift_cannot_be_changed(session: Session, office: TestClien
     change = put(session, office, shift["id"], location="north")
     cars = office.put(
         f"/shifts/{shift['id']}/vehicles",
-        json={"version": office.get(f"/shifts/{shift['id']}").json()["version"], "vehicles": []},
+        json={
+            "version": office.get(f"/shifts/{shift['id']}").json()["version"],
+            "vehicles": [{"vehicle_id": SHIFT_CAR_ID}],
+        },
     )
 
     assert change.json() == cars.json() == {"code": "shift_cancelled"}
@@ -597,12 +602,15 @@ def test_replaces_the_vehicles(session: Session, office: TestClient, dmax: Vehic
         url,
         json={
             "version": first["version"],
-            "vehicles": [{"vehicle_id": dmax.id}, {"license_required": "regular"}],
+            "vehicles": [{"vehicle_id": dmax.id}, {"vehicle_id": SHIFT_CAR_ID, "note": "spare"}],
         },
     ).json()
 
     assert [v["vehicle_name"] for v in first["vehicles"]] == ["D-Max 334"]
-    assert [v["vehicle_name"] for v in second["vehicles"]] == ["D-Max 334", None]
+    assert [(v["vehicle_name"], v["note"]) for v in second["vehicles"]] == [
+        ("D-Max 334", None),
+        ("shift car", "spare"),
+    ]
     assert second["version"] > first["version"] > shift["version"]
 
 
@@ -617,7 +625,35 @@ def test_the_same_vehicle_twice_is_refused(
     )
 
     assert response.json() == {"code": "vehicle_twice"}
-    assert len(office.get(f"/shifts/{shift['id']}").json()["vehicles"]) == 2
+    assert len(office.get(f"/shifts/{shift['id']}").json()["vehicles"]) == 1
+
+
+def test_details_and_vehicles_are_saved_together(
+    session: Session, office: TestClient, dmax: Vehicle
+) -> None:
+    shift = create(office)
+    cars = [{"vehicle_id": dmax.id, "note": "operating trailer"}]
+
+    change = put(session, office, shift["id"], project_number="277", notes="n", vehicles=cars)
+
+    assert change.status_code == 200, change.json()
+    saved = office.get(f"/shifts/{shift['id']}").json()
+    assert (saved["project_number"], saved["notes"]) == ("277", "n")
+    assert [(v["vehicle_id"], v["note"]) for v in saved["vehicles"]] == [
+        (dmax.id, "operating trailer")
+    ]
+
+
+def test_nothing_is_saved_when_the_vehicles_are_refused(
+    session: Session, office: TestClient, dmax: Vehicle
+) -> None:
+    shift = create(office)
+    twice = [{"vehicle_id": dmax.id}, {"vehicle_id": dmax.id}]
+
+    change = put(session, office, shift["id"], notes="not saved", vehicles=twice)
+
+    assert change.json() == {"code": "vehicle_twice"}
+    assert office.get(f"/shifts/{shift['id']}").json()["notes"] is None
 
 
 # Two things at the same time, and permission

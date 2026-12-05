@@ -17,6 +17,8 @@ from app.services import accounts, assignments, employees, shift_changes
 from app.services.permissions import NotAManagerError
 from tests.test_users_api import NEW_SHIFT, PASSWORD, log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 # NEW_SHIFT is a 2c shift on 12 January from 08:00 to 16:00.
 REPORT = datetime(2027, 1, 12, 8, 0, tzinfo=LOCAL_ZONE)
 

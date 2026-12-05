@@ -7,7 +7,11 @@ import { api, unwrap } from "../api/client";
 import { useMe } from "../auth/session";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { ShiftColumns } from "../weeks/ShiftColumns";
+import { ShiftExtras } from "../weeks/ShiftExtras";
 import { WeekNav } from "../weeks/WeekNav";
+import { useWeekView } from "../weeks/weekView";
+import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
 import { formatDayHeader, formatWeekRange, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
 import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
 
@@ -18,6 +22,7 @@ export function PublishedRosterPage() {
   const me = useMe();
   const { which } = useParams<{ which: string }>();
   const weekStart = weekFrom(which, "current");
+  const [view, setView] = useWeekView();
 
   const publicationQuery = useQuery({
     queryKey: ["publication", weekStart],
@@ -53,7 +58,8 @@ export function PublishedRosterPage() {
   }
 
   return (
-    <Stack maw={900}>
+    // The columns need the whole width.
+    <Stack maw={view === "columns" ? undefined : 900} miw={0}>
       <Stack gap={4}>
         <Title order={2}>תכנון שבועי — {formatWeekRange(weekStart)}</Title>
         {publicationQuery.data != null && (
@@ -66,7 +72,10 @@ export function PublishedRosterPage() {
         )}
       </Stack>
 
-      <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/roster`} />
+      <Group justify="space-between">
+        <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/roster`} />
+        <WeekViewSwitch view={view} onChange={setView} />
+      </Group>
 
       {publicationQuery.isLoading && <Loader size="sm" />}
 
@@ -79,7 +88,12 @@ export function PublishedRosterPage() {
       <ErrorNote error={shiftsQuery.error} />
       {shiftsQuery.isLoading && <Loader size="sm" />}
 
+      {publicationQuery.data != null && view === "columns" && (
+        <ShiftColumns weekStart={weekStart} shifts={shifts} highlight={me.data?.employee_id} />
+      )}
+
       {publicationQuery.data != null &&
+        view === "list" &&
         days.map((day) => {
           const dayShifts = shiftsForDay(day);
           return (
@@ -127,6 +141,7 @@ function ShiftReadCard({ shift }: { shift: ShiftOut }) {
           <ReadPositionRow key={pos.slot_id} pos={pos} />
         ))}
       </Stack>
+      <ShiftExtras shift={shift} />
     </Card>
   );
 }

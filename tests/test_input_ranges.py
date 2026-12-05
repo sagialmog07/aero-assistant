@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.models import PermissionRole
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 HUGE = 2**70  # beyond the database's integers
 LAST_DAY = "9999-12-31"
 ABSENCE = {"reason": "x", "start_at": "2027-03-01T08:00Z", "end_at": "2027-03-02T08:00Z"}

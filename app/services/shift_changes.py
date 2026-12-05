@@ -13,7 +13,7 @@ The department's rules (docs/spec.md, "משמרת"):
 Managers only. Functions flush but do not commit.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -49,7 +49,7 @@ from app.services.assignments import (
 from app.services.notifications import notify
 from app.services.permissions import require_manager
 from app.services.roster_notices import people_on, shift_values
-from app.services.shifts import InvalidShiftError, shift_vehicle
+from app.services.shifts import InvalidShiftError, vehicle_rows
 from app.services.vehicles import RetiredVehicleError, lock_for_use
 
 
@@ -74,6 +74,8 @@ class Details:
     operators: int
     technicians: int
     site: Site | None = None  # when given, its name replaces `location`
+    project_number: str | None = None
+    notes: str | None = None
 
 
 @dataclass(frozen=True)
@@ -338,6 +340,8 @@ def change_shift(
         _resize(session, shift, slot_role, size)
 
     shift.platform = details.platform
+    shift.project_number = details.project_number
+    shift.notes = details.notes
     shift.site_id = None if details.site is None else details.site.id
     shift.location = (details.location if details.site is None else details.site.name).strip()
     shift.takeoff_at = details.takeoff_at
@@ -401,6 +405,7 @@ def replace_vehicles(
     manager: Employee,
     shift: ShiftDemand,
     choices: Sequence[Vehicle | VehicleLicense],
+    notes: Mapping[int, str] | None = None,  # by vehicle id
 ) -> None:
     require_manager(manager)
     saved = [choice for choice in choices if isinstance(choice, Vehicle)]
@@ -413,6 +418,6 @@ def replace_vehicles(
         raise RetiredVehicleError
     shift.vehicles.clear()
     session.flush()  # frees a vehicle that stays, before it is added again
-    shift.vehicles.extend(shift_vehicle(choice) for choice in choices)
+    shift.vehicles.extend(vehicle_rows(choices, notes))
     flag_modified(shift, "location")
     session.flush()

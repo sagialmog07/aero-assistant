@@ -20,6 +20,8 @@ from tests.factories import make_employee
 from tests.test_missions import EVERYTHING
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 # NEW_SHIFT runs on 12 January from 08:00 to 16:00.
 REPORT = datetime(2027, 1, 12, 8, 0, tzinfo=LOCAL_ZONE)
 END = REPORT + timedelta(hours=8)

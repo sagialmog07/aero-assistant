@@ -20,6 +20,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
+import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
 import { ShiftFormModal } from "../weeks/ShiftFormModal";
 import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../weeks/weekDates";
 import { formatWeekRange } from "../weeks/weekDates";
@@ -240,6 +241,7 @@ function ShiftCard({
                 בוטלה
               </Badge>
             )}
+            {!cancelled && <NoVehicleBadge shift={shift} />}
           </Group>
           <Text size="sm" c="dimmed" truncate>
             {shift.location}

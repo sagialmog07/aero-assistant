@@ -3,7 +3,7 @@
 Functions flush but do not commit: the caller decides.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -54,11 +54,23 @@ class Cancellation:
     workers: list[CancelledAssignment]
 
 
-def shift_vehicle(choice: Vehicle | VehicleLicense) -> ShiftVehicle:
+def shift_vehicle(choice: Vehicle | VehicleLicense, note: str | None = None) -> ShiftVehicle:
     """Build a row from a saved vehicle, or from only the license that will be needed."""
     if isinstance(choice, Vehicle):
-        return ShiftVehicle(vehicle_id=choice.id, license_required=choice.license_required)
-    return ShiftVehicle(license_required=choice)
+        return ShiftVehicle(
+            vehicle_id=choice.id, license_required=choice.license_required, note=note
+        )
+    return ShiftVehicle(license_required=choice, note=note)
+
+
+def vehicle_rows(
+    choices: Sequence[Vehicle | VehicleLicense], notes: Mapping[int, str] | None = None
+) -> list[ShiftVehicle]:
+    found = notes or {}
+    return [
+        shift_vehicle(choice, found.get(choice.id) if isinstance(choice, Vehicle) else None)
+        for choice in choices
+    ]
 
 
 def require_in_use(session: Session, chosen: Sequence[Vehicle]) -> None:
@@ -83,6 +95,9 @@ def create_shift(
     operators: int | None = None,
     technicians: int | None = None,
     vehicles: Sequence[Vehicle | VehicleLicense] | None = None,
+    vehicle_notes: Mapping[int, str] | None = None,  # by vehicle id
+    project_number: str | None = None,
+    notes: str | None = None,
 ) -> ShiftDemand:
     """Create a shift by hand, or from a shift type.
 
@@ -119,6 +134,8 @@ def create_shift(
         platform=platform,
         site_id=None if site is None else site.id,
         location=location.strip(),
+        project_number=project_number,
+        notes=notes,
         report_at=report_at,
         takeoff_at=takeoff_at,
         landing_at=landing_at,
@@ -128,7 +145,7 @@ def create_shift(
             for role, count in crew
             for position in range(LEAD_POSITION, LEAD_POSITION + count)
         ],
-        vehicles=[shift_vehicle(choice) for choice in chosen],
+        vehicles=vehicle_rows(chosen, vehicle_notes),
     )
     session.add(shift)
     session.flush()

@@ -1,0 +1,107 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { fakeServer, MANAGER, openApp } from "../test/render";
+import { nextWeekStart } from "./weekDates";
+
+const weekStart = nextWeekStart();
+
+const NIGHT = {
+  id: 30,
+  version: 1,
+  shift_type_id: null,
+  platform: "2c",
+  site_id: 3,
+  location: "מגן",
+  project_number: "277",
+  notes: "חתימה על ציוד",
+  report_at: `${weekStart}T11:00:00+02:00`,
+  takeoff_at: `${weekStart}T14:00:00+02:00`,
+  landing_at: `${weekStart}T23:00:00+02:00`,
+  // The next morning: Sunday's week begins on the day before this.
+  end_at: new Date(Date.parse(`${weekStart}T11:00:00+02:00`) + 15 * 3_600_000).toISOString(),
+  joint_mission_id: null,
+  positions: [
+    { slot_id: 4, job_role: "technician", position: 1, person: null, missing: true },
+    {
+      slot_id: 2,
+      job_role: "operator",
+      position: 2,
+      person: { employee_id: 8, first_name: "תמיר", last_name: "כץ" },
+      missing: false,
+    },
+    {
+      slot_id: 1,
+      job_role: "operator",
+      position: 1,
+      person: { employee_id: 7, first_name: "אביה", last_name: "לוי" },
+      missing: false,
+    },
+  ],
+  vehicles: [
+    {
+      id: 1,
+      license_required: "c1",
+      vehicle_id: 5,
+      vehicle_name: "דימקס קרון",
+      note: "לחבר קרון הפעלה",
+    },
+  ],
+  cancellation: null,
+};
+
+function page() {
+  fakeServer({
+    "GET /auth/me": { body: MANAGER },
+    [`GET /weeks/${weekStart}/shifts`]: { body: [NIGHT] },
+    "GET /users": { body: { users: [], next_after_id: null } },
+  });
+  openApp("/weeks/next/plan");
+}
+
+afterEach(() => localStorage.clear());
+
+describe("the week as columns", () => {
+  it("lists a shift's column in the order of the department's sheet", async () => {
+    page();
+    await userEvent.click(await screen.findByText("עמודות"));
+
+    const column = await screen.findByRole("article", { name: /2C מגן/ });
+    const text = column.textContent ?? "";
+    const order = [
+      "אביה לוי",
+      "תמיר כץ",
+      "מוביל טכני",
+      "הגעה למשרד11:00",
+      "המראה14:00",
+      "נחיתה23:00",
+      "סיום02:00",
+      "סה״כ שעות15:00",
+      "אתרמגן",
+      "דימקס קרון",
+      "לחבר קרון הפעלה",
+      "פרויקט277",
+      "חתימה על ציוד",
+    ].map((part) => text.indexOf(part));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("is remembered on this device", async () => {
+    localStorage.setItem("week-view", "columns");
+    page();
+
+    expect(await screen.findByRole("article", { name: /2C מגן/ })).toBeInTheDocument();
+  });
+
+  it("opens assignment from a missing place", async () => {
+    localStorage.setItem("week-view", "columns");
+    page();
+
+    const column = await screen.findByRole("article", { name: /2C מגן/ });
+    await userEvent.click(within(column).getByRole("button", { name: "חסר" }));
+
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
+  });
+});
