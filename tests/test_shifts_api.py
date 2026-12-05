@@ -24,9 +24,11 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import assignments, missions, shift_types, shifts, vehicles
-from tests.factories import make_employee
+from tests.factories import SHIFT_CAR_ID, make_employee
 from tests.test_missions import EVERYTHING, make_shift, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
+
+pytestmark = pytest.mark.usefixtures("shift_car")
 
 WEEK = date(2027, 1, 10)
 REPORT = datetime(2027, 1, 12, 8, 0, tzinfo=LOCAL_ZONE)  # NEW_SHIFT's report time
@@ -72,11 +74,8 @@ def test_a_manager_creates_a_shift_by_hand(office: TestClient) -> None:
 
     assert roles(shift) == [("operator", 1), ("operator", 2), ("technician", 1), ("technician", 2)]
     assert all(p["missing"] and p["person"] is None for p in shift["positions"])
-    # Without a choice: one regular and one C1 vehicle, to be picked later.
-    assert [(v["license_required"], v["vehicle_id"]) for v in shift["vehicles"]] == [
-        ("regular", None),
-        ("c1", None),
-    ]
+    assert [(v["vehicle_id"], v["note"]) for v in shift["vehicles"]] == [(SHIFT_CAR_ID, None)]
+    assert (shift["project_number"], shift["notes"]) == (None, None)
     assert shift["report_at"] == "2027-01-12T08:00:00+02:00"
     assert (shift["cancellation"], shift["shift_type_id"]) == (None, None)
 
@@ -123,6 +122,11 @@ def test_without_a_type_platform_and_crew_are_required(office: TestClient) -> No
         {"location": " "},
         {"operators": 0},  # every shift needs a shift manager
         {"vehicles": [{}]},
+        {"vehicles": []},  # a shift goes out with a specific vehicle
+        {"vehicles": [{"license_required": "regular"}]},
+        {"vehicles": [{"vehicle_id": SHIFT_CAR_ID, "note": "x" * 201}]},
+        {"project_number": "1" * 21},
+        {"notes": "x" * 301},
         {"vehicles": [{"vehicle_id": 1, "license_required": "c1"}]},
     ],
 )
@@ -160,12 +164,24 @@ def dmax(session: Session, boss: Employee) -> Vehicle:
 
 
 def test_vehicles_may_be_chosen_when_creating(office: TestClient, dmax: Vehicle) -> None:
-    shift = create(office, vehicles=[{"vehicle_id": dmax.id}, {"license_required": "regular"}])
+    shift = create(
+        office,
+        vehicles=[
+            {"vehicle_id": dmax.id, "note": " connect the trailer "},
+            {"vehicle_id": SHIFT_CAR_ID, "note": "  "},
+        ],
+    )
 
-    assert [(v["vehicle_name"], v["license_required"]) for v in shift["vehicles"]] == [
-        ("D-Max 334", "c1"),
-        (None, "regular"),
+    assert [(v["vehicle_name"], v["note"]) for v in shift["vehicles"]] == [
+        ("D-Max 334", "connect the trailer"),
+        ("shift car", None),
     ]
+
+
+def test_a_shift_keeps_its_project_number_and_notes(office: TestClient) -> None:
+    shift = create(office, project_number=" 277 ", notes="sign for the equipment")
+
+    assert (shift["project_number"], shift["notes"]) == ("277", "sign for the equipment")
 
 
 def test_the_same_vehicle_twice_is_refused(office: TestClient, dmax: Vehicle) -> None:

@@ -265,12 +265,15 @@ def test_a_retired_vehicle_takes_nothing_new(office: TestClient, car: dict[str, 
 
 
 def test_a_started_shift_keeps_its_retired_vehicle(
-    office: TestClient, car: dict[str, Any], set_now: Callable[[datetime], None]
+    office: TestClient,
+    car: dict[str, Any],
+    shift_car: Vehicle,
+    set_now: Callable[[datetime], None],
 ) -> None:
     shift = shift_with(office, car)
     set_now(REPORT + timedelta(hours=1))
     office.post(f"/vehicles/{car['id']}/retire?version=1")
-    both = [{"vehicle_id": car["id"]}, {"license_required": "regular"}]
+    both = [{"vehicle_id": car["id"]}, {"vehicle_id": shift_car.id}]
 
     response = office.put(f"/shifts/{shift['id']}/vehicles", json={"version": 1, "vehicles": both})
 

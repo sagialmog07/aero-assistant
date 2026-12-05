@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
+from app.models import Vehicle, VehicleLicense
+from tests.factories import SHIFT_CAR_ID
 
 # Optional features are added while the app is imported, so this is set before any test
 # imports it: whatever the local .env says, tests see the core app, and a feature's own
@@ -108,6 +110,20 @@ def migrated_database(monkeypatch: pytest.MonkeyPatch, migrated_template: str) -
 def session(migrated_database: str) -> Iterator[Session]:
     with Session(get_engine()) as session:
         yield session
+
+
+@pytest.fixture
+def shift_car(session: Session) -> Vehicle:
+    """The saved vehicle that requests creating a shift name."""
+    car = Vehicle(
+        id=SHIFT_CAR_ID,
+        name="shift car",
+        plate_number="90-001",
+        license_required=VehicleLicense.REGULAR,
+    )
+    session.add(car)
+    session.commit()
+    return car
 
 
 @pytest.fixture

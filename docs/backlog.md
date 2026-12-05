@@ -252,7 +252,7 @@ Done means:
 
 Done means:
 - [x] Managers define sites with the time from arrival to takeoff, in the air, and from landing to the end; choosing a site fills a shift's times, which can still be changed per shift (tested)
-- [ ] Each shift has a project number and notes, a specific vehicle is required, and each vehicle can have a note for that shift
-- [ ] The planning screen can show the week as one column per shift, colored by platform, with total hours
+- [x] Each shift has a project number and notes, a specific vehicle is required, and each vehicle can have a note for that shift (tested)
+- [x] The planning screen can show the week as one column per shift, colored by platform, with total hours (tested)
 - [ ] Employees see the same columns in the published roster
 
