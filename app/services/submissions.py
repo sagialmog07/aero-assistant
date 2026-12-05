@@ -60,8 +60,9 @@ class WeekEntries:
 
 
 def contract_of(employee: Employee) -> int:
-    """The shifts a week expected of this person. None of a general manager, who is never
-    placed by a run (D19), so this is also their number for every week. The number stored on
+    """The shifts a week expected of this person. None of a general manager, whom a run
+    places only where a weekly priority names them (D19), so this is also their number for
+    every week. The number stored on
     their record is kept, and counts again if the permission is removed.
     """
     return 0 if employee.permission_role == PermissionRole.MANAGER else employee.shifts_per_week

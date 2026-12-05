@@ -68,6 +68,9 @@ class Person:
     contract: int = 0
     # The days (in Israel time) of the shifts in `booked`, for "not two days in a row".
     booked_days: frozenset[date] = frozenset()
+    # The only shifts they may be placed on, or None for any. A general manager is placed
+    # only on shifts a weekly priority names them on (D19).
+    only_shifts: frozenset[int] | None = None
 
 
 # The kinds of weekly priority a coordinator can set (slice 13, D18).

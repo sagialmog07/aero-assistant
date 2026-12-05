@@ -24,6 +24,7 @@ Functions flush but do not commit. The locks are released when the caller's tran
 """
 
 import secrets
+from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -42,6 +43,7 @@ from app.models import (
     Employee,
     EmployeeConstraint,
     PermissionRole,
+    PriorityKind,
     RosterSlot,
     SchedulePriority,
     ScheduleRun,
@@ -197,8 +199,8 @@ def schedulable_people(session: Session, *, lock: bool) -> list[Employee]:
 
 def may_be_suggested(employee: Employee) -> bool:
     """Whether to offer this person to a manager as someone to ask about an empty position.
-    Never a general manager (D19). A run does not place one either: their number of shifts
-    is 0 (`submissions.contract_of`).
+    Never a general manager (D19). A run places one only where a weekly priority names them
+    (`as_people`).
     """
     return employee.permission_role != PermissionRole.MANAGER
 
@@ -259,6 +261,9 @@ def as_people(
     Constraints follow the submission rules of their own week (`week_entries_for`), so a
     shift running into the next week also respects that week. The shift count and the
     preferred days are the run week's.
+
+    A general manager may only be placed on the shifts the run week's "person on a shift"
+    priorities name them on, and their number is just enough for those (D19).
     """
     weeks = {week_start} | {
         week for shift in shifts for week in local_time.weeks_touched(shift.report_at, shift.end_at)
@@ -266,6 +271,8 @@ def as_people(
     entries = {week: week_entries_for(session, employees, week) for week in sorted(weeks)}
     begins = local_time.start_of_day(week_start)
     ends = local_time.start_of_day(week_start + timedelta(days=7))
+
+    named = _shifts_named_on(session, week_start)
 
     result = []
     for employee in employees:
@@ -276,6 +283,13 @@ def as_people(
             busy |= {Period(entry.start_at, entry.end_at) for entry in blocking}
         mine = [a for a in held if a.employee_id == employee.id]
         week = entries[week_start][employee.id]
+        # A lead shared between the two shifts of a mission is one shift of work.
+        already = sum(a.shared_with_id is None and begins <= a.start_at < ends for a in mine)
+        cap = week.desired_shifts
+        only_shifts = None
+        if employee.permission_role == PermissionRole.MANAGER:
+            only_shifts = frozenset(named.get(employee.id, ()))
+            cap = already + len(only_shifts - {a.shift_demand_id for a in mine})
         result.append(
             Person(
                 id=employee.id,
@@ -292,13 +306,26 @@ def as_people(
                 booked=tuple(Period(a.start_at, a.end_at) for a in mine),
                 booked_days=frozenset(local_day(a.start_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),
-                cap=week.desired_shifts,
+                cap=cap,
                 contract=contract_of(employee),
-                # A lead shared between the two shifts of a mission is one shift of work.
-                already=sum(a.shared_with_id is None and begins <= a.start_at < ends for a in mine),
+                already=already,
+                only_shifts=only_shifts,
             )
         )
     return tuple(result)
+
+
+def _shifts_named_on(session: Session, week_start: date) -> dict[int, set[int]]:
+    """Employee id to the shifts the week's "person on a shift" priorities name them on."""
+    query = select(SchedulePriority.employee_id, SchedulePriority.shift_demand_id).where(
+        SchedulePriority.week_start == week_start,
+        SchedulePriority.kind == PriorityKind.PERSON_ON_SHIFT,
+    )
+    found: defaultdict[int, set[int]] = defaultdict(set)
+    for employee_id, shift_id in session.execute(query):
+        assert employee_id is not None and shift_id is not None  # `fields_match_kind`
+        found[employee_id].add(shift_id)
+    return found
 
 
 def local_day(moment: datetime) -> date:

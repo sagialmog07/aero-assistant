@@ -9,8 +9,24 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Assignment, Employee, PermissionRole, WeeklySubmission
-from app.services import assignments, roster_warnings, scheduling, shortfalls, submissions
+from app.models import (
+    Assignment,
+    Employee,
+    PermissionRole,
+    Platform,
+    PriorityKind,
+    ShiftDemand,
+    WeeklySubmission,
+)
+from app.services import (
+    assignments,
+    constraints,
+    priorities,
+    roster_warnings,
+    scheduling,
+    shortfalls,
+    submissions,
+)
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 
 
@@ -130,3 +146,92 @@ def test_they_are_never_below_a_contract(
     add_shift(session, boss)
 
     assert shortfalls.week_shortfalls(session, boss, WEEK) == []
+
+
+# --- placed by a "person on a shift" priority ---
+
+
+def wish(session: Session, boss: Employee, person: Employee, shift: ShiftDemand) -> None:
+    priorities.add(
+        session,
+        boss,
+        WEEK,
+        PriorityKind.PERSON_ON_SHIFT,
+        employee_id=person.id,
+        shift_id=shift.id,
+    )
+
+
+def on_shifts(session: Session, person: Employee) -> list[int]:
+    query = select(Assignment.shift_demand_id).where(Assignment.employee_id == person.id)
+    return sorted(session.scalars(query))
+
+
+def test_a_run_puts_them_on_the_named_shift_only(
+    session: Session, boss: Employee, helper: Employee
+) -> None:
+    named = add_shift(session, boss)
+    add_shift(session, boss, MONDAY + timedelta(days=2))
+    add_shift(session, boss, MONDAY + timedelta(days=4))
+    wish(session, boss, helper, named)
+    [before] = priorities.week_priorities(session, boss, WEEK)
+
+    scheduling.run_week(session, boss, WEEK, seed=1)
+
+    assert on_shifts(session, helper) == [named.id]
+    [after] = priorities.week_priorities(session, boss, WEEK)
+    assert (before.reason, after.met) == (priorities.PriorityReason.POSITION_FREE, True)
+
+
+def test_each_priority_naming_them_is_one_shift(
+    session: Session, boss: Employee, helper: Employee
+) -> None:
+    first = add_shift(session, boss)
+    add_shift(session, boss, MONDAY + timedelta(days=2))
+    second = add_shift(session, boss, MONDAY + timedelta(days=4))
+    wish(session, boss, helper, first)
+    wish(session, boss, helper, second)
+
+    scheduling.run_week(session, boss, WEEK, seed=1)
+
+    assert on_shifts(session, helper) == [first.id, second.id]
+
+
+def test_a_priority_does_not_override_their_constraint(
+    session: Session, boss: Employee, helper: Employee
+) -> None:
+    shift = add_shift(session, boss)
+    wish(session, boss, helper, shift)
+    constraints.add_constraint(
+        session,
+        boss,
+        employee_id=helper.id,
+        start_at=shift.report_at,
+        end_at=shift.end_at,
+        reason="family",
+    )
+
+    scheduling.run_week(session, boss, WEEK, seed=1)
+
+    assert placed(session) == []
+    [found] = priorities.week_priorities(session, boss, WEEK)
+    assert found.reason == priorities.PriorityReason.NOT_AVAILABLE
+
+
+def test_a_certified_wish_alone_does_not_place_them(
+    session: Session, boss: Employee, helper: Employee
+) -> None:
+    shift = add_shift(session, boss)
+    priorities.add(
+        session,
+        boss,
+        WEEK,
+        PriorityKind.CERTIFIED_ON_SHIFT,
+        shift_id=shift.id,
+        certification=Platform.P2C,
+        count=1,
+    )
+
+    scheduling.run_week(session, boss, WEEK, seed=1)
+
+    assert placed(session) == []
