@@ -208,6 +208,7 @@ export function ShiftTypesPage() {
       </Stack>
 
       <ShiftTypeFormModal
+        key={editType?.id ?? "new"}
         opened={addOpen || editType !== null}
         onClose={() => { setAddOpen(false); setEditType(null); }}
         shiftType={editType ?? undefined}

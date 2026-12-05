@@ -313,6 +313,7 @@ export function EmployeeConstraintsPage() {
       )}
 
       <ConstraintFormModal
+        key={`constraint-${editConstraint?.id ?? "new"}`}
         opened={addConstraintOpen || editConstraint !== null}
         onClose={() => {
           setAddConstraintOpen(false);

@@ -29,7 +29,8 @@ export function PreferenceFormModal({
 
   const form = useForm({
     initialValues: {
-      day: preference ? new Date(preference.day) : null as Date | null,
+      // "YYYY-MM-DD", which is also what the picker answers with.
+      day: (preference?.day ?? null) as string | null,
       note: preference?.note ?? "",
     },
   });
@@ -37,7 +38,7 @@ export function PreferenceFormModal({
   const mutation = useMutation({
     mutationFn: async (values: typeof form.values) => {
       if (!values.day) throw new Error("missing day");
-      const dayStr = values.day.toISOString().slice(0, 10);
+      const dayStr = values.day;
 
       if (isEdit) {
         return unwrap(

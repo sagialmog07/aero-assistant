@@ -24,6 +24,11 @@ function toLocalDate(iso: string): Date {
   return new Date(iso);
 }
 
+/** A saved moment is a Date; one chosen in the picker is text in local time. */
+function toMoment(value: Date | string | null): string | undefined {
+  return value ? new Date(value).toISOString() : undefined;
+}
+
 export function ConstraintFormModal({
   opened,
   onClose,
@@ -45,8 +50,8 @@ export function ConstraintFormModal({
 
   const mutation = useMutation({
     mutationFn: async (values: typeof form.values) => {
-      const start = values.start_at?.toISOString();
-      const end = values.end_at?.toISOString();
+      const start = toMoment(values.start_at);
+      const end = toMoment(values.end_at);
       if (!start || !end) throw new Error("missing dates");
 
       if (isEdit) {

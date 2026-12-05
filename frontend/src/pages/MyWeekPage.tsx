@@ -384,6 +384,7 @@ export function MyWeekPage() {
       )}
 
       <ConstraintFormModal
+        key={`constraint-${editConstraint?.id ?? "new"}`}
         opened={addConstraint || editConstraint !== null}
         onClose={() => {
           setAddConstraint(false);
@@ -394,6 +395,7 @@ export function MyWeekPage() {
       />
 
       <PreferenceFormModal
+        key={`preference-${editPreference?.id ?? "new"}`}
         opened={addPreference || editPreference !== null}
         onClose={() => {
           setAddPreference(false);

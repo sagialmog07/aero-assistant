@@ -379,6 +379,7 @@ export function VehiclesPage() {
       )}
 
       <VehicleFormModal
+        key={editVehicle?.id ?? "new"}
         opened={addOpen || editVehicle !== null}
         onClose={() => { setAddOpen(false); setEditVehicle(null); }}
         vehicle={editVehicle ?? undefined}

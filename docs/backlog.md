@@ -170,6 +170,7 @@ Done means:
 - [x] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [x] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [x] Installable on a phone as a PWA
+- [x] Forms that edit something open with what is saved, and a date chosen in the constraint and preferred-day forms is sent (tested)
 
 ## 10. CP-SAT
 
