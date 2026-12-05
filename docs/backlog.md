@@ -221,7 +221,7 @@ Done means:
 - [x] A list of people below their contract, with the reason (asked for fewer, not available, a position still free, no position left); a manager ticks each one, and publishing is refused until all are ticked; a tick is cleared if that person's shifts change (tested)
 - [x] After the greedy, augmenting paths fill missing positions by moving people the run placed, never breaking a rule, within the time limit and by the seed (tested)
 - [x] The coordinator sets weekly priorities: a person on a shift, a person not on a day, a number of people with a certification on a shift, a person not on two days in a row; each run reports every priority as met or not, and why
-- [ ] "Generate" computes three options without saving them, compared side by side; the manager applies one
+- [x] "Generate" computes three options without saving them, compared side by side; the manager applies one
 - [ ] Options, and the roster after hand edits, can be saved as named drafts with a note, which every manager can open, compare and apply; drafts are deleted when the week ends
 - [ ] Each option comes with a short explanation in Hebrew made from facts (no AI: dropped on 2026-12-05)
 - [x] The managers' constraints screen shows the 7 employees whose constraints block the most positions they are qualified for

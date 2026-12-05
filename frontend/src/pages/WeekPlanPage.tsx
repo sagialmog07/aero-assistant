@@ -163,7 +163,7 @@ export function WeekPlanPage() {
             >
               {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
             </Button>
-            <RunSchedulerButton weekStart={weekStart} />
+            <RunSchedulerButton weekStart={weekStart} shifts={shifts} />
           </Group>
         )}
       </Group>
