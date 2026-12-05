@@ -1,4 +1,4 @@
-import { AppShell, Burger, Button, Group, NavLink, ScrollArea, Text, Title } from "@mantine/core";
+import { AppShell, Burger, Button, Divider, Group, NavLink, ScrollArea, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconLogout } from "@tabler/icons-react";
 import { Fragment } from "react";
@@ -60,9 +60,12 @@ export function Shell() {
           {menuFor(isManager(me)).map((group, index) => (
             <Fragment key={index}>
               {group.title && (
-                <Text size="xs" fw={700} c="dimmed" mt="sm" px="sm">
-                  {group.title}
-                </Text>
+                <>
+                  <Divider mt="sm" />
+                  <Text size="md" fw={800} c="orange" mt="xs" mb={2} px="sm">
+                    {group.title}
+                  </Text>
+                </>
               )}
               {group.items.map((item) => (
                 <NavLink

@@ -11,11 +11,13 @@ type PositionOut = components["schemas"]["PositionOut"];
 type JobRole = PositionOut["job_role"];
 
 const COLUMN_WIDTH = 190;
-// A darker orange for 2C and a lighter one for 3B, with text that reads on each.
-const HEADER: Record<string, { bg: string; c: string }> = {
-  "2c": { bg: "orange.7", c: "white" },
-  "3b": { bg: "orange.2", c: "black" },
+// A very dark orange for 2C and a bright light one for 3B, far apart, with text that
+// reads on each. The same color frames the whole column.
+const HEADER: Record<ShiftOut["platform"], { bg: string; c: string; frame: string }> = {
+  "2c": { bg: "#7C2D12", c: "white", frame: "#7C2D12" },
+  "3b": { bg: "#FFB020", c: "black", frame: "#FFB020" },
 };
+const DAY_LINE = "3px solid var(--mantine-color-dimmed)";
 const ROLES: JobRole[] = ["operator", "technician"];
 
 export interface ColumnActions {
@@ -44,15 +46,28 @@ export function ShiftColumns({
 
   return (
     <Box style={{ overflowX: "auto" }} pb="sm">
-      <Group align="stretch" wrap="nowrap" gap="xs" w="max-content">
-        {weekDays(weekStart).map((day) => {
+      <Group align="stretch" wrap="nowrap" gap={0} w="max-content">
+        {weekDays(weekStart).map((day, index) => {
           const found = held
             .filter((s) => israelDay(s.report_at) === toLocalDate(day))
             .sort((a, b) => Date.parse(a.report_at) - Date.parse(b.report_at));
           const title = formatDayHeader(day);
           return (
-            <Stack key={title} gap={4} role="group" aria-label={title}>
-              <Text size="sm" fw={700} ta="center">
+            <Stack
+              key={title}
+              gap={6}
+              px="sm"
+              role="group"
+              aria-label={title}
+              style={{ borderInlineStart: index === 0 ? undefined : DAY_LINE }}
+            >
+              <Text
+                size="sm"
+                fw={800}
+                ta="center"
+                pb={4}
+                style={{ borderBottom: "2px solid var(--mantine-color-default-border)" }}
+              >
                 {title}
               </Text>
               <Group align="stretch" wrap="nowrap" gap={4}>
@@ -93,15 +108,17 @@ function ShiftColumn({
     ["סה״כ שעות", formatDuration(minutes)],
   ] as const;
 
+  const { frame, ...header } = HEADER[shift.platform];
+
   return (
     <Paper
       withBorder
       w={COLUMN_WIDTH}
-      style={{ overflow: "hidden" }}
+      style={{ overflow: "hidden", border: `2px solid ${frame}` }}
       role="article"
       aria-label={`${PLATFORM[shift.platform] ?? shift.platform} ${shift.location} ${formatTime(shift.report_at)}`}
     >
-      <Box {...HEADER[shift.platform]} p={6} data-platform={shift.platform}>
+      <Box {...header} p={6} data-platform={shift.platform}>
         <Text size="sm" fw={700} ta="center">
           {PLATFORM[shift.platform] ?? shift.platform}
         </Text>
