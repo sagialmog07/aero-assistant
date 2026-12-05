@@ -80,7 +80,11 @@ def rested(shift: Period, other: Period) -> bool:
 
 
 def fits(person: Person, slot: Slot) -> bool:
-    """What never changes during a run: qualified for the slot, and not busy then."""
+    """What never changes during a run: allowed on the shift, qualified for the slot, and
+    not busy then.
+    """
+    if person.only_shifts is not None and slot.shift_id not in person.only_shifts:
+        return False
     return qualifies(person, slot.role, slot.platform, lead=slot.is_lead) and not any(
         busy.overlaps(slot.period) for busy in person.busy
     )

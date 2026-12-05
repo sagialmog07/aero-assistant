@@ -190,7 +190,7 @@ describe("MyWeekPage (employee)", () => {
 
     openApp(`/me/weeks/next`);
 
-    expect(await screen.findByText("מנהל כללי לא משובץ אוטומטית, רק ידנית")).toBeInTheDocument();
+    expect(await screen.findByText('מנהל כללי משובץ רק ידנית, או בעדיפות "עובד במשמרת"')).toBeInTheDocument();
     expect(screen.queryByText("מספר משמרות רצוי")).not.toBeInTheDocument();
   });
 
