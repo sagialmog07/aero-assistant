@@ -27,9 +27,12 @@ import { PrioritiesPanel } from "../weeks/Priorities";
 import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
 import { useShortfalls } from "../weeks/shortfallQuery";
+import { ShiftColumns } from "../weeks/ShiftColumns";
 import { ShortfallPanel } from "../weeks/Shortfalls";
 import { WarningsPanel } from "../weeks/WarningsPanel";
 import { WeekNav } from "../weeks/WeekNav";
+import { useWeekView } from "../weeks/weekView";
+import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
 import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
 import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
 
@@ -41,6 +44,7 @@ export function WeekPlanPage() {
   const { which } = useParams<{ which: string }>();
   const weekStart = weekFrom(which, "current");
   const past = isPastWeek(weekStart);
+  const [view, setView] = useWeekView();
   const queryClient = useQueryClient();
 
   const shiftsQuery = useQuery({
@@ -139,7 +143,8 @@ export function WeekPlanPage() {
   }
 
   return (
-    <Stack maw={900}>
+    // The columns need the whole width.
+    <Stack maw={view === "columns" ? undefined : 900} miw={0}>
       <Group justify="space-between" wrap="nowrap">
         <Stack gap={4}>
           <Title order={2}>תכנון שבועי — {formatWeekRange(weekStart)}</Title>
@@ -165,7 +170,10 @@ export function WeekPlanPage() {
 
       <Group justify="space-between">
         <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/plan`} />
-        {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
+        <Group gap="xs">
+          <WeekViewSwitch view={view} onChange={setView} />
+          {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
+        </Group>
       </Group>
       {past && (
         <Alert variant="light" color="gray">
@@ -176,7 +184,16 @@ export function WeekPlanPage() {
       <ErrorNote error={shiftsQuery.error} />
       {shiftsQuery.isLoading && <Loader size="sm" />}
 
-      {days.map((day) => {
+      {view === "columns" && (
+        <ShiftColumns
+          weekStart={weekStart}
+          shifts={shifts}
+          onAssign={past ? undefined : (shift, slot) => setAssignTarget({ shift, slot })}
+          onRemove={past ? undefined : (shift, slot) => setRemoveTarget({ shift, slot })}
+        />
+      )}
+
+      {view === "list" && days.map((day) => {
         const dayShifts = shiftsForDay(day);
         return (
           <div key={day.toISOString()}>
