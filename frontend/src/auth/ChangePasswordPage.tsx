@@ -39,6 +39,7 @@ export function ChangePasswordPage() {
           <PasswordInput
             label="סיסמה נוכחית"
             autoComplete="current-password"
+            dir="ltr"
             required
             {...form.getInputProps("current_password")}
           />
@@ -46,12 +47,14 @@ export function ChangePasswordPage() {
             label="סיסמה חדשה"
             description={PASSWORD_RULES}
             autoComplete="new-password"
+            dir="ltr"
             required
             {...form.getInputProps("new_password")}
           />
           <PasswordInput
             label="הסיסמה החדשה שוב"
             autoComplete="new-password"
+            dir="ltr"
             required
             {...form.getInputProps("repeat")}
           />

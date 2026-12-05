@@ -83,6 +83,7 @@ export function SignupPage() {
             label="סיסמה"
             description={PASSWORD_RULES}
             autoComplete="new-password"
+            dir="ltr"
             required
             {...form.getInputProps("password")}
           />

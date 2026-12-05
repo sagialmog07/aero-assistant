@@ -166,6 +166,7 @@ Done means:
 - [x] Employees are shown the constraint editing deadline
 - [x] Notification inbox in the app, and a prompt to allow phone notifications
 - [x] Vehicles screen in both modes, with "are you sure?" for a lower reading, and adding and approving for managers
+- [x] Usernames and passwords are written left to right on the login, sign-up and password-change screens, so symbols show in the order typed
 - [x] Calendar screen in both modes, opened from the side menu: a month view, the list of coming events and absences, absence requests, and approving them for managers
 - [x] End-to-end tests (Playwright) for logging in, submitting constraints and publishing, and an accessibility check
 - [x] Installable on a phone as a PWA
