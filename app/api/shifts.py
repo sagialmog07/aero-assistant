@@ -14,9 +14,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
-from app.api.inputs import Day, Moment
+from app.api.inputs import Day, EmptyIsNone, Moment
 from app.local_time import LOCAL_ZONE
 from app.models import (
+    PROJECT_NUMBER_LENGTH,
+    SHIFT_NOTES_LENGTH,
+    VEHICLE_NOTE_LENGTH,
     Absence,
     Assignment,
     Employee,
@@ -32,6 +35,7 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import assignments, missions, shift_changes, shifts, sites
+from app.services import vehicles as fleet
 from app.services.shifts import Cancellation
 
 router = APIRouter(tags=["managers"])
@@ -51,26 +55,25 @@ def _check_times(report: datetime, takeoff: datetime, landing: datetime, end: da
         raise ValueError("a shift must last some time")
 
 
+ProjectNumber = Annotated[str, Field(max_length=PROJECT_NUMBER_LENGTH), EmptyIsNone]
+ShiftNotes = Annotated[str, Field(max_length=SHIFT_NOTES_LENGTH), EmptyIsNone]
+VehicleNote = Annotated[str, Field(max_length=VEHICLE_NOTE_LENGTH), EmptyIsNone]
+
+
 class VehicleChoice(BaseModel):
-    """Either a saved vehicle, or only the license it will need (chosen later)."""
+    """A saved vehicle, with an optional note for this shift."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    vehicle_id: int | None = None
-    license_required: VehicleLicense | None = None
-
-    @model_validator(mode="after")
-    def _exactly_one(self) -> Self:
-        if (self.vehicle_id is None) == (self.license_required is None):
-            raise ValueError("give vehicle_id or license_required")
-        return self
+    vehicle_id: int
+    note: VehicleNote | None = None
 
 
 class NewShift(BaseModel):
     """With `shift_type_id`, the type fills platform and crew; any given here override it.
 
     Without it, `platform`, `operators` and `technicians` are required. Both counts
-    include the lead. Without `vehicles`, the shift needs one regular and one C1 vehicle.
+    include the lead. At least one vehicle is required.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -87,7 +90,9 @@ class NewShift(BaseModel):
     takeoff_at: Moment | None = None
     landing_at: Moment | None = None
     end_at: Moment | None = None
-    vehicles: list[VehicleChoice] | None = Field(default=None, max_length=MAX_VEHICLES)
+    vehicles: list[VehicleChoice] = Field(min_length=1, max_length=MAX_VEHICLES)
+    project_number: ProjectNumber | None = None
+    notes: ShiftNotes | None = None
 
     @model_validator(mode="after")
     def _place_and_times(self) -> Self:
@@ -101,7 +106,7 @@ class NewShift(BaseModel):
 
 
 class ChangedShift(BaseModel):
-    """Everything the shift form shows, except the vehicles."""
+    """Everything the shift form shows. Without `vehicles`, they stay as they are."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -115,6 +120,11 @@ class ChangedShift(BaseModel):
     end_at: Moment
     operators: int = Field(ge=1, le=MAX_CREW)
     technicians: int = Field(ge=1, le=MAX_CREW)
+    project_number: ProjectNumber | None = None
+    notes: ShiftNotes | None = None
+    vehicles: list[VehicleChoice] | None = Field(
+        default=None, min_length=1, max_length=MAX_VEHICLES
+    )
 
     @model_validator(mode="after")
     def _place_and_times(self) -> Self:
@@ -128,7 +138,7 @@ class ChangedVehicles(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: int
-    vehicles: list[VehicleChoice] = Field(max_length=MAX_VEHICLES)
+    vehicles: list[VehicleChoice] = Field(min_length=1, max_length=MAX_VEHICLES)
 
 
 # Responses
@@ -153,6 +163,7 @@ class ShiftVehicleOut(BaseModel):
     license_required: VehicleLicense
     vehicle_id: int | None  # empty until a saved vehicle is chosen
     vehicle_name: str | None
+    note: str | None
 
 
 class CancelledWorkerOut(BaseModel):
@@ -178,6 +189,8 @@ class ShiftOut(BaseModel):
     platform: Platform
     site_id: int | None
     location: str
+    project_number: str | None
+    notes: str | None
     report_at: datetime
     takeoff_at: datetime
     landing_at: datetime
@@ -303,6 +316,8 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                 platform=shift.platform,
                 site_id=shift.site_id,
                 location=shift.location,
+                project_number=shift.project_number,
+                notes=shift.notes,
                 report_at=_local(shift.report_at),
                 takeoff_at=_local(shift.takeoff_at),
                 landing_at=_local(shift.landing_at),
@@ -315,6 +330,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                         license_required=v.license_required,
                         vehicle_id=v.vehicle_id,
                         vehicle_name=None if v.vehicle_id is None else vehicles[v.vehicle_id].name,
+                        note=v.note,
                     )
                     for v in shift.vehicles
                 ],
@@ -337,18 +353,18 @@ def _find(database: Session, shift_id: int, version: int | None = None) -> Shift
     return shift
 
 
-def _vehicles(database: Session, choices: list[VehicleChoice]) -> list[Vehicle | VehicleLicense]:
-    result: list[Vehicle | VehicleLicense] = []
+def _vehicles(database: Session, choices: list[VehicleChoice]) -> list[Vehicle]:
+    result = []
     for choice in choices:
-        if choice.vehicle_id is None:
-            assert choice.license_required is not None  # checked by VehicleChoice
-            result.append(choice.license_required)
-            continue
         vehicle = database.get(Vehicle, choice.vehicle_id)
         if vehicle is None:
             raise _not_found()
         result.append(vehicle)
     return result
+
+
+def _vehicle_notes(choices: list[VehicleChoice]) -> dict[int, str]:
+    return {choice.vehicle_id: choice.note for choice in choices if choice.note}
 
 
 def _site(database: Session, site_id: int | None) -> Site | None:
@@ -495,7 +511,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
         shift_type = database.get(ShiftType, body.shift_type_id)
         if shift_type is None:
             raise _not_found()
-    vehicles = None if body.vehicles is None else _vehicles(database, body.vehicles)
+    vehicles = _vehicles(database, body.vehicles)
     site = _site(database, body.site_id)
     takeoff_at, landing_at, end_at = body.takeoff_at, body.landing_at, body.end_at
     if site is not None:
@@ -522,6 +538,9 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
             operators=body.operators,
             technicians=body.technicians,
             vehicles=vehicles,
+            vehicle_notes=_vehicle_notes(body.vehicles),
+            project_number=body.project_number,
+            notes=body.notes,
         )
     except shifts.InvalidShiftError:
         raise ApiError(
@@ -579,12 +598,19 @@ def change_shift(
     """
     shift = _find(database, shift_id, body.version)
     details = shift_changes.Details(
-        **body.model_dump(exclude={"version", "site_id", "location"}),
+        **body.model_dump(exclude={"version", "site_id", "location", "vehicles"}),
         location=body.location or "",
         site=_site(database, body.site_id),
     )
+    vehicles = None if body.vehicles is None else _vehicles(database, body.vehicles)
+    if vehicles is not None:
+        fleet.lock_for_use(database, vehicles)  # before the shift lock
     try:
         change = shift_changes.change_shift(database, login.employee, shift, details)
+        if vehicles is not None:
+            assert body.vehicles is not None
+            notes = _vehicle_notes(body.vehicles)
+            shift_changes.replace_vehicles(database, login.employee, shift, vehicles, notes)
     except shift_changes.ChangeBlockedError as error:
         raise _blocked(error.blockers) from None
     except shift_changes.SamePlatformError:
@@ -595,6 +621,8 @@ def change_shift(
         raise _cancelled() from None
     except assignments.OverlapError:
         raise ApiError(status.HTTP_409_CONFLICT, "stale_data") from None
+    except IntegrityError:
+        raise _vehicle_twice() from None
     result = ChangeOut(
         shifts=_shifts_out(database, change.shifts),
         to_ask=[
@@ -621,7 +649,8 @@ def change_vehicles(
     shift = _find(database, shift_id, body.version)
     vehicles = _vehicles(database, body.vehicles)
     try:
-        shift_changes.replace_vehicles(database, login.employee, shift, vehicles)
+        notes = _vehicle_notes(body.vehicles)
+        shift_changes.replace_vehicles(database, login.employee, shift, vehicles, notes)
     except assignments.CancelledShiftError:
         raise _cancelled() from None
     except IntegrityError:

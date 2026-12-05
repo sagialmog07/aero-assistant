@@ -29,3 +29,11 @@ def _in_range[Value: date](value: Value) -> Value:
 # AwareDatetime refuses a time without a time zone: the moment would be ambiguous.
 Moment = Annotated[AwareDatetime, AfterValidator(_in_range)]
 Day = Annotated[date, AfterValidator(_in_range)]
+
+
+def _or_none(value: str) -> str | None:
+    return value.strip() or None
+
+
+# Text that may be left empty: stored as no value. Give the length with `Field`.
+EmptyIsNone = AfterValidator(_or_none)

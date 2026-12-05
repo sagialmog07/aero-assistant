@@ -463,7 +463,7 @@
       },
       "ChangedShift": {
         "additionalProperties": false,
-        "description": "Everything the shift form shows, except the vehicles.",
+        "description": "Everything the shift form shows. Without `vehicles`, they stay as they are.",
         "properties": {
           "end_at": {
             "format": "date-time",
@@ -488,6 +488,18 @@
             ],
             "title": "Location"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "operators": {
             "maximum": 20.0,
             "minimum": 1.0,
@@ -496,6 +508,18 @@
           },
           "platform": {
             "$ref": "#/components/schemas/Platform"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
           },
           "report_at": {
             "format": "date-time",
@@ -523,6 +547,22 @@
             "minimum": 1.0,
             "title": "Technicians",
             "type": "integer"
+          },
+          "vehicles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VehicleChoice"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicles"
           },
           "version": {
             "title": "Version",
@@ -663,6 +703,7 @@
               "$ref": "#/components/schemas/VehicleChoice"
             },
             "maxItems": 10,
+            "minItems": 1,
             "title": "Vehicles",
             "type": "array"
           },
@@ -1862,7 +1903,7 @@
       },
       "NewShift": {
         "additionalProperties": false,
-        "description": "With `shift_type_id`, the type fills platform and crew; any given here override it.\n\nWithout it, `platform`, `operators` and `technicians` are required. Both counts\ninclude the lead. Without `vehicles`, the shift needs one regular and one C1 vehicle.",
+        "description": "With `shift_type_id`, the type fills platform and crew; any given here override it.\n\nWithout it, `platform`, `operators` and `technicians` are required. Both counts\ninclude the lead. At least one vehicle is required.",
         "properties": {
           "end_at": {
             "anyOf": [
@@ -1901,6 +1942,18 @@
             ],
             "title": "Location"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "operators": {
             "anyOf": [
               {
@@ -1923,6 +1976,18 @@
                 "type": "null"
               }
             ]
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
           },
           "report_at": {
             "format": "date-time",
@@ -1977,23 +2042,18 @@
             "title": "Technicians"
           },
           "vehicles": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/VehicleChoice"
-                },
-                "maxItems": 10,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vehicles"
+            "items": {
+              "$ref": "#/components/schemas/VehicleChoice"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Vehicles",
+            "type": "array"
           }
         },
         "required": [
-          "report_at"
+          "report_at",
+          "vehicles"
         ],
         "title": "NewShift",
         "type": "object"
@@ -3184,6 +3244,17 @@
             "title": "Location",
             "type": "string"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "platform": {
             "$ref": "#/components/schemas/Platform"
           },
@@ -3193,6 +3264,17 @@
             },
             "title": "Positions",
             "type": "array"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
           },
           "report_at": {
             "format": "date-time",
@@ -3245,6 +3327,8 @@
           "platform",
           "site_id",
           "location",
+          "project_number",
+          "notes",
           "report_at",
           "takeoff_at",
           "landing_at",
@@ -3337,6 +3421,17 @@
           "license_required": {
             "$ref": "#/components/schemas/VehicleLicense"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "vehicle_id": {
             "anyOf": [
               {
@@ -3364,7 +3459,8 @@
           "id",
           "license_required",
           "vehicle_id",
-          "vehicle_name"
+          "vehicle_name",
+          "note"
         ],
         "title": "ShiftVehicleOut",
         "type": "object"
@@ -4056,30 +4152,28 @@
       },
       "VehicleChoice": {
         "additionalProperties": false,
-        "description": "Either a saved vehicle, or only the license it will need (chosen later).",
+        "description": "A saved vehicle, with an optional note for this shift.",
         "properties": {
-          "license_required": {
+          "note": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/VehicleLicense"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "vehicle_id": {
-            "anyOf": [
-              {
-                "type": "integer"
+                "maxLength": 200,
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Vehicle Id"
+            "title": "Note"
+          },
+          "vehicle_id": {
+            "title": "Vehicle Id",
+            "type": "integer"
           }
         },
+        "required": [
+          "vehicle_id"
+        ],
         "title": "VehicleChoice",
         "type": "object"
       },

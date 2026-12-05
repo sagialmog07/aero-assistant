@@ -15,7 +15,7 @@ from app.local_time import LOCAL_ZONE
 from app.main import app
 from app.models import Employee, PermissionRole, Platform, UserAccount, UserSession
 from app.services import accounts, assignments, shifts
-from tests.factories import make_employee
+from tests.factories import SHIFT_CAR_ID, make_employee
 
 PASSWORD = "Correct-horse"
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)
@@ -125,6 +125,7 @@ NEW_SHIFT: dict[str, Any] = {
     "takeoff_at": "2027-01-12T09:00:00+02:00",
     "landing_at": "2027-01-12T14:00:00+02:00",
     "end_at": "2027-01-12T16:00:00+02:00",
+    "vehicles": [{"vehicle_id": SHIFT_CAR_ID}],
 }
 
 PROFILE: dict[str, Any] = APPROVAL | {

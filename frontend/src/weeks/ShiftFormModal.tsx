@@ -1,5 +1,4 @@
 import {
-  ActionIcon,
   Button,
   Group,
   Loader,
@@ -8,17 +7,19 @@ import {
   Select,
   Stack,
   Text,
+  Textarea,
   TextInput,
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
-import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { changeTime, fillFromSite, type TimeField } from "./siteTimes";
+import { allChosen, emptyRow, rowsOf, vehiclesBody, type VehicleRow } from "./shiftVehicles";
+import { VehicleRows } from "./VehicleRows";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type ShiftTypeOut = components["schemas"]["ShiftTypeOut"];
@@ -27,15 +28,6 @@ const PLATFORMS: { value: string; label: string }[] = [
   { value: "2c", label: "2C" },
   { value: "3b", label: "3B" },
 ];
-
-const LICENSES: { value: string; label: string }[] = [
-  { value: "regular", label: "רגיל" },
-  { value: "c1", label: "C1" },
-];
-
-interface VehicleRow {
-  license_required: string;
-}
 
 interface FormValues {
   shift_type_id: string | null;
@@ -49,6 +41,8 @@ interface FormValues {
   landing_at: Date | null;
   end_at: Date | null;
   vehicles: VehicleRow[];
+  project_number: string;
+  notes: string;
 }
 
 function initialValues(shift: ShiftOut | null): FormValues {
@@ -64,7 +58,9 @@ function initialValues(shift: ShiftOut | null): FormValues {
       takeoff_at: null,
       landing_at: null,
       end_at: null,
-      vehicles: [{ license_required: "regular" }, { license_required: "c1" }],
+      vehicles: [emptyRow()],
+      project_number: "",
+      notes: "",
     };
   }
   return {
@@ -78,7 +74,9 @@ function initialValues(shift: ShiftOut | null): FormValues {
     takeoff_at: new Date(shift.takeoff_at),
     landing_at: new Date(shift.landing_at),
     end_at: new Date(shift.end_at),
-    vehicles: shift.vehicles.map((v) => ({ license_required: v.license_required })),
+    vehicles: rowsOf(shift.vehicles),
+    project_number: shift.project_number ?? "",
+    notes: shift.notes ?? "",
   };
 }
 
@@ -110,6 +108,9 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
     initialValues: initialValues(shift),
   });
 
+  const vehiclesChanged = (rows: VehicleRow[]) =>
+    JSON.stringify(rows) !== JSON.stringify(rowsOf(shift?.vehicles ?? []));
+
   const createMutation = useMutation({
     mutationFn: (values: FormValues) => {
       const times = {
@@ -124,6 +125,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             body: {
               shift_type_id: Number(values.shift_type_id),
               ...placeBody(values),
+              ...detailsBody(values),
               ...times,
               vehicles: vehiclesBody(values.vehicles),
             },
@@ -137,6 +139,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             operators: Number(values.operators),
             technicians: Number(values.technicians),
             ...placeBody(values),
+            ...detailsBody(values),
             ...times,
             vehicles: vehiclesBody(values.vehicles),
           },
@@ -158,6 +161,9 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             version: shift!.version,
             platform: values.platform as "2c" | "3b",
             ...placeBody(values),
+            ...detailsBody(values),
+            // Left out when untouched, so an old shift with no chosen vehicle can still be edited.
+            ...(vehiclesChanged(values.vehicles) ? { vehicles: vehiclesBody(values.vehicles) } : {}),
             operators: Number(values.operators),
             technicians: Number(values.technicians),
             report_at: values.report_at!.toISOString(),
@@ -225,6 +231,10 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
       <form
         onSubmit={form.onSubmit((values) => {
           form.setValues(values);
+          if ((!shift || vehiclesChanged(values.vehicles)) && !allChosen(values.vehicles)) {
+            form.setFieldError("vehicles", "בחרו רכב לכל שורה, ולפחות רכב אחד");
+            return;
+          }
           mutation.mutate(values);
         })}
       >
@@ -333,58 +343,29 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             </Button>
           )}
 
-          {!shift && (
-            <>
-              <Text size="sm" fw={500}>רכבים</Text>
-              <Stack gap="xs">
-                {form.values.vehicles.map((v, i) => (
-                  <Group key={i}>
-                    <Select
-                      flex={1}
-                      placeholder="סוג רישיון"
-                      data={LICENSES}
-                      value={v.license_required}
-                      onChange={(val) =>
-                        form.setFieldValue(
-                          "vehicles",
-                          form.values.vehicles.map((r, j) =>
-                            j === i ? { license_required: val ?? "regular" } : r,
-                          ),
-                        )
-                      }
-                    />
-                    <ActionIcon
-                      color="red"
-                      variant="light"
-                      onClick={() =>
-                        form.setFieldValue(
-                          "vehicles",
-                          form.values.vehicles.filter((_, j) => j !== i),
-                        )
-                      }
-                    >
-                      <IconTrash size={16} />
-                    </ActionIcon>
-                  </Group>
-                ))}
-                {form.values.vehicles.length < 10 && (
-                  <Button
-                    variant="light"
-                    leftSection={<IconPlus size={14} />}
-                    size="xs"
-                    onClick={() =>
-                      form.setFieldValue("vehicles", [
-                        ...form.values.vehicles,
-                        { license_required: "regular" },
-                      ])
-                    }
-                  >
-                    הוסף רכב
-                  </Button>
-                )}
-              </Stack>
-            </>
-          )}
+          <VehicleRows
+            rows={form.values.vehicles}
+            onChange={(rows) => {
+              form.setFieldValue("vehicles", rows);
+              form.clearFieldError("vehicles");
+            }}
+            current={shift?.vehicles ?? []}
+            error={form.errors.vehicles as string | undefined}
+          />
+
+          <TextInput
+            label="מספר פרויקט"
+            maxLength={20}
+            {...form.getInputProps("project_number")}
+          />
+          <Textarea
+            label="הערות למשמרת"
+            description={`כל הצוות רואה אותן · ${form.values.notes.length}/300`}
+            maxLength={300}
+            autosize
+            minRows={2}
+            {...form.getInputProps("notes")}
+          />
 
           <ErrorNote error={isProblem(error, "stale_data") ? null : error} />
           {isProblem(error, "stale_data") && (
@@ -407,12 +388,11 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
   );
 }
 
+function detailsBody(values: FormValues) {
+  return { project_number: values.project_number, notes: values.notes };
+}
+
 /** A chosen site, or else the place as typed. */
 function placeBody(values: FormValues) {
   return values.site_id ? { site_id: Number(values.site_id) } : { location: values.location };
 }
-
-function vehiclesBody(vehicles: VehicleRow[]) {
-  return vehicles.map((v) => ({ license_required: v.license_required as "regular" | "c1" }));
-}
-
