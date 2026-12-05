@@ -280,8 +280,10 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 
 **Decided:** 2026-12-04, by the owner. Replaces the volunteering rule first added under D17.
 
-- **The rule:** a general manager is never recommended for a position. They are put on a shift only on purpose: by hand, or (still to be built) by a "person on a shift" priority naming them, on that shift only. Until then such a priority reports as not met (`at_their_number`).
-- **How:** their contract and their number for every week read as 0 (`submissions.contract_of`), so a run cannot place them, and `scheduling.may_be_suggested` keeps them out of the lists of people to ask. Nobody can give them a weekly number, and one stored earlier is ignored.
+- **The rule:** a general manager is never recommended for a position. They are put on a shift only on purpose: by hand, or by a "person on a shift" priority naming them, on that shift only.
+- **How:** their contract and their number for every week read as 0 (`submissions.contract_of`), and `scheduling.may_be_suggested` keeps them out of the lists of people to ask. Nobody can give them a weekly number, and one stored earlier is ignored.
+- **By priority** (built 2026-12-05): `scheduling.as_people` limits a general manager to the shifts the week's priorities name them on (`Person.only_shifts`, checked in `rules.fits`, so the greedy and the repair both obey it), with a number just large enough for those. Every other rule applies as to anyone: qualified, not blocked, 12 hours of rest. The wish stays soft: covering a vehicle still comes first.
+- **A named manager counts as able:** until a run places them, a lead position only they could fill shows no "no lead" warning, and the priority reads as "a position could still take them".
 - **Applied when read, not stored:** no migration, and someone who loses the permission gets their stored contract back. They are never "below contract", and are not counted in "who limits staffing" or in the free people of the hardest days.
 - **Rules out:** a weekly number by which a manager volunteers: a run would then choose when to place them.
 
