@@ -245,4 +245,5 @@ Done means:
 - [x] Each shift has a project number and notes, a specific vehicle is required, and each vehicle can have a note for that shift (tested)
 - [x] The planning screen can show the week as one column per shift, colored by platform, with total hours (tested)
 - [x] Employees see the same columns in the published roster, with their own places marked (tested)
+- [x] "My shifts" in the side menu for the current and next week: only the user's own published shifts, with their number and total hours, with their own places marked (tested)
 - [x] Each shift says whether it is an air or a ground sequence, chosen in the shift form and shown in the weekly views (tested)
