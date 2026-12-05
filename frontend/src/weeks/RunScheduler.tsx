@@ -1,171 +1,158 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Modal,
-  Stack,
-  Text,
-} from "@mantine/core";
-import { IconBolt, IconAlertTriangle } from "@tabler/icons-react";
+import { Alert, Button, Group, Loader, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
+import { IconAlertTriangle, IconBolt } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api, unwrap } from "../api/client";
 import { messageFor } from "../api/messages";
 import type { components } from "../api/schema";
+import { OptionCard } from "./OptionCard";
+import { usePriorities } from "./priorityQuery";
+import { RunResult } from "./RunResult";
 
-type NewRunOut = components["schemas"]["NewRunOut"];
+type ShiftOut = components["schemas"]["ShiftOut"];
+type OptionOut = components["schemas"]["OptionOut"];
 
-const ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
-
-export function RunSchedulerButton({ weekStart }: { weekStart: string }) {
+export function RunSchedulerButton({ weekStart, shifts }: { weekStart: string; shifts: ShiftOut[] }) {
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<NewRunOut | null>(null);
 
   return (
     <>
-      <Button
-        leftSection={<IconBolt size={16} />}
-        variant="filled"
-        onClick={() => { setResult(null); setOpen(true); }}
-      >
+      <Button leftSection={<IconBolt size={16} />} variant="filled" onClick={() => setOpen(true)}>
         הרץ שיבוץ
       </Button>
-      <RunModal
-        weekStart={weekStart}
-        open={open}
-        result={result}
-        onResult={setResult}
-        onClose={() => setOpen(false)}
-      />
+      {/* A new dialog each time: options are computed from the week as it is now. */}
+      {open && <OptionsModal weekStart={weekStart} shifts={shifts} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function RunModal({
+function OptionsModal({
   weekStart,
-  open,
-  result,
-  onResult,
+  shifts,
   onClose,
 }: {
   weekStart: string;
-  open: boolean;
-  result: NewRunOut | null;
-  onResult: (r: NewRunOut) => void;
+  shifts: ShiftOut[];
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const priorities = usePriorities(weekStart, true);
+  const params = { path: { week_start: weekStart } };
 
-  const runMutation = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.POST("/weeks/{week_start}/schedule", {
-          params: { path: { week_start: weekStart } },
-          body: {},
-        }),
-      ),
-    onSuccess: (data) => {
-      onResult(data);
+  const generate = useMutation({
+    mutationFn: () => unwrap(api.POST("/weeks/{week_start}/options", { params })),
+  });
+
+  const apply = useMutation({
+    mutationFn: ({ seed, fingerprint }: OptionOut) =>
+      unwrap(api.POST("/weeks/{week_start}/options/apply", { params, body: { seed, fingerprint } })),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] });
       queryClient.invalidateQueries({ queryKey: ["warnings", weekStart] });
     },
   });
 
+  const found = generate.data;
+  const options = found?.options ?? [];
+  const wide = !apply.data && options.length > 1;
+
+  // Placements every option has. The others are marked, to compare by eye.
+  const key = (p: OptionOut["placements"][number]) => `${p.slot_id}:${p.person.employee_id}`;
+  const inAll = new Set(
+    options[0]?.placements
+      .map(key)
+      .filter((k) => options.every((o) => o.placements.some((p) => key(p) === k))),
+  );
+
+  function again() {
+    apply.reset();
+    generate.mutate();
+  }
+
   return (
     <Modal
-      opened={open}
+      opened
       onClose={onClose}
-      title="הרצת שיבוץ אוטומטי"
-      size="md"
+      title="שיבוץ אוטומטי"
+      size={wide ? `${options.length * 24}rem` : "md"}
     >
       <Stack>
-        {!result ? (
+        {apply.data ? (
+          <RunResult result={apply.data} shifts={shifts} onClose={onClose} />
+        ) : (
           <>
-            <Text size="sm">
-              הרצת השיבוץ תמלא עמדות פנויות ולא תשנה שיבוצים קיימים.
-            </Text>
-            {runMutation.error && (
+            {!found && !generate.isPending && (
+              <>
+                <Text size="sm">
+                  יחושבו עד שלוש אפשרויות למילוי העמדות הפנויות. שיבוצים קיימים לא משתנים, ושום
+                  דבר לא נשמר עד שמחילים אפשרות.
+                </Text>
+                <Group justify="flex-end">
+                  <Button variant="default" onClick={onClose}>
+                    ביטול
+                  </Button>
+                  <Button leftSection={<IconBolt size={16} />} onClick={again}>
+                    חשב אפשרויות
+                  </Button>
+                </Group>
+              </>
+            )}
+            {generate.isPending && (
+              <Group>
+                <Loader size="sm" />
+                <Text size="sm">מחשב אפשרויות…</Text>
+              </Group>
+            )}
+            {(generate.error || apply.error) && (
               <Alert color="red" icon={<IconAlertTriangle size={16} />}>
-                {messageFor(runMutation.error)}
+                {messageFor(apply.error ?? generate.error)}
               </Alert>
             )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={onClose}>
-                ביטול
-              </Button>
-              <Button
-                leftSection={<IconBolt size={16} />}
-                loading={runMutation.isPending}
-                onClick={() => runMutation.mutate()}
-              >
-                הרץ
-              </Button>
-            </Group>
+            {found && found.not_submitted.length > 0 && (
+              <Alert color="yellow" title="לא שלחו שבועם" icon={<IconAlertTriangle size={16} />}>
+                {found.not_submitted.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
+              </Alert>
+            )}
+            {found && options.length === 0 && <Text size="sm">אין עמדות פנויות לשיבוץ</Text>}
+            {options.length > 0 && (
+              <>
+                <Text size="sm">
+                  {options.length === 1
+                    ? "נמצאה אפשרות אחת בלבד."
+                    : "שיבוצים שלא מופיעים בכל האפשרויות מסומנים בצהוב."}{" "}
+                  מוצגים רק השיבוצים החדשים.
+                </Text>
+                <SimpleGrid cols={{ base: 1, md: options.length }}>
+                  {options.map((option, index) => (
+                    <OptionCard
+                      key={option.seed}
+                      number={index + 1}
+                      option={option}
+                      shifts={shifts}
+                      priorities={priorities.data?.priorities ?? []}
+                      isShared={(p) => inAll.has(key(p))}
+                      applying={apply.isPending && apply.variables?.seed === option.seed}
+                      disabled={apply.isPending}
+                      onApply={() => apply.mutate(option)}
+                    />
+                  ))}
+                </SimpleGrid>
+              </>
+            )}
+            {(found || generate.error) && (
+              <Group justify="flex-end">
+                <Button variant="default" onClick={onClose}>
+                  סגור
+                </Button>
+                <Button variant="light" disabled={apply.isPending} onClick={again}>
+                  חשב מחדש
+                </Button>
+              </Group>
+            )}
           </>
-        ) : (
-          <RunResult result={result} onClose={onClose} />
         )}
       </Stack>
     </Modal>
-  );
-}
-
-function RunResult({ result, onClose }: { result: NewRunOut; onClose: () => void }) {
-  return (
-    <Stack>
-      <Group>
-        <Badge color="green" size="lg">
-          שובצו {result.filled_count} עמדות
-        </Badge>
-        {result.timed_out && (
-          <Badge color="orange" size="lg">
-            הופסק בזמן
-          </Badge>
-        )}
-      </Group>
-
-      {result.not_submitted.length > 0 && (
-        <Alert color="yellow" title="לא שלחו שבועם" icon={<IconAlertTriangle size={16} />}>
-          {result.not_submitted.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
-        </Alert>
-      )}
-
-      {result.missing.length > 0 && (
-        <div>
-          <Text size="sm" fw={600} c="red" mb="xs">
-            עמדות חסרות ({result.missing.length})
-          </Text>
-          <Stack gap="xs">
-            {result.missing.map((m) => (
-              <div key={`${m.shift_id}-${m.slot_id}`}>
-                <Text size="sm">
-                  משמרת {m.shift_id} — {ROLE[m.job_role] ?? m.job_role} עמדה {m.position}
-                  {m.reason === "time_limit" && (
-                    <Badge color="gray" size="xs" ms="xs">
-                      לא הגיע לעמדה זו
-                    </Badge>
-                  )}
-                </Text>
-                {m.options.length > 0 && (
-                  <Text size="xs" c="dimmed">
-                    אפשרויות: {m.options.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
-                  </Text>
-                )}
-              </div>
-            ))}
-          </Stack>
-        </div>
-      )}
-
-      {result.missing.length === 0 && (
-        <Alert color="green">כל העמדות שובצו בהצלחה</Alert>
-      )}
-
-      <Button onClick={onClose} mt="sm">
-        סגור
-      </Button>
-    </Stack>
   );
 }

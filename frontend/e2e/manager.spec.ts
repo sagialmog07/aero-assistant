@@ -21,13 +21,14 @@ test.describe("Manager — plan and scheduler", () => {
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test("manager can run the scheduler and get a result", async ({ page }) => {
-    await page.goto("/weeks/current/plan");
+  test("manager can compute roster options", async ({ page }) => {
+    await page.goto("/weeks/next/plan");
     await page.getByRole("button", { name: /הרץ שיבוץ/i }).click();
-    // Scheduler result panel or the button itself changes — wait for any response feedback
-    await expect(
-      page.getByText(/הרץ|בוצע|אין שיבוצים|שגיאה/i).first(),
-    ).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "חשב אפשרויות" }).click();
+    // Options, or nothing left to fill: either way the server answered.
+    await expect(page.getByRole("dialog").getByRole("button", { name: "חשב מחדש" })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test("manager can open the constraints overview", async ({ page }) => {
