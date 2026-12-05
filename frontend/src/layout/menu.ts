@@ -24,6 +24,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
         items: [
           { label: "תכנון שבועי", path: "/weeks/current/plan" },
           { label: "אילוצי עובדים", path: "/weeks/current/constraints" },
+          { label: "המשמרות שלי", path: "/weeks/current/mine" },
         ],
       },
       {
@@ -32,6 +33,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
           { label: "דרישות לקוח", path: "/weeks/next/demand" },
           { label: "תכנון שבועי", path: "/weeks/next/plan" },
           { label: "אילוצי עובדים", path: "/weeks/next/constraints" },
+          { label: "המשמרות שלי", path: "/weeks/next/mine" },
         ],
       },
       {
@@ -63,6 +65,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
       title: "שבוע נוכחי",
       items: [
         { label: "תכנון שבועי", path: "/weeks/current/roster" },
+        { label: "המשמרות שלי", path: "/weeks/current/mine" },
         { label: "האילוצים שלי", path: "/me/weeks/current" },
       ],
     },
@@ -70,6 +73,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
       title: "שבוע הבא",
       items: [
         { label: "תכנון שבועי", path: "/weeks/next/roster" },
+        { label: "המשמרות שלי", path: "/weeks/next/mine" },
         { label: "האילוצים שלי", path: "/me/weeks/next" },
       ],
     },
