@@ -76,7 +76,7 @@ npm audit --audit-level=high               # known vulnerabilities
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.
 - **מושבת (deactivated):** an employee who left. They cannot log in and are not scheduled, but stay in past rosters. Different from blocked, which stops app access only.
-- **הצעות לאיוש (staffing suggestions):** an optional AI add-on (D10). For a missing slot it lists who to ask; the AI only orders people the rules already allow and never assigns. Uses RAG over the **managers' guide (מדריך)** and past **outcomes** (asked: agreed / declined).
+- **הצעות לאיוש (staffing suggestions):** an optional add-on (D10). For a missing slot it lists who to ask, from the rules alone. No AI: that part was dropped on 2026-12-05.
 - **רכב (vehicle):** has a name, plate number and required license. Workers report kilometers; a reading is official only after a manager approves it.
 - **אילוץ (constraint):** a time window in which an employee cannot be scheduled. Has a reason and free-text detail.
 - **היעדרות (absence):** a future personal absence such as a vacation. Requires a manager's approval; only approved ones block scheduling. Separate from the weekly constraints.

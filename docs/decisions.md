@@ -108,6 +108,8 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 **Decided:** 2026-11-29. Refines D2's "possible later use" of an LLM.
 
+**Dropped:** 2026-12-05, by the owner. No AI, no RAG and no pgvector will be built, and nothing is sent to an outside AI service. The list of whom to ask from the rules alone stays. What follows is kept as the record of the earlier plan.
+
 - When a position is missing, an optional feature suggests who to ask: free people first, then (after the roster is placed) people whose constraint looks minor.
 - **The AI never assigns and never filters.** Code picks the people the hard rules allow; the AI only orders the constrained ones and explains why. A wrong or manipulated answer can change the order, never break a rule.
 - **RAG:** the manager's written guide ("medical appointments are fixed") and past outcomes ("asked: agreed") are embedded and stored in Postgres with **pgvector**. For each request, the closest ones are retrieved and given to the model. Why: the model learns this department's own sense of what can move, and gets better as outcomes are recorded, with no training.
@@ -136,9 +138,8 @@ The owner's limit for all outside services is $30 a month.
 | Render Starter | production web app, API and jobs | about $7 |
 | Render free instance | staging | $0 |
 | Neon free plan | database: production, plus a staging branch | $0 |
-| Anthropic API | staffing suggestions (D10), spending limit set to $5 | $0 to $5 |
 
-Prices are estimates without tax; check them before paying. About $18 stays in reserve, first of all for restoring data (below).
+Prices are estimates without tax; check them before paying. About $23 stays in reserve, first of all for restoring data (below).
 
 - **One process:** the job worker runs inside the web process, not as a separate service. The queue stays in Postgres with `FOR UPDATE SKIP LOCKED`, so D8's reasons still hold: jobs survive a restart, and two processes (also the two that overlap during a release) never take the same job.
 - **No constant polling:** the worker sleeps until the next job is due, and a job added by a request wakes it, so the free database can sleep. A rare safety check catches jobs added from outside the app. Monitoring must not query the database every few minutes.
