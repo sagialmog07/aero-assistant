@@ -4,6 +4,10 @@ from typing import Any
 
 from app.models import DriverLicense, Employee, PermissionRole
 
+# The vehicle that `NEW_SHIFT` goes out with; the `shift_car` fixture creates it. A fixed id,
+# high enough that the database never hands it out by itself during a test.
+SHIFT_CAR_ID = 9001
+
 
 def make_employee(**overrides: Any) -> Employee:
     """A valid operator. Each test changes only the fields it is about."""

@@ -1935,7 +1935,7 @@ export interface components {
         };
         /**
          * ChangedShift
-         * @description Everything the shift form shows, except the vehicles.
+         * @description Everything the shift form shows. Without `vehicles`, they stay as they are.
          */
         ChangedShift: {
             /**
@@ -1950,9 +1950,13 @@ export interface components {
             landing_at: string;
             /** Location */
             location?: string | null;
+            /** Notes */
+            notes?: string | null;
             /** Operators */
             operators: number;
             platform: components["schemas"]["Platform"];
+            /** Project Number */
+            project_number?: string | null;
             /**
              * Report At
              * Format: date-time
@@ -1967,6 +1971,8 @@ export interface components {
             takeoff_at: string;
             /** Technicians */
             technicians: number;
+            /** Vehicles */
+            vehicles?: components["schemas"]["VehicleChoice"][] | null;
             /** Version */
             version: number;
         };
@@ -2491,7 +2497,7 @@ export interface components {
          * @description With `shift_type_id`, the type fills platform and crew; any given here override it.
          *
          *     Without it, `platform`, `operators` and `technicians` are required. Both counts
-         *     include the lead. Without `vehicles`, the shift needs one regular and one C1 vehicle.
+         *     include the lead. At least one vehicle is required.
          */
         NewShift: {
             /** End At */
@@ -2500,9 +2506,13 @@ export interface components {
             landing_at?: string | null;
             /** Location */
             location?: string | null;
+            /** Notes */
+            notes?: string | null;
             /** Operators */
             operators?: number | null;
             platform?: components["schemas"]["Platform"] | null;
+            /** Project Number */
+            project_number?: string | null;
             /**
              * Report At
              * Format: date-time
@@ -2517,7 +2527,7 @@ export interface components {
             /** Technicians */
             technicians?: number | null;
             /** Vehicles */
-            vehicles?: components["schemas"]["VehicleChoice"][] | null;
+            vehicles: components["schemas"]["VehicleChoice"][];
         };
         /** NewVehicle */
         NewVehicle: {
@@ -2982,9 +2992,13 @@ export interface components {
             landing_at: string;
             /** Location */
             location: string;
+            /** Notes */
+            notes: string | null;
             platform: components["schemas"]["Platform"];
             /** Positions */
             positions: components["schemas"]["PositionOut"][];
+            /** Project Number */
+            project_number: string | null;
             /**
              * Report At
              * Format: date-time
@@ -3033,6 +3047,8 @@ export interface components {
             /** Id */
             id: number;
             license_required: components["schemas"]["VehicleLicense"];
+            /** Note */
+            note: string | null;
             /** Vehicle Id */
             vehicle_id: number | null;
             /** Vehicle Name */
@@ -3287,12 +3303,13 @@ export interface components {
         };
         /**
          * VehicleChoice
-         * @description Either a saved vehicle, or only the license it will need (chosen later).
+         * @description A saved vehicle, with an optional note for this shift.
          */
         VehicleChoice: {
-            license_required?: components["schemas"]["VehicleLicense"] | null;
+            /** Note */
+            note?: string | null;
             /** Vehicle Id */
-            vehicle_id?: number | null;
+            vehicle_id: number;
         };
         /**
          * VehicleLicense

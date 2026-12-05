@@ -19,6 +19,8 @@ const SHIFT = {
   landing_at: `${weekStart}T13:00:00+02:00`,
   end_at: `${weekStart}T14:00:00+02:00`,
   joint_mission_id: null,
+  project_number: null,
+  notes: null,
   positions: [
     { slot_id: 1, job_role: "operator", position: 1, person: null, missing: true },
     { slot_id: 2, job_role: "technician", position: 1, person: null, missing: true },
@@ -35,6 +37,16 @@ const MAGEN = {
   flight_minutes: 540,
   to_end_minutes: 180,
   retired: false,
+};
+
+const DMAX = {
+  id: 5,
+  version: 1,
+  name: "דימקס",
+  plate_number: "334",
+  license_required: "c1",
+  updated_at: null,
+  updated_by: null,
 };
 
 describe("the shift form", () => {
@@ -63,6 +75,8 @@ describe("the shift form", () => {
         version: 4,
         platform: "2c",
         site_id: 3,
+        project_number: "",
+        notes: "",
         operators: 1,
         technicians: 1,
         report_at: after(0),
@@ -71,5 +85,56 @@ describe("the shift form", () => {
         end_at: after(15),
       }),
     );
+  });
+
+  it("saves the project number, notes and a chosen vehicle with its note", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
+      "GET /shift-types": { body: [] },
+      "GET /sites": { body: [] },
+      "GET /vehicles": { body: { vehicles: [DMAX], next_after_id: null } },
+      "PUT /shifts/10": { body: { shifts: [SHIFT], to_ask: [] } },
+    });
+    openApp("/weeks/next/demand");
+
+    // The shift has no vehicle yet, and says so.
+    expect(await screen.findByText("רכב לא נבחר")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "ערוך" }));
+    const form = await screen.findByRole("dialog");
+    await userEvent.type(within(form).getByLabelText("מספר פרויקט"), "277");
+    await userEvent.type(within(form).getByLabelText("הערות למשמרת"), "חתימה על ציוד");
+    await userEvent.click(within(form).getByRole("button", { name: "הוסף רכב" }));
+    await userEvent.click(within(form).getByRole("combobox", { name: "רכב 1" }));
+    await userEvent.click(await screen.findByRole("option", { name: /דימקס/, hidden: true }));
+    await userEvent.type(within(form).getByLabelText("הערה לרכב 1"), "לחבר קרון");
+    await userEvent.click(within(form).getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toMatchObject({
+        project_number: "277",
+        notes: "חתימה על ציוד",
+        vehicles: [{ vehicle_id: 5, note: "לחבר קרון" }],
+      }),
+    );
+  });
+
+  it("does not save a vehicle row with no vehicle", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
+      "GET /shift-types": { body: [] },
+      "GET /sites": { body: [] },
+      "GET /vehicles": { body: { vehicles: [DMAX], next_after_id: null } },
+    });
+    openApp("/weeks/next/demand");
+
+    await userEvent.click(await screen.findByRole("button", { name: "ערוך" }));
+    const form = await screen.findByRole("dialog");
+    await userEvent.click(within(form).getByRole("button", { name: "הוסף רכב" }));
+    await userEvent.click(within(form).getByRole("button", { name: "שמור" }));
+
+    expect(await within(form).findByText(/בחרו רכב לכל שורה/)).toBeInTheDocument();
+    expect(sent.some((request) => request.method === "PUT")).toBe(false);
   });
 });

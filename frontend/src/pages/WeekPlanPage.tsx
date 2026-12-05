@@ -22,6 +22,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
+import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
 import { PrioritiesPanel } from "../weeks/Priorities";
 import { PublicationVersionsButton } from "../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../weeks/RunScheduler";
@@ -307,6 +308,7 @@ function ShiftPlanCard({
           <Badge size="sm" variant="light">
             {PLATFORM[shift.platform] ?? shift.platform}
           </Badge>
+          <NoVehicleBadge shift={shift} />
         </Group>
         <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
           {shift.location}

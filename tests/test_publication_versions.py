@@ -16,6 +16,8 @@ from tests.test_publication_api import WEEK_START
 from tests.test_shifts_api import create
 from tests.test_users_api import log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 VERSIONS = f"/weeks/{WEEK_START}/publications"
 
 

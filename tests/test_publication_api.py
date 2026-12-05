@@ -12,6 +12,8 @@ from tests.approvals import approve_all_through_the_api
 from tests.test_shifts_api import WEEK, create
 from tests.test_users_api import log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 # A Sunday in WEEK so the week-start check passes (WEEK is 2027-01-10, a Sunday).
 WEEK_START = WEEK.isoformat() if hasattr(WEEK, "isoformat") else str(WEEK)
 

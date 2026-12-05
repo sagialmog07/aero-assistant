@@ -17,6 +17,8 @@ from app.features.staffing_suggestions import install
 from app.models import Employee, EmployeeConstraint, PermissionRole, UserAccount
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 REPORT = datetime.fromisoformat(NEW_SHIFT["report_at"])
 END = datetime.fromisoformat(NEW_SHIFT["end_at"])
 
