@@ -13,7 +13,10 @@ from sqlalchemy.orm import Session
 from app.local_time import LOCAL_ZONE
 from app.models import AuditEntry, PermissionRole, Site
 from app.services import sites
+from tests.factories import SHIFT_CAR_ID
 from tests.test_users_api import NEW_SHIFT, SITE, log_in, new_client, new_user
+
+pytestmark = pytest.mark.usefixtures("shift_car")
 
 # NEW_SHIFT is on 12 January. The clock starts before it.
 START = datetime(2026, 12, 28, 12, 0, tzinfo=LOCAL_ZONE)
@@ -22,6 +25,7 @@ AT_A_SITE: dict[str, Any] = {
     "operators": 2,
     "technicians": 2,
     "report_at": "2027-01-12T11:00:00+02:00",
+    "vehicles": [{"vehicle_id": SHIFT_CAR_ID}],
 }
 
 

@@ -10,6 +10,17 @@ from app.models.vehicle import VehicleLicense
 # The lead is always the first position: shift manager or technical lead.
 LEAD_POSITION = 1
 
+PROJECT_NUMBER_LENGTH = 20
+SHIFT_NOTES_LENGTH = 300
+VEHICLE_NOTE_LENGTH = 200
+
+
+def _text_check(column: str, length: int) -> CheckConstraint:
+    """Free text that may be left empty, but then as no value at all."""
+    return CheckConstraint(
+        f"char_length({column}) <= {length} AND trim({column}) <> ''", name=f"{column}_text"
+    )
+
 
 class JointMission(Base):
     """A mission with two platforms, entered as one shift per platform."""
@@ -37,6 +48,9 @@ class ShiftDemand(Base):
     # The site, if one was chosen. `location` then holds its name.
     site_id: Mapped[int | None] = mapped_column(ForeignKey("site.id"), index=True)
     location: Mapped[str]
+    project_number: Mapped[str | None]
+    # Shown to the whole crew, such as what to sign for before leaving.
+    notes: Mapped[str | None]
     # Stored with a time zone, as full dates, so a shift may cross midnight.
     report_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     takeoff_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -65,6 +79,8 @@ class ShiftDemand(Base):
         # Lets an assignment's copy of the times be a foreign key (see assignment.py).
         UniqueConstraint("id", "report_at", "end_at"),
         CheckConstraint("trim(location) <> ''", name="location_not_blank"),
+        _text_check("project_number", PROJECT_NUMBER_LENGTH),
+        _text_check("notes", SHIFT_NOTES_LENGTH),
         CheckConstraint(
             "(cancelled_at IS NULL) = (cancelled_by_id IS NULL)",
             name="cancellation_records_who_and_when",
@@ -88,12 +104,17 @@ class ShiftVehicle(Base):
     license_required: Mapped[VehicleLicense] = mapped_column(
         text_enum(VehicleLicense, "license_required")
     )
+    # For this shift only, such as "connect the operating trailer".
+    note: Mapped[str | None]
     version: Mapped[int] = mapped_column()
 
     __mapper_args__ = {"version_id_col": version}
 
     # Rows with no vehicle chosen yet are not counted as duplicates of each other.
-    __table_args__ = (UniqueConstraint("shift_demand_id", "vehicle_id"),)
+    __table_args__ = (
+        UniqueConstraint("shift_demand_id", "vehicle_id"),
+        _text_check("note", VEHICLE_NOTE_LENGTH),
+    )
 
 
 class RosterSlot(Base):

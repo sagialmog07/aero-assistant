@@ -13,6 +13,8 @@ from app.models import PermissionRole
 from app.services import scheduling
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
+pytestmark = pytest.mark.usefixtures("shift_car")
+
 WEEK = "2027-01-10"  # the week of NEW_SHIFT
 
 
