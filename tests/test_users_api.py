@@ -109,6 +109,13 @@ SHIFT_TYPE: dict[str, Any] = {
     "technicians_required": 2,
 }
 
+SITE: dict[str, Any] = {
+    "name": "Magen",
+    "to_takeoff_minutes": 180,
+    "flight_minutes": 540,
+    "to_end_minutes": 180,
+}
+
 NEW_SHIFT: dict[str, Any] = {
     "platform": "2c",
     "operators": 2,
@@ -165,6 +172,11 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ),
     ("GET", "/weeks/{week}/status", None),
     ("GET", "/weeks/{week}/limiting-employees", None),
+    ("GET", "/sites", None),
+    ("POST", "/sites", SITE),
+    ("PUT", "/sites/{site}", SITE | {"version": 1}),
+    ("POST", "/sites/{site}/retire?version=1", None),
+    ("POST", "/sites/{site}/restore?version=1", None),
     ("GET", "/shift-types", None),
     ("POST", "/shift-types", SHIFT_TYPE),
     ("PUT", "/shift-types/{type}", SHIFT_TYPE | {"version": 1}),
@@ -237,6 +249,7 @@ def test_only_a_general_manager_may_use_these_requests(
         run=1,
         priority=1,
         number=1,
+        site=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -278,6 +291,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 run="{run_id}",
                 priority="{priority_id}",
                 number="{number}",
+                site="{site_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

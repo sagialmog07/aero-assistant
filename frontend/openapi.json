@@ -476,10 +476,17 @@
             "type": "string"
           },
           "location": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Location",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
           },
           "operators": {
             "maximum": 20.0,
@@ -494,6 +501,17 @@
             "format": "date-time",
             "title": "Report At",
             "type": "string"
+          },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
           },
           "takeoff_at": {
             "format": "date-time",
@@ -514,7 +532,6 @@
         "required": [
           "version",
           "platform",
-          "location",
           "report_at",
           "takeoff_at",
           "landing_at",
@@ -562,6 +579,48 @@
           "version"
         ],
         "title": "ChangedShiftType",
+        "type": "object"
+      },
+      "ChangedSite": {
+        "additionalProperties": false,
+        "properties": {
+          "flight_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Flight Minutes",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "to_end_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "To End Minutes",
+            "type": "integer"
+          },
+          "to_takeoff_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "To Takeoff Minutes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "to_takeoff_minutes",
+          "flight_minutes",
+          "to_end_minutes",
+          "version"
+        ],
+        "title": "ChangedSite",
         "type": "object"
       },
       "ChangedVehicle": {
@@ -1806,20 +1865,41 @@
         "description": "With `shift_type_id`, the type fills platform and crew; any given here override it.\n\nWithout it, `platform`, `operators` and `technicians` are required. Both counts\ninclude the lead. Without `vehicles`, the shift needs one regular and one C1 vehicle.",
         "properties": {
           "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End At"
           },
           "landing_at": {
-            "format": "date-time",
-            "title": "Landing At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing At"
           },
           "location": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Location",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
           },
           "operators": {
             "anyOf": [
@@ -1860,10 +1940,28 @@
             ],
             "title": "Shift Type Id"
           },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
           "takeoff_at": {
-            "format": "date-time",
-            "title": "Takeoff At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takeoff At"
           },
           "technicians": {
             "anyOf": [
@@ -1895,11 +1993,7 @@
           }
         },
         "required": [
-          "location",
-          "report_at",
-          "takeoff_at",
-          "landing_at",
-          "end_at"
+          "report_at"
         ],
         "title": "NewShift",
         "type": "object"
@@ -3116,6 +3210,17 @@
             ],
             "title": "Shift Type Id"
           },
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
           "takeoff_at": {
             "format": "date-time",
             "title": "Takeoff At",
@@ -3138,6 +3243,7 @@
           "version",
           "shift_type_id",
           "platform",
+          "site_id",
           "location",
           "report_at",
           "takeoff_at",
@@ -3564,6 +3670,86 @@
           "person"
         ],
         "title": "SingleDriverOut",
+        "type": "object"
+      },
+      "SiteFields": {
+        "additionalProperties": false,
+        "properties": {
+          "flight_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Flight Minutes",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "to_end_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "To End Minutes",
+            "type": "integer"
+          },
+          "to_takeoff_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "To Takeoff Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "to_takeoff_minutes",
+          "flight_minutes",
+          "to_end_minutes"
+        ],
+        "title": "SiteFields",
+        "type": "object"
+      },
+      "SiteOut": {
+        "properties": {
+          "flight_minutes": {
+            "title": "Flight Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "to_end_minutes": {
+            "title": "To End Minutes",
+            "type": "integer"
+          },
+          "to_takeoff_minutes": {
+            "title": "To Takeoff Minutes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "to_takeoff_minutes",
+          "flight_minutes",
+          "to_end_minutes",
+          "retired"
+        ],
+        "title": "SiteOut",
         "type": "object"
       },
       "Subscription": {
@@ -8530,6 +8716,329 @@
           }
         },
         "summary": "Reject Signup",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/sites": {
+      "get": {
+        "description": "Sorted by name. Few enough that no paging is needed.",
+        "operationId": "list_sites_sites_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "retired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Retired",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteOut"
+                  },
+                  "title": "Response List Sites Sites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sites",
+        "tags": [
+          "managers"
+        ]
+      },
+      "post": {
+        "operationId": "create_site_sites_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Site",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/sites/{site_id}": {
+      "put": {
+        "operationId": "change_site_sites__site_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedSite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Site",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/sites/{site_id}/restore": {
+      "post": {
+        "operationId": "restore_site_sites__site_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Site",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/sites/{site_id}/retire": {
+      "post": {
+        "operationId": "retire_site_sites__site_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Site",
         "tags": [
           "managers"
         ]

@@ -33,9 +33,11 @@ from app.models import (
     Platform,
     RosterSlot,
     ShiftDemand,
+    Site,
     Vehicle,
     VehicleLicense,
 )
+from app.services import sites
 from app.services.assignments import (
     CancelledShiftError,
     OverlapError,
@@ -71,6 +73,7 @@ class Details:
     end_at: datetime
     operators: int
     technicians: int
+    site: Site | None = None  # when given, its name replaces `location`
 
 
 @dataclass(frozen=True)
@@ -280,7 +283,12 @@ def change_shift(
     session: Session, manager: Employee, shift: ShiftDemand, details: Details
 ) -> ChangeResult:
     require_manager(manager)
+    if details.site is not None:
+        sites.lock_for_use(session, details.site)  # before the shift lock
     partner = _lock_with_partner(session, shift)
+    # A retired site the shift already has may stay.
+    if details.site is not None and details.site.id != shift.site_id:
+        sites.require_in_use(session, details.site)
     if details.operators < 1 or details.technicians < 1:
         raise InvalidShiftError("a shift needs a shift manager and a technical lead")
 
@@ -330,7 +338,8 @@ def change_shift(
         _resize(session, shift, slot_role, size)
 
     shift.platform = details.platform
-    shift.location = details.location.strip()
+    shift.site_id = None if details.site is None else details.site.id
+    shift.location = (details.location if details.site is None else details.site.name).strip()
     shift.takeoff_at = details.takeoff_at
     shift.landing_at = details.landing_at
     for row in moved or [shift]:

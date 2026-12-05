@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { changeTime, fillFromSite, type TimeField } from "./siteTimes";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type ShiftTypeOut = components["schemas"]["ShiftTypeOut"];
@@ -39,6 +40,7 @@ interface VehicleRow {
 interface FormValues {
   shift_type_id: string | null;
   platform: string | null;
+  site_id: string | null;
   location: string;
   operators: number | string;
   technicians: number | string;
@@ -54,6 +56,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
     return {
       shift_type_id: null,
       platform: null,
+      site_id: null,
       location: "",
       operators: 1,
       technicians: 1,
@@ -67,6 +70,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
   return {
     shift_type_id: shift.shift_type_id ? String(shift.shift_type_id) : null,
     platform: shift.platform,
+    site_id: shift.site_id ? String(shift.site_id) : null,
     location: shift.location,
     operators: shift.positions.filter((p) => p.job_role === "operator").length,
     technicians: shift.positions.filter((p) => p.job_role === "technician").length,
@@ -78,31 +82,33 @@ function initialValues(shift: ShiftOut | null): FormValues {
   };
 }
 
-export function ShiftFormModal({
-  weekStart,
-  open,
-  shift,
-  onClose,
-}: {
+interface Props {
   weekStart: string;
-  open: boolean;
   shift: ShiftOut | null;
   onClose: () => void;
-}) {
+}
+
+export function ShiftFormModal({ open, ...props }: Props & { open: boolean }) {
+  // A new form each time one opens: a form reads its starting values only once.
+  return open ? <ShiftForm key={props.shift?.id ?? "new"} {...props} /> : null;
+}
+
+function ShiftForm({ weekStart, shift, onClose }: Props) {
   const queryClient = useQueryClient();
 
   const shiftTypes = useQuery({
     queryKey: ["shift-types"],
     queryFn: () => unwrap(api.GET("/shift-types")),
-    enabled: open,
+  });
+
+  const sites = useQuery({
+    queryKey: ["sites", { retired: false }],
+    queryFn: () => unwrap(api.GET("/sites", { params: { query: { retired: false } } })),
   });
 
   const form = useForm<FormValues>({
     initialValues: initialValues(shift),
   });
-
-  // Reset when shift or open changes
-  const key = `${open}-${shift?.id ?? "new"}-${shift?.version ?? 0}`;
 
   const createMutation = useMutation({
     mutationFn: (values: FormValues) => {
@@ -117,7 +123,7 @@ export function ShiftFormModal({
           api.POST("/shifts", {
             body: {
               shift_type_id: Number(values.shift_type_id),
-              location: values.location,
+              ...placeBody(values),
               ...times,
               vehicles: vehiclesBody(values.vehicles),
             },
@@ -130,7 +136,7 @@ export function ShiftFormModal({
             platform: values.platform as "2c" | "3b",
             operators: Number(values.operators),
             technicians: Number(values.technicians),
-            location: values.location,
+            ...placeBody(values),
             ...times,
             vehicles: vehiclesBody(values.vehicles),
           },
@@ -151,7 +157,7 @@ export function ShiftFormModal({
           body: {
             version: shift!.version,
             platform: values.platform as "2c" | "3b",
-            location: values.location,
+            ...placeBody(values),
             operators: Number(values.operators),
             technicians: Number(values.technicians),
             report_at: values.report_at!.toISOString(),
@@ -184,10 +190,34 @@ export function ShiftFormModal({
 
   const noType = !form.values.shift_type_id;
 
+  // The shift's own site stays in the list even after it was retired.
+  const siteOptions = (sites.data ?? []).map((s) => ({ value: String(s.id), label: s.name }));
+  if (shift?.site_id && sites.data && !sites.data.some((s) => s.id === shift.site_id)) {
+    siteOptions.push({ value: String(shift.site_id), label: shift.location });
+  }
+  const siteOf = (id: string | null) => sites.data?.find((s) => String(s.id) === id);
+  const site = siteOf(form.values.site_id);
+
+  function chooseSite(id: string | null) {
+    const chosen = siteOf(id);
+    // The site last: the filled times carry the form as it was before this choice.
+    form.setValues({ ...(chosen ? fillFromSite(chosen, form.values) : {}), site_id: id });
+  }
+
+  function timeProps(field: TimeField) {
+    return {
+      ...form.getInputProps(field),
+      // The picker answers with text such as "2027-01-12 11:00:00", in local time.
+      onChange: (value: unknown) =>
+        form.setValues(
+          changeTime(site, form.values, field, value ? new Date(value as string) : null),
+        ),
+    };
+  }
+
   return (
     <Modal
-      key={key}
-      opened={open}
+      opened
       onClose={onClose}
       title={shift ? "עריכת משמרת" : "משמרת חדשה"}
       size="lg"
@@ -243,26 +273,38 @@ export function ShiftFormModal({
             />
           </Group>
 
-          <TextInput
-            label="מיקום"
-            placeholder="שם האתר"
-            required
-            maxLength={100}
-            {...form.getInputProps("location")}
+          <Select
+            label="אתר"
+            placeholder="בחרו אתר"
+            description="האתר ממלא את שעות ההמראה, הנחיתה והסיום לפי שעת ההתייצבות"
+            data={siteOptions}
+            rightSection={sites.isLoading ? <Loader size="xs" /> : undefined}
+            clearable
+            value={form.values.site_id}
+            onChange={chooseSite}
           />
+          {!form.values.site_id && (
+            <TextInput
+              label="מיקום"
+              placeholder="או כתבו מקום שאינו ברשימה"
+              required
+              maxLength={100}
+              {...form.getInputProps("location")}
+            />
+          )}
 
           <Group grow>
             <DateTimePicker
               label="התייצבות"
               required
               valueFormat="DD/MM/YYYY HH:mm"
-              {...form.getInputProps("report_at")}
+              {...timeProps("report_at")}
             />
             <DateTimePicker
               label="המראה"
               required
               valueFormat="DD/MM/YYYY HH:mm"
-              {...form.getInputProps("takeoff_at")}
+              {...timeProps("takeoff_at")}
             />
           </Group>
           <Group grow>
@@ -270,15 +312,26 @@ export function ShiftFormModal({
               label="נחיתה"
               required
               valueFormat="DD/MM/YYYY HH:mm"
-              {...form.getInputProps("landing_at")}
+              {...timeProps("landing_at")}
             />
             <DateTimePicker
               label="סיום"
               required
               valueFormat="DD/MM/YYYY HH:mm"
-              {...form.getInputProps("end_at")}
+              {...timeProps("end_at")}
             />
           </Group>
+
+          {site && form.values.report_at && (
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              style={{ alignSelf: "flex-start" }}
+              onClick={() => form.setValues(fillFromSite(site, form.values))}
+            >
+              חשב מחדש לפי האתר
+            </Button>
+          )}
 
           {!shift && (
             <>
@@ -352,6 +405,11 @@ export function ShiftFormModal({
       </form>
     </Modal>
   );
+}
+
+/** A chosen site, or else the place as typed. */
+function placeBody(values: FormValues) {
+  return values.site_id ? { site_id: Number(values.site_id) } : { location: values.location };
 }
 
 function vehiclesBody(vehicles: VehicleRow[]) {

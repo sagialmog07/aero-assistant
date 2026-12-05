@@ -48,6 +48,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
           { label: "בקשות הרשמה", path: "/signups" },
           { label: "משתמשים", path: "/users" },
           { label: "סוגי משמרות", path: "/shift-types" },
+          { label: "אתרים", path: "/sites" },
           { label: "יומן פעולות", path: "/audit-log" },
         ],
       },

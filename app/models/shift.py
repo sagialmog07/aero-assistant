@@ -34,6 +34,8 @@ class ShiftDemand(Base):
     joint_mission_id: Mapped[int | None] = mapped_column(
         ForeignKey("joint_mission.id", ondelete="SET NULL")
     )
+    # The site, if one was chosen. `location` then holds its name.
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("site.id"), index=True)
     location: Mapped[str]
     # Stored with a time zone, as full dates, so a shift may cross midnight.
     report_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

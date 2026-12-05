@@ -24,6 +24,7 @@ from app.models.shift import (
 )
 from app.models.shift_type import ShiftType
 from app.models.shortfall import ContractShortfallApproval
+from app.models.site import MAX_SITE_MINUTES, Site
 from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
@@ -50,6 +51,7 @@ __all__ = [
     "JointMission",
     "LoginAttempt",
     "MAX_CERTIFIED_COUNT",
+    "MAX_SITE_MINUTES",
     "PermissionRole",
     "Platform",
     "PriorityKind",
@@ -62,6 +64,7 @@ __all__ = [
     "ShiftType",
     "ShiftVehicle",
     "SignupDay",
+    "Site",
     "UserAccount",
     "UserSession",
     "Vehicle",

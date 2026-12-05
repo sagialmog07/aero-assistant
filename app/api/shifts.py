@@ -27,10 +27,11 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
     ShiftType,
+    Site,
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, missions, shift_changes, shifts
+from app.services import assignments, missions, shift_changes, shifts, sites
 from app.services.shifts import Cancellation
 
 router = APIRouter(tags=["managers"])
@@ -78,16 +79,24 @@ class NewShift(BaseModel):
     platform: Platform | None = None
     operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
     technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
-    location: str = Field(min_length=1, max_length=LOCATION_LENGTH)
+    # Either a site, whose name becomes the location, or a location typed by hand.
+    site_id: int | None = None
+    location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
     report_at: Moment
-    takeoff_at: Moment
-    landing_at: Moment
-    end_at: Moment
+    # With a site, a time left out is filled from the site's durations.
+    takeoff_at: Moment | None = None
+    landing_at: Moment | None = None
+    end_at: Moment | None = None
     vehicles: list[VehicleChoice] | None = Field(default=None, max_length=MAX_VEHICLES)
 
     @model_validator(mode="after")
-    def _times_in_order(self) -> Self:
-        _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
+    def _place_and_times(self) -> Self:
+        if (self.site_id is None) == (self.location is None):
+            raise ValueError("give site_id or location")
+        if self.takeoff_at and self.landing_at and self.end_at:
+            _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
+        elif self.site_id is None:
+            raise ValueError("without a site all the times are required")
         return self
 
 
@@ -98,7 +107,8 @@ class ChangedShift(BaseModel):
 
     version: int
     platform: Platform
-    location: str = Field(min_length=1, max_length=LOCATION_LENGTH)
+    site_id: int | None = None
+    location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
     report_at: Moment
     takeoff_at: Moment
     landing_at: Moment
@@ -107,7 +117,9 @@ class ChangedShift(BaseModel):
     technicians: int = Field(ge=1, le=MAX_CREW)
 
     @model_validator(mode="after")
-    def _times_in_order(self) -> Self:
+    def _place_and_times(self) -> Self:
+        if (self.site_id is None) == (self.location is None):
+            raise ValueError("give site_id or location")
         _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
         return self
 
@@ -164,6 +176,7 @@ class ShiftOut(BaseModel):
     version: int
     shift_type_id: int | None
     platform: Platform
+    site_id: int | None
     location: str
     report_at: datetime
     takeoff_at: datetime
@@ -288,6 +301,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                 version=shift.version,
                 shift_type_id=shift.shift_type_id,
                 platform=shift.platform,
+                site_id=shift.site_id,
                 location=shift.location,
                 report_at=_local(shift.report_at),
                 takeoff_at=_local(shift.takeoff_at),
@@ -335,6 +349,15 @@ def _vehicles(database: Session, choices: list[VehicleChoice]) -> list[Vehicle |
             raise _not_found()
         result.append(vehicle)
     return result
+
+
+def _site(database: Session, site_id: int | None) -> Site | None:
+    if site_id is None:
+        return None
+    site = database.get(Site, site_id)
+    if site is None:
+        raise _not_found()
+    return site
 
 
 def _vehicle_twice() -> ApiError:
@@ -473,15 +496,27 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
         if shift_type is None:
             raise _not_found()
     vehicles = None if body.vehicles is None else _vehicles(database, body.vehicles)
+    site = _site(database, body.site_id)
+    takeoff_at, landing_at, end_at = body.takeoff_at, body.landing_at, body.end_at
+    if site is not None:
+        times = sites.default_times(
+            site, body.report_at, takeoff_at=takeoff_at, landing_at=landing_at, end_at=end_at
+        )
+        takeoff_at, landing_at, end_at = times.takeoff_at, times.landing_at, times.end_at
+    assert takeoff_at and landing_at and end_at  # without a site NewShift requires them
+    if not body.report_at <= takeoff_at <= landing_at <= end_at or body.report_at == end_at:
+        # Only possible when some times were given and the others filled from the site.
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "times_out_of_order")
     try:
         shift = shifts.create_shift(
             database,
             login.employee,
-            location=body.location,
+            location=body.location or "",
+            site=site,
             report_at=body.report_at,
-            takeoff_at=body.takeoff_at,
-            landing_at=body.landing_at,
-            end_at=body.end_at,
+            takeoff_at=takeoff_at,
+            landing_at=landing_at,
+            end_at=end_at,
             shift_type=shift_type,
             platform=body.platform,
             operators=body.operators,
@@ -543,7 +578,11 @@ def change_shift(
     the people to ask, and applies to both shifts of a two-platform mission.
     """
     shift = _find(database, shift_id, body.version)
-    details = shift_changes.Details(**body.model_dump(exclude={"version"}))
+    details = shift_changes.Details(
+        **body.model_dump(exclude={"version", "site_id", "location"}),
+        location=body.location or "",
+        site=_site(database, body.site_id),
+    )
     try:
         change = shift_changes.change_shift(database, login.employee, shift, details)
     except shift_changes.ChangeBlockedError as error:
