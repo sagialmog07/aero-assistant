@@ -28,6 +28,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -86,9 +87,35 @@ def run_week(
     """Fill the week's empty positions. `week_start` is a Sunday."""
     require_manager(manager)
     require_week_start(week_start)
+    take_scheduler_lock(session)
+    seed = new_seed() if seed is None else seed
+    prepared = prepare(session, week_start, seed)
+    return save_run(session, manager, prepared, solve(prepared.problem))
+
+
+def take_scheduler_lock(session: Session) -> None:
+    """Held until the transaction ends. Refuses instead of waiting."""
     if not session.scalar(select(func.pg_try_advisory_xact_lock(SCHEDULER_LOCK))):
         raise SchedulerBusyError
 
+
+def new_seed() -> int:
+    return secrets.randbelow(MAX_SEED + 1)
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """A week read from the database, ready to solve."""
+
+    week_start: date
+    # Slot id to its shift and position, for every position to fill.
+    empty: dict[int, tuple[ShiftDemand, RosterSlot]]
+    employees: list[Employee]
+    problem: Problem
+
+
+def prepare(session: Session, week_start: date, seed: int) -> Prepared:
+    """Read what the algorithm needs, locking the shifts and the people."""
     shifts = coming_shifts(session, week_start, lock=True)
     people = schedulable_people(session, lock=True)
     held = assignments_around(session, week_start, shifts)
@@ -96,8 +123,6 @@ def run_week(
     empty = {
         slot.id: (shift, slot) for shift in shifts for slot in shift.slots if slot.id not in taken
     }
-
-    seed = secrets.randbelow(MAX_SEED + 1) if seed is None else seed
     licenses = {person.id: person.driver_license.value for person in people}
     problem = Problem(
         slots=tuple(as_slot(shift, slot, held, licenses) for shift, slot in empty.values()),
@@ -106,9 +131,13 @@ def run_week(
         time_limit_seconds=get_settings().scheduler_time_limit_seconds,
         priorities=as_priorities(session, week_start, held),
     )
-    result = solve(problem)
-    suggestable = {person.id for person in people if may_be_suggested(person)}
-    _save_assignments(session, empty, result)
+    return Prepared(week_start, empty, people, problem)
+
+
+def save_run(session: Session, manager: Employee, prepared: Prepared, result: Result) -> RunOutcome:
+    """Save a result of `prepared` as a run: its assignments, notices and the log."""
+    week_start, empty, seed = prepared.week_start, prepared.empty, prepared.problem.seed
+    save_assignments(session, empty, result)
     changed = {empty[slot_id][0].id: empty[slot_id][0] for slot_id in result.assignments}
     rosters_changed(session, [changed[shift_id] for shift_id in sorted(changed)])
 
@@ -121,17 +150,7 @@ def run_week(
         filled_count=len(result.assignments),
         missing_count=len(result.missing),
         timed_out=result.timed_out,
-        missing=[
-            {
-                "shift_id": empty[entry.slot_id][0].id,
-                "slot_id": entry.slot_id,
-                "job_role": empty[entry.slot_id][1].job_role.value,
-                "position": empty[entry.slot_id][1].position,
-                "reason": entry.reason,
-                "options": [i for i in entry.options if i in suggestable],
-            }
-            for entry in result.missing
-        ],
+        missing=missing_entries(prepared, result),
     )
     session.add(run)
     session.flush()
@@ -154,6 +173,23 @@ def run_week(
 def find_run(session: Session, manager: Employee, run_id: int) -> ScheduleRun | None:
     require_manager(manager)
     return session.get(ScheduleRun, run_id)
+
+
+def missing_entries(prepared: Prepared, result: Result) -> list[dict[str, Any]]:
+    """The positions left empty, as a run stores them."""
+    suggestable = {person.id for person in prepared.employees if may_be_suggested(person)}
+    empty = prepared.empty
+    return [
+        {
+            "shift_id": empty[entry.slot_id][0].id,
+            "slot_id": entry.slot_id,
+            "job_role": empty[entry.slot_id][1].job_role.value,
+            "position": empty[entry.slot_id][1].position,
+            "reason": entry.reason,
+            "options": [i for i in entry.options if i in suggestable],
+        }
+        for entry in result.missing
+    ]
 
 
 def coming_shifts(session: Session, week_start: date, *, lock: bool) -> list[ShiftDemand]:
@@ -369,7 +405,7 @@ def as_priorities(
     return tuple(found)
 
 
-def _save_assignments(
+def save_assignments(
     session: Session, empty: dict[int, tuple[ShiftDemand, RosterSlot]], result: Result
 ) -> None:
     rows = []

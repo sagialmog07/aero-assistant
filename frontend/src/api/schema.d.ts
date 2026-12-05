@@ -1457,6 +1457,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Options
+         * @description Up to three ways to fill the week's empty positions. Nothing is saved.
+         */
+        post: operations["generate_options_weeks__week_start__options_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/options/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Option
+         * @description Save one of the generated options, recorded as a run.
+         */
+        post: operations["apply_option_weeks__week_start__options_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/priorities": {
         parameters: {
             query?: never;
@@ -1729,6 +1769,13 @@ export interface components {
          * @enum {string}
          */
         Algorithm: "greedy";
+        /** ApplyOption */
+        ApplyOption: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Seed */
+            seed: number;
+        };
         /**
          * ApprovalRequest
          * @description What the manager fills in. The fields of `accounts.EmployeeDetails`.
@@ -1790,6 +1837,15 @@ export interface components {
          * @enum {string}
          */
         ApprovalStatus: "pending" | "approved" | "rejected";
+        /** BelowContractOut */
+        BelowContractOut: {
+            /** Contract */
+            contract: number;
+            /** Held */
+            held: number;
+            person: components["schemas"]["PersonOut"];
+            reason: components["schemas"]["Reason"];
+        };
         /** BlockResponse */
         BlockResponse: {
             /** Upcoming Shifts */
@@ -2590,6 +2646,43 @@ export interface components {
             /** Weekend */
             weekend: number;
         };
+        /** OptionOut */
+        OptionOut: {
+            /** Below Contract */
+            below_contract: components["schemas"]["BelowContractOut"][];
+            /** Fingerprint */
+            fingerprint: string;
+            /** Missing */
+            missing: components["schemas"]["MissingOut"][];
+            /** Missing Drivers */
+            missing_drivers: components["schemas"]["MissingDriversOut"][];
+            /** Placements */
+            placements: components["schemas"]["PlacementOut"][];
+            /** Preferred Days Met */
+            preferred_days_met: number;
+            /** Priorities Met */
+            priorities_met: number;
+            /** Priorities Total */
+            priorities_total: number;
+            /** Seed */
+            seed: number;
+            /** Timed Out */
+            timed_out: boolean;
+            /** Unmet Priority Ids */
+            unmet_priority_ids: number[];
+        };
+        /** OptionsOut */
+        OptionsOut: {
+            /** Not Submitted */
+            not_submitted: components["schemas"]["PersonOut"][];
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /**
@@ -2690,6 +2783,17 @@ export interface components {
             shift_id: number;
             /** Short Breaks */
             short_breaks: components["schemas"]["ShortBreakOut"][];
+        };
+        /** PlacementOut */
+        PlacementOut: {
+            job_role: components["schemas"]["JobRole"];
+            person: components["schemas"]["PersonOut"];
+            /** Position */
+            position: number;
+            /** Shift Id */
+            shift_id: number;
+            /** Slot Id */
+            slot_id: number;
         };
         /**
          * Platform
@@ -6484,6 +6588,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LimitingEmployeeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_options_weeks__week_start__options_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_option_weeks__week_start__options_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyOption"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewRunOut"];
                 };
             };
             /** @description Validation Error */

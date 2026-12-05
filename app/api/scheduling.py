@@ -1,7 +1,7 @@
 """Running the scheduler, and the warnings about a week's roster. General managers only."""
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,7 +13,7 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
 from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
-from app.services import roster_warnings, scheduling, shortfalls
+from app.services import roster_options, roster_warnings, scheduling, shortfalls
 from app.services.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
@@ -67,12 +67,19 @@ def _person(employee: Employee) -> PersonOut:
     )
 
 
-def _run_out(database: Session, run: ScheduleRun) -> RunOut:
-    ids = {option for entry in run.missing for option in entry["options"]}
+def _missing(database: Session, entries: list[dict[str, Any]]) -> list[MissingOut]:
+    ids = {option for entry in entries for option in entry["options"]}
     people = {
         person.id: _person(person)
         for person in database.scalars(select(Employee).where(Employee.id.in_(ids)))
     }
+    return [
+        MissingOut(**(entry | {"options": [people[option] for option in entry["options"]]}))
+        for entry in entries
+    ]
+
+
+def _run_out(database: Session, run: ScheduleRun) -> RunOut:
     return RunOut(
         id=run.id,
         week_start=run.week_start,
@@ -82,10 +89,7 @@ def _run_out(database: Session, run: ScheduleRun) -> RunOut:
         ran_at=run.ran_at.astimezone(local_time.LOCAL_ZONE),
         filled_count=run.filled_count,
         timed_out=run.timed_out,
-        missing=[
-            MissingOut(**(entry | {"options": [people[option] for option in entry["options"]]}))
-            for entry in run.missing
-        ],
+        missing=_missing(database, run.missing),
     )
 
 
@@ -102,12 +106,7 @@ def run_scheduler(
         raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
     except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
-    result = NewRunOut(
-        **_run_out(database, outcome.run).model_dump(),
-        not_submitted=[_person(employee) for employee in outcome.not_submitted],
-    )
-    database.commit()
-    return result
+    return _new_run(database, outcome)
 
 
 @router.get("/schedule-runs/{run_id}")
@@ -218,6 +217,137 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
             NotSentOut(shift_id=w.shift_id, person=_person(w.employee)) for w in found.not_sent
         ],
     )
+
+
+# Options: several rosters to compare, and applying one
+
+
+class PlacementOut(BaseModel):
+    shift_id: int
+    slot_id: int
+    job_role: JobRole
+    position: int
+    person: PersonOut
+
+
+class BelowContractOut(BaseModel):
+    person: PersonOut
+    held: int
+    contract: int
+    reason: shortfalls.Reason
+
+
+class OptionOut(BaseModel):
+    # Send both back to apply this option.
+    seed: int
+    fingerprint: str
+    timed_out: bool
+    placements: list[PlacementOut]
+    missing: list[MissingOut]
+    # About the whole week as it would be with this option applied.
+    below_contract: list[BelowContractOut]
+    priorities_total: int
+    priorities_met: int
+    unmet_priority_ids: list[int]
+    missing_drivers: list[MissingDriversOut]
+    # About the positions this option fills.
+    preferred_days_met: int
+
+
+class OptionsOut(BaseModel):
+    week_start: Day
+    # Up to three, all different. Empty when the week has no position to fill.
+    options: list[OptionOut]
+    not_submitted: list[PersonOut]
+
+
+class ApplyOption(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    seed: int = Field(ge=0, le=scheduling.MAX_SEED)
+    fingerprint: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+def _option(database: Session, option: roster_options.Option) -> OptionOut:
+    unmet = [status.row.id for status in option.priorities if not status.met]
+    return OptionOut(
+        seed=option.seed,
+        fingerprint=option.fingerprint,
+        timed_out=option.timed_out,
+        placements=[
+            PlacementOut(
+                shift_id=p.shift.id,
+                slot_id=p.slot.id,
+                job_role=p.slot.job_role,
+                position=p.slot.position,
+                person=_person(p.employee),
+            )
+            for p in option.placements
+        ],
+        missing=_missing(database, option.missing),
+        below_contract=[
+            BelowContractOut(
+                person=_person(s.employee), held=s.held, contract=s.contract, reason=s.reason
+            )
+            for s in option.below_contract
+        ],
+        priorities_total=len(option.priorities),
+        priorities_met=len(option.priorities) - len(unmet),
+        unmet_priority_ids=unmet,
+        missing_drivers=[
+            MissingDriversOut(shift_id=w.shift_id, c1=w.c1, regular=w.regular)
+            for w in option.missing_drivers
+        ],
+        preferred_days_met=option.preferred_days_met,
+    )
+
+
+@router.post("/weeks/{week_start}/options")
+def generate_options(week_start: Day, login: ManagerLogin, database: DatabaseSession) -> OptionsOut:
+    """Up to three ways to fill the week's empty positions. Nothing is saved."""
+    try:
+        found = roster_options.generate(database, login.employee, week_start)
+    except scheduling.SchedulerBusyError:
+        raise ApiError(status.HTTP_409_CONFLICT, "schedule_running") from None
+    except scheduling.RosterChangedError:
+        raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    result = OptionsOut(
+        week_start=week_start,
+        options=[_option(database, option) for option in found.options],
+        not_submitted=[_person(employee) for employee in found.not_submitted],
+    )
+    return result  # never committed: generating saves nothing
+
+
+@router.post("/weeks/{week_start}/options/apply", status_code=status.HTTP_201_CREATED)
+def apply_option(
+    week_start: Day, body: ApplyOption, login: ManagerLogin, database: DatabaseSession
+) -> NewRunOut:
+    """Save one of the generated options, recorded as a run."""
+    try:
+        outcome = roster_options.apply(
+            database, login.employee, week_start, body.seed, body.fingerprint
+        )
+    except roster_options.OptionOutdatedError:
+        raise ApiError(status.HTTP_409_CONFLICT, "option_outdated") from None
+    except scheduling.SchedulerBusyError:
+        raise ApiError(status.HTTP_409_CONFLICT, "schedule_running") from None
+    except scheduling.RosterChangedError:
+        raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
+    except NotAWeekStartError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    return _new_run(database, outcome)
+
+
+def _new_run(database: Session, outcome: scheduling.RunOutcome) -> NewRunOut:
+    result = NewRunOut(
+        **_run_out(database, outcome.run).model_dump(),
+        not_submitted=[_person(employee) for employee in outcome.not_submitted],
+    )
+    database.commit()
+    return result
 
 
 # People below their contract, and the manager's ticks

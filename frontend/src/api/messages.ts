@@ -63,6 +63,7 @@ export const messages: Record<string, string> = {
   roster_changed: "השיבוץ השתנה בזמן ההרצה, ושום דבר לא נשמר. הריצו שוב",
   same_platform: "במשימה משותפת המשמרות צריכות להיות על פלטפורמות שונות",
   same_platform_in_mission: "במשימה משותפת המשמרות צריכות להיות על פלטפורמות שונות",
+  option_outdated: "הנתונים השתנו מאז שהאפשרויות חושבו, ושום דבר לא נשמר. חשבו אפשרויות מחדש",
   schedule_running: "שיבוץ אחר רץ כרגע. נסו שוב בעוד רגע",
   server_error: "תקלה בשרת. נסו שוב מאוחר יותר",
   shift_cancelled: "המשמרת בוטלה",
