@@ -5,6 +5,7 @@ makes code harder to change or impossible to remove, so the test fails instead.
 """
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -111,3 +112,10 @@ def test_each_listed_feature_installs_itself(monkeypatch: pytest.MonkeyPatch) ->
     features.install_enabled(app)
 
     assert installed == [app]
+
+
+def test_the_app_never_needs_the_comparison_solver() -> None:
+    """OR-Tools is a development dependency and is not in the production image (D12)."""
+    for path in APP.rglob("*.py"):
+        text = path.read_text()
+        assert not re.search(r"^\s*(from|import)\s+(ortools|comparison)\b", text, re.M), path

@@ -28,7 +28,8 @@ cp .env.example .env                       # local config (first time only)
 docker compose up -d db                    # local Postgres
 uv run pytest                              # backend tests (needs the db container running)
 uv run ruff check . && uv run ruff format --check .
-uv run mypy app tests
+uv run mypy app tests comparison
+uv run python -m comparison.run            # greedy against CP-SAT: the table in README (D24)
 uv export --locked --all-groups --no-emit-project -o /tmp/requirements.txt && uvx pip-audit@2.10.1 --require-hashes --disable-pip -r /tmp/requirements.txt   # known vulnerabilities
 uv run uvicorn app.main:app --reload       # run the API (http://localhost:8000/health)
 uv run alembic upgrade head                # apply migrations to DATABASE_URL

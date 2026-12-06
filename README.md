@@ -4,6 +4,47 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 
 **Status:** the app works locally and is ready to go online as a demonstration with made-up data, on a free staging service (D21). A user can connect a personal agent over MCP that reads their shifts (D22). Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
 
+## The scheduler against CP-SAT
+
+The app schedules with its own greedy algorithm and a repair step (D2). To see what that costs in quality, the same input is also solved with [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver), modelled with the same hard rules and the same order of soft rules ([`comparison/cpsat.py`](comparison/cpsat.py)). One piece of code measures both ([`comparison/measures.py`](comparison/measures.py)), and tests check that neither breaks a hard rule.
+
+Averages per week over 50 made-up weeks of each size; limit 10 s a week; CP-SAT 9.15.6755 with 8 workers; Darwin arm64.
+
+**Ordinary week**: 14 people, 32 positions, 4 weekly priorities.
+
+| Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
+|---|---|---|---|---|---|---|---|
+| Greedy alone | 5.62 | 1.50 | 2.94 | 16.12 | 4.06 | 0.6 ms (0.9 ms) | 0 of 50 |
+| Greedy and repair (the app) | 5.48 | 1.50 | 2.92 | 15.98 | 4.10 | 0.8 ms (1.2 ms) | 0 of 50 |
+| CP-SAT | 5.40 | 1.04 | 3.24 | 15.88 | 5.50 | 41.4 ms (56.3 ms) | 0 of 50 |
+
+**Short of people**: 12 people, 48 positions, 4 weekly priorities.
+
+| Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
+|---|---|---|---|---|---|---|---|
+| Greedy alone | 20.08 | 4.32 | 2.02 | 8.78 | 3.70 | 0.7 ms (0.9 ms) | 0 of 50 |
+| Greedy and repair (the app) | 19.94 | 4.32 | 2.00 | 8.64 | 3.70 | 0.9 ms (1.2 ms) | 0 of 50 |
+| CP-SAT | 19.66 | 2.52 | 2.60 | 8.38 | 4.78 | 42.4 ms (63.3 ms) | 0 of 50 |
+
+**Large department**: 45 people, 140 positions, 10 weekly priorities.
+
+| Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
+|---|---|---|---|---|---|---|---|
+| Greedy alone | 17.04 | 3.70 | 6.18 | 17.34 | 20.46 | 6.5 ms (8.1 ms) | 0 of 50 |
+| Greedy and repair (the app) | 15.54 | 3.70 | 5.92 | 16.54 | 20.56 | 8.6 ms (10.2 ms) | 0 of 50 |
+| CP-SAT | 14.84 | 0.98 | 7.82 | 15.08 | 29.52 | 1.4 s (5.6 s) | 0 of 50 |
+
+Fewer is better for missing positions, missing drivers and shifts short of contracts; more is better for priorities met and preferred days.
+
+What it shows:
+
+- **Filling positions, the main goal, is close.** The app leaves 0.08 to 0.70 more positions empty per week than CP-SAT. The repair step narrows the greedy's gap most in the large department.
+- **CP-SAT is clearly better on the soft rules,** mostly missing drivers and preferred days: it weighs a whole week at once, while the greedy decides one position at a time and never goes back for a soft rule.
+- **The greedy is far faster,** by about 50 times in the small weeks and 160 times in the large one, and gives the same roster for the same seed. CP-SAT with several workers does not.
+- **Why the app keeps the greedy:** it is repeatable, each choice can be explained, and it needs no large dependency on a small server (D12). CP-SAT shows how much is left on the table.
+
+The weeks are made up ([`comparison/weeks.py`](comparison/weeks.py)), so the numbers compare the two solvers and say nothing about a real department. Run it with `uv run python -m comparison.run`.
+
 ## Docs
 
 - [`docs/spec.md`](docs/spec.md): product spec (Hebrew)
@@ -45,7 +86,7 @@ A blocked manager who also forgot the password needs both.
 
 ## Planned stack
 
-Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT; React, TypeScript and Mantine, as a PWA.
+Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT (for the comparison only); React, TypeScript and Mantine, as a PWA.
 
 ## Run locally
 
@@ -72,4 +113,4 @@ The app forwards `/api` to the backend on port 8000, so both must run. `APP_ORIG
 
 Tests need the database container running; they use a separate `aero_test` database and erase it on every run.
 
-Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests`, and in `frontend/`: `npm run lint && npm run typecheck && npm test && npm run build`. CI also checks the dependencies for known vulnerabilities (the command is in `CLAUDE.md`).
+Checks: `uv run pytest`, `uv run ruff check . && uv run ruff format --check .`, `uv run mypy app tests comparison`, and in `frontend/`: `npm run lint && npm run typecheck && npm test && npm run build`. CI also checks the dependencies for known vulnerabilities (the command is in `CLAUDE.md`).

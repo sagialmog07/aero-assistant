@@ -22,6 +22,7 @@ dev = [
     "mypy",
     "hypothesis>=6.170.26",
     "httpx2>=2.18.0",
+    "ortools>=9.15.6755",
 ]
 
 [tool.ruff]

@@ -41,6 +41,8 @@ def violations(problem: Problem, result: Result) -> list[str]:
         slot, person = slots[slot_id], people[person_id]
         if not _qualified(person, slot):
             found.append(f"{person_id} is not qualified for slot {slot_id}")
+        if person.only_shifts is not None and slot.shift_id not in person.only_shifts:
+            found.append(f"{person_id} may not be placed on the shift of slot {slot_id}")
         during = slot.period
         if any(busy.start < during.end and during.start < busy.end for busy in person.busy):
             found.append(f"{person_id} is busy during slot {slot_id}")
