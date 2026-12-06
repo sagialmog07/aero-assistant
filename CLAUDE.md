@@ -71,7 +71,7 @@ npm audit --audit-level=high               # known vulnerabilities
 ## Domain glossary
 
 - **מפעיל (operator) / טכנאי (technician):** the two job roles.
-- **הסמכה (certification):** platform certifications (2c, 3b) with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
+- **הסמכה (certification):** certifications per tool (2C, 3B and any a manager adds), separate for operator and technician, with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
 - **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.

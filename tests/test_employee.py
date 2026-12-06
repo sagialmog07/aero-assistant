@@ -52,16 +52,9 @@ def test_employee_must_have_a_job_role(session: Session) -> None:
 
 @pytest.mark.parametrize(
     ("flag", "missing_role"),
-    [
-        ("operator_2c", "is_operator"),
-        ("operator_3b", "is_operator"),
-        ("is_shift_manager", "is_operator"),
-        ("technician_2c", "is_technician"),
-        ("technician_3b", "is_technician"),
-        ("is_technical_lead", "is_technician"),
-    ],
+    [("is_shift_manager", "is_operator"), ("is_technical_lead", "is_technician")],
 )
-def test_certification_requires_the_matching_job_role(
+def test_a_lead_flag_requires_the_matching_job_role(
     session: Session, flag: str, missing_role: str
 ) -> None:
     # Give the employee only the other job role, then set the flag.
@@ -69,6 +62,46 @@ def test_certification_requires_the_matching_job_role(
     employee = make_employee(**{missing_role: False, other_role: True, flag: True})
 
     assert_rejected(session, employee, f"{flag}_needs_{missing_role}")
+
+
+@pytest.mark.parametrize(
+    ("flag", "missing_role"),
+    [
+        ("operator_2c", "is_operator"),
+        ("operator_3b", "is_operator"),
+        ("technician_2c", "is_technician"),
+        ("technician_3b", "is_technician"),
+    ],
+)
+def test_certification_requires_the_matching_job_role(
+    session: Session, flag: str, missing_role: str
+) -> None:
+    other_role = "is_technician" if missing_role == "is_operator" else "is_operator"
+    employee = make_employee(**{missing_role: False, other_role: True, flag: True})
+
+    assert_rejected(session, employee, "certification_needs_role")
+
+
+def test_a_job_role_cannot_be_taken_away_while_certified(session: Session) -> None:
+    session.add(make_employee(is_technician=True, operator_2c=True))
+    session.commit()
+
+    # Raw SQL: the app removes both in one change.
+    session.execute(text("UPDATE employee SET is_operator = false"))
+    with pytest.raises(IntegrityError, match="certification_needs_role"):
+        session.commit()
+
+
+def test_a_job_role_and_its_certifications_go_together(session: Session) -> None:
+    employee = make_employee(is_technician=True, operator_2c=True)
+    session.add(employee)
+    session.commit()
+
+    employee.is_operator = False
+    employee.certifications = []
+    session.commit()
+
+    assert (employee.is_operator, employee.operator_2c) == (False, False)
 
 
 @pytest.mark.parametrize("field", ["first_name", "last_name", "work_email"])

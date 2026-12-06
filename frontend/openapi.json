@@ -33,6 +33,15 @@
       "ApprovalRequest": {
         "description": "What the manager fills in. The fields of `accounts.EmployeeDetails`.",
         "properties": {
+          "certifications": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CertificationIn"
+            },
+            "maxItems": 100,
+            "title": "Certifications",
+            "type": "array"
+          },
           "driver_license": {
             "$ref": "#/components/schemas/DriverLicense"
           },
@@ -56,16 +65,6 @@
             "title": "Is Technician",
             "type": "boolean"
           },
-          "operator_2c": {
-            "default": false,
-            "title": "Operator 2C",
-            "type": "boolean"
-          },
-          "operator_3b": {
-            "default": false,
-            "title": "Operator 3B",
-            "type": "boolean"
-          },
           "permission_role": {
             "$ref": "#/components/schemas/PermissionRole"
           },
@@ -74,16 +73,6 @@
             "minimum": 0.0,
             "title": "Shifts Per Week",
             "type": "integer"
-          },
-          "technician_2c": {
-            "default": false,
-            "title": "Technician 2C",
-            "type": "boolean"
-          },
-          "technician_3b": {
-            "default": false,
-            "title": "Technician 3B",
-            "type": "boolean"
           }
         },
         "required": [
@@ -306,6 +295,46 @@
         "title": "CandidatesOut",
         "type": "object"
       },
+      "CertificationIn": {
+        "description": "Extra fields are ignored, so that a profile can be sent back as it was read.",
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tool_id",
+          "job_role"
+        ],
+        "title": "CertificationIn",
+        "type": "object"
+      },
+      "CertificationOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_id",
+          "tool_name",
+          "job_role"
+        ],
+        "title": "CertificationOut",
+        "type": "object"
+      },
       "CertifiedOnShiftIn": {
         "additionalProperties": false,
         "properties": {
@@ -337,6 +366,55 @@
           "count"
         ],
         "title": "CertifiedOnShiftIn",
+        "type": "object"
+      },
+      "CertifiedPerson": {
+        "description": "One person on a tool's screen, with the roles in which they may fly it.",
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "is_operator": {
+            "title": "Is Operator",
+            "type": "boolean"
+          },
+          "is_technician": {
+            "title": "Is Technician",
+            "type": "boolean"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "operator": {
+            "title": "Operator",
+            "type": "boolean"
+          },
+          "technician": {
+            "title": "Technician",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "first_name",
+          "last_name",
+          "version",
+          "is_operator",
+          "is_technician",
+          "operator",
+          "technician"
+        ],
+        "title": "CertifiedPerson",
         "type": "object"
       },
       "ChangeOut": {
@@ -2993,6 +3071,13 @@
       },
       "ProfileOut": {
         "properties": {
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationOut"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
           "driver_license": {
             "$ref": "#/components/schemas/DriverLicense"
           },
@@ -3020,28 +3105,12 @@
             "title": "Last Name",
             "type": "string"
           },
-          "operator_2c": {
-            "title": "Operator 2C",
-            "type": "boolean"
-          },
-          "operator_3b": {
-            "title": "Operator 3B",
-            "type": "boolean"
-          },
           "permission_role": {
             "$ref": "#/components/schemas/PermissionRole"
           },
           "shifts_per_week": {
             "title": "Shifts Per Week",
             "type": "integer"
-          },
-          "technician_2c": {
-            "title": "Technician 2C",
-            "type": "boolean"
-          },
-          "technician_3b": {
-            "title": "Technician 3B",
-            "type": "boolean"
           },
           "work_email": {
             "title": "Work Email",
@@ -3057,10 +3126,7 @@
           "shifts_per_week",
           "is_operator",
           "is_technician",
-          "operator_2c",
-          "operator_3b",
-          "technician_2c",
-          "technician_3b",
+          "certifications",
           "is_shift_manager",
           "is_technical_lead"
         ],
@@ -3070,6 +3136,14 @@
       "ProfileUpdate": {
         "description": "The whole profile. No field has a default, so leaving one out cannot erase it.",
         "properties": {
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationIn"
+            },
+            "maxItems": 100,
+            "title": "Certifications",
+            "type": "array"
+          },
           "driver_license": {
             "$ref": "#/components/schemas/DriverLicense"
           },
@@ -3101,14 +3175,6 @@
             "title": "Last Name",
             "type": "string"
           },
-          "operator_2c": {
-            "title": "Operator 2C",
-            "type": "boolean"
-          },
-          "operator_3b": {
-            "title": "Operator 3B",
-            "type": "boolean"
-          },
           "permission_role": {
             "$ref": "#/components/schemas/PermissionRole"
           },
@@ -3117,14 +3183,6 @@
             "minimum": 0.0,
             "title": "Shifts Per Week",
             "type": "integer"
-          },
-          "technician_2c": {
-            "title": "Technician 2C",
-            "type": "boolean"
-          },
-          "technician_3b": {
-            "title": "Technician 3B",
-            "type": "boolean"
           },
           "version": {
             "title": "Version",
@@ -3146,10 +3204,7 @@
           "shifts_per_week",
           "is_operator",
           "is_technician",
-          "operator_2c",
-          "operator_3b",
-          "technician_2c",
-          "technician_3b",
+          "certifications",
           "is_shift_manager",
           "is_technical_lead",
           "version"
@@ -4120,6 +4175,30 @@
         "title": "Subscription",
         "type": "object"
       },
+      "ToolCertificationChange": {
+        "additionalProperties": false,
+        "properties": {
+          "operator": {
+            "title": "Operator",
+            "type": "boolean"
+          },
+          "technician": {
+            "title": "Technician",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "operator",
+          "technician"
+        ],
+        "title": "ToolCertificationChange",
+        "type": "object"
+      },
       "ToolFields": {
         "additionalProperties": false,
         "properties": {
@@ -4332,6 +4411,13 @@
       },
       "UserProfile": {
         "properties": {
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationOut"
+            },
+            "title": "Certifications",
+            "type": "array"
+          },
           "driver_license": {
             "$ref": "#/components/schemas/DriverLicense"
           },
@@ -4359,28 +4445,12 @@
             "title": "Last Name",
             "type": "string"
           },
-          "operator_2c": {
-            "title": "Operator 2C",
-            "type": "boolean"
-          },
-          "operator_3b": {
-            "title": "Operator 3B",
-            "type": "boolean"
-          },
           "permission_role": {
             "$ref": "#/components/schemas/PermissionRole"
           },
           "shifts_per_week": {
             "title": "Shifts Per Week",
             "type": "integer"
-          },
-          "technician_2c": {
-            "title": "Technician 2C",
-            "type": "boolean"
-          },
-          "technician_3b": {
-            "title": "Technician 3B",
-            "type": "boolean"
           },
           "version": {
             "title": "Version",
@@ -4400,10 +4470,7 @@
           "shifts_per_week",
           "is_operator",
           "is_technician",
-          "operator_2c",
-          "operator_3b",
-          "technician_2c",
-          "technician_3b",
+          "certifications",
           "is_shift_manager",
           "is_technical_lead",
           "version"
@@ -9691,6 +9758,146 @@
           }
         },
         "summary": "Change Tool",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/tools/{tool_id}/certifications": {
+      "get": {
+        "description": "Everyone who works here, by name, marked or not. The department is small enough\nthat no paging is needed.",
+        "operationId": "list_tool_certifications_tools__tool_id__certifications_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_id",
+            "required": true,
+            "schema": {
+              "title": "Tool Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertifiedPerson"
+                  },
+                  "title": "Response List Tool Certifications Tools  Tool Id  Certifications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tool Certifications",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/tools/{tool_id}/certifications/{account_id}": {
+      "put": {
+        "operationId": "change_tool_certification_tools__tool_id__certifications__account_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_id",
+            "required": true,
+            "schema": {
+              "title": "Tool Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "title": "Account Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolCertificationChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertifiedPerson"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Tool Certification",
         "tags": [
           "managers"
         ]

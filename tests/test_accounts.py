@@ -8,11 +8,12 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app import cli
 from app.db import get_engine
-from app.models import DriverLicense, Employee, PermissionRole, UserAccount
+from app.models import DriverLicense, Employee, JobRole, PermissionRole, UserAccount
 from app.services import accounts
+from app.services.certifications import Grant
 from app.services.passwords import WeakPasswordError, verify_password
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import TOOL_2C, make_employee
 
 PASSWORD = "Correct-horse"
 NEW_PASSWORD = "Battery-staple"
@@ -21,7 +22,7 @@ DETAILS = accounts.EmployeeDetails(
     driver_license=DriverLicense.C1,
     shifts_per_week=4,
     is_operator=True,
-    operator_2c=True,
+    certifications=frozenset({Grant(TOOL_2C, JobRole.OPERATOR)}),
 )
 
 

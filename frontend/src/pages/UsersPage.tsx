@@ -25,6 +25,8 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { CertificationBoxes } from "./CertificationBoxes";
+import { heldWith, useToolChoices, type Certification } from "./certifications";
 import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
 
 type User = components["schemas"]["User"];
@@ -56,6 +58,7 @@ function EditUserModal({
   });
 
   const profile = profileQuery.data;
+  const tools = useToolChoices(profile?.certifications);
 
   const form = useForm<{
     first_name: string;
@@ -65,10 +68,7 @@ function EditUserModal({
     is_technician: boolean;
     is_shift_manager: boolean;
     is_technical_lead: boolean;
-    operator_2c: boolean;
-    operator_3b: boolean;
-    technician_2c: boolean;
-    technician_3b: boolean;
+    certifications: Certification[];
     driver_license: "none" | "regular" | "c1";
     shifts_per_week: number;
     permission_role: "employee" | "manager";
@@ -82,10 +82,7 @@ function EditUserModal({
       is_technician: profile?.is_technician ?? false,
       is_shift_manager: profile?.is_shift_manager ?? false,
       is_technical_lead: profile?.is_technical_lead ?? false,
-      operator_2c: profile?.operator_2c ?? false,
-      operator_3b: profile?.operator_3b ?? false,
-      technician_2c: profile?.technician_2c ?? false,
-      technician_3b: profile?.technician_3b ?? false,
+      certifications: profile?.certifications ?? [],
       driver_license: (profile?.driver_license ?? "none") as "none" | "regular" | "c1",
       shifts_per_week: profile?.shifts_per_week ?? 3,
       permission_role: (profile?.permission_role ?? "employee") as "employee" | "manager",
@@ -104,10 +101,7 @@ function EditUserModal({
       is_technician: profile.is_technician,
       is_shift_manager: profile.is_shift_manager,
       is_technical_lead: profile.is_technical_lead,
-      operator_2c: profile.operator_2c,
-      operator_3b: profile.operator_3b,
-      technician_2c: profile.technician_2c,
-      technician_3b: profile.technician_3b,
+      certifications: profile.certifications,
       driver_license: profile.driver_license as "none" | "regular" | "c1",
       shifts_per_week: profile.shifts_per_week,
       permission_role: profile.permission_role as "employee" | "manager",
@@ -121,7 +115,7 @@ function EditUserModal({
       unwrap(
         api.PUT("/users/{account_id}", {
           params: { path: { account_id: accountId } },
-          body: values,
+          body: { ...values, certifications: heldWith(values.certifications, values) },
         }),
       ),
     onSuccess: () => {
@@ -169,16 +163,24 @@ function EditUserModal({
 
             {form.values.is_operator && (
               <Group gap="xs">
-                <Checkbox label="הסמכה 2c" {...form.getInputProps("operator_2c", { type: "checkbox" })} />
-                <Checkbox label="הסמכה 3b" {...form.getInputProps("operator_3b", { type: "checkbox" })} />
+                <CertificationBoxes
+                  role="operator"
+                  tools={tools}
+                  value={form.values.certifications}
+                  onChange={(rows) => form.setFieldValue("certifications", rows)}
+                />
                 <Checkbox label="מנהל משמרת" {...form.getInputProps("is_shift_manager", { type: "checkbox" })} />
               </Group>
             )}
 
             {form.values.is_technician && (
               <Group gap="xs">
-                <Checkbox label="הסמכה 2c" {...form.getInputProps("technician_2c", { type: "checkbox" })} />
-                <Checkbox label="הסמכה 3b" {...form.getInputProps("technician_3b", { type: "checkbox" })} />
+                <CertificationBoxes
+                  role="technician"
+                  tools={tools}
+                  value={form.values.certifications}
+                  onChange={(rows) => form.setFieldValue("certifications", rows)}
+                />
                 <Checkbox label="מוביל טכני" {...form.getInputProps("is_technical_lead", { type: "checkbox" })} />
               </Group>
             )}

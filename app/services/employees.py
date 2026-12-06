@@ -4,32 +4,33 @@ Functions flush but do not commit.
 """
 
 from dataclasses import asdict, dataclass
+from dataclasses import fields as dataclass_fields
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.orm.exc import StaleDataError
 
 from app import local_time
 from app.models import (
     Assignment,
     Employee,
+    JobRole,
     PermissionRole,
     RosterSlot,
     ShiftDemand,
+    Tool,
     UserAccount,
 )
-from app.services import accounts, audit
+from app.services import accounts, audit, certifications
 from app.services.assignments import is_qualified
+from app.services.certifications import Grant
 from app.services.permissions import require_manager
 
 # What decides the positions a person may fill. A change to any of these is logged.
 CERTIFICATION_FIELDS = (
     "is_operator",
     "is_technician",
-    "operator_2c",
-    "operator_3b",
-    "technician_2c",
-    "technician_3b",
     "is_shift_manager",
     "is_technical_lead",
 )
@@ -81,23 +82,43 @@ def update(
     if profile.work_email.lower() != employee.work_email.lower():
         _require_email_not_requested(session, profile.work_email)
 
-    # Read before changing anything: a query would save a half-checked change first.
     coming = _coming_positions(session, employee.id)
-    qualified = [shift for slot, shift in coming if is_qualified(employee, slot, shift.platform)]
-    old_permission = employee.permission_role
-    old = {name: getattr(employee, name) for name in CERTIFICATION_FIELDS}
-    for name, value in asdict(profile).items():
-        setattr(employee, name, value)
+    old_grants = certifications.grants_of(employee)
+    rows = certifications.rows_for(
+        session,
+        profile.certifications,
+        is_operator=profile.is_operator,
+        is_technician=profile.is_technician,
+        current=employee.certifications,
+    )
+    after = certifications.proposed(
+        rows,
+        is_operator=profile.is_operator,
+        is_technician=profile.is_technician,
+        is_shift_manager=profile.is_shift_manager,
+        is_technical_lead=profile.is_technical_lead,
+    )
     # Only shifts this change makes the person unfit for, so that an unrelated edit,
-    # such as an email, is never held up.
+    # such as an email, is never held up. Checked before anything is changed.
     lost = [
         shift
         for slot, shift in coming
-        if shift in qualified and not is_qualified(employee, slot, shift.platform)
+        if is_qualified(employee, slot, shift.platform)
+        and not is_qualified(after, slot, shift.platform)
     ]
     if lost:
-        session.expire(employee)  # throws the unsaved change away
         raise StillAssignedError(list(dict.fromkeys(lost)))
+    old_permission = employee.permission_role
+    old: dict[str, object] = {name: getattr(employee, name) for name in CERTIFICATION_FIELDS}
+    fields = asdict(profile)
+    del fields["certifications"]
+    for name, value in fields.items():
+        setattr(employee, name, value)
+    if profile.certifications != old_grants:
+        employee.certifications = rows
+        # Certifications are separate rows, so the version is raised even if only they
+        # changed.
+        flag_modified(employee, "is_operator")
     session.flush()
 
     if employee.permission_role != old_permission:
@@ -109,7 +130,11 @@ def update(
             {"permission_role": old_permission},
             {"permission_role": employee.permission_role},
         )
-    changed = [name for name in CERTIFICATION_FIELDS if getattr(employee, name) != old[name]]
+    new: dict[str, object] = {name: getattr(employee, name) for name in CERTIFICATION_FIELDS}
+    if profile.certifications != old_grants:
+        old["certifications"] = certifications.described(session, old_grants)
+        new["certifications"] = certifications.described(session, profile.certifications)
+    changed = [name for name in new if new[name] != old[name]]
     if changed:
         _record(
             session,
@@ -117,9 +142,48 @@ def update(
             manager,
             account,
             {name: old[name] for name in changed},
-            {name: getattr(employee, name) for name in changed},
+            {name: new[name] for name in changed},
         )
     return employee
+
+
+def set_tool_certification(
+    session: Session,
+    manager: Employee,
+    account: UserAccount,
+    tool: Tool,
+    *,
+    operator: bool,
+    technician: bool,
+    version: int,
+) -> Employee:
+    """Mark, from the tool's side, in which roles a person may fly it. Everything else
+    stays. Checked and logged like any change to the person (`update`).
+    """
+    require_manager(manager)
+    if account.employee_id is None:
+        raise accounts.NotApprovedError
+    employee = session.get_one(Employee, account.employee_id)
+    # `update` refuses the change if the person is no longer at `version`, so what is
+    # read here is what gets replaced.
+    grants = {g for g in certifications.grants_of(employee) if g.tool_id != tool.id}
+    wanted = ((operator, JobRole.OPERATOR), (technician, JobRole.TECHNICIAN))
+    grants |= {Grant(tool.id, role) for chosen, role in wanted if chosen}
+    current = {field.name: getattr(employee, field.name) for field in dataclass_fields(Profile)}
+    profile = Profile(**current | {"certifications": frozenset(grants)})
+    return update(session, manager, account, profile, version=version)
+
+
+def active_users(session: Session, manager: Employee) -> list[tuple[UserAccount, Employee]]:
+    """Everyone with an account who still works here, by name."""
+    require_manager(manager)
+    query = (
+        select(UserAccount, Employee)
+        .join(Employee, UserAccount.employee_id == Employee.id)
+        .where(Employee.deactivated_at.is_(None))
+        .order_by(Employee.first_name, Employee.last_name, Employee.id)
+    )
+    return [(account, employee) for account, employee in session.execute(query)]
 
 
 def _coming_positions(session: Session, employee_id: int) -> list[tuple[RosterSlot, ShiftDemand]]:

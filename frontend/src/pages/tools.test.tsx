@@ -45,4 +45,36 @@ describe("the tools screen", () => {
       }),
     );
   });
+
+  it("marks who may fly a tool, only in roles they hold", async () => {
+    const dana = {
+      account_id: 7,
+      first_name: "דנה",
+      last_name: "לוי",
+      version: 3,
+      is_operator: true,
+      is_technician: false,
+      operator: false,
+      technician: false,
+    };
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /tools": { body: [HERON] },
+      "GET /tools/3/certifications": { body: [dana] },
+      "PUT /tools/3/certifications/7": { body: { ...dana, operator: true, version: 4 } },
+    });
+    openApp("/tools");
+
+    await userEvent.click(await screen.findByRole("button", { name: "מוסמכים על Heron" }));
+    expect(await screen.findByRole("checkbox", { name: "טכנאי: דנה לוי" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "מפעיל: דנה לוי" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toEqual({
+        version: 3,
+        operator: true,
+        technician: false,
+      }),
+    );
+  });
 });

@@ -2,10 +2,11 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, false, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import text_enum
+from app.models.common import JobRole, Platform, text_enum
+from app.models.tool import Tool
 
 
 class PermissionRole(StrEnum):
@@ -28,13 +29,33 @@ def _requires(flag: str, role: str) -> CheckConstraint:
     return CheckConstraint(f"NOT {flag} OR {role}", name=f"{flag}_needs_{role}")
 
 
+class Certification(Base):
+    """That a person may fly one tool in one job role.
+
+    Only for a job role the person holds. Database triggers (see the migration) keep it
+    so, since a CHECK cannot look at the employee's row.
+    """
+
+    __tablename__ = "certification"
+
+    employee_id: Mapped[int] = mapped_column(
+        ForeignKey("employee.id", ondelete="CASCADE"), primary_key=True
+    )
+    tool_id: Mapped[int] = mapped_column(ForeignKey("tool.id"), primary_key=True)
+    job_role: Mapped[JobRole] = mapped_column(text_enum(JobRole, "job_role"), primary_key=True)
+
+    tool: Mapped[Tool] = relationship(lazy="joined")
+
+    @property
+    def tool_name(self) -> str:
+        return self.tool.name
+
+
 class Employee(Base):
     """A person in the department, with job roles and certifications.
 
     A person can be both an operator and a technician, so each role is its own flag.
-    The certifications are a short fixed list, so they are flags too. This lets plain
-    CHECK constraints guarantee that nobody holds a certification for a role they do
-    not have. The cost: adding a new platform needs a migration.
+    Certifications are rows, one per tool and job role, since managers add tools.
     """
 
     __tablename__ = "employee"
@@ -56,12 +77,6 @@ class Employee(Base):
     is_operator: Mapped[bool] = _flag()
     is_technician: Mapped[bool] = _flag()
 
-    # Platform certifications, separate per job role.
-    operator_2c: Mapped[bool] = _flag()
-    operator_3b: Mapped[bool] = _flag()
-    technician_2c: Mapped[bool] = _flag()
-    technician_3b: Mapped[bool] = _flag()
-
     # Lead roles: מנהל משמרת (operators) and מוביל טכני (technicians).
     is_shift_manager: Mapped[bool] = _flag()
     is_technical_lead: Mapped[bool] = _flag()
@@ -75,7 +90,39 @@ class Employee(Base):
     # based on an older number fails instead of overwriting someone else's change.
     version: Mapped[int] = mapped_column()
 
+    # Loaded with the person: whoever reads one asks what they may fly.
+    certifications: Mapped[list[Certification]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+        order_by="(Certification.job_role, Certification.tool_id)",
+    )
+
     __mapper_args__ = {"version_id_col": version}
+
+    # Until shifts name a tool instead of a platform, the scheduling rules ask in these
+    # terms.
+
+    @property
+    def operator_2c(self) -> bool:
+        return self._certified(JobRole.OPERATOR, Platform.P2C)
+
+    @property
+    def operator_3b(self) -> bool:
+        return self._certified(JobRole.OPERATOR, Platform.P3B)
+
+    @property
+    def technician_2c(self) -> bool:
+        return self._certified(JobRole.TECHNICIAN, Platform.P2C)
+
+    @property
+    def technician_3b(self) -> bool:
+        return self._certified(JobRole.TECHNICIAN, Platform.P3B)
+
+    def _certified(self, role: JobRole, platform: Platform) -> bool:
+        return any(
+            c.job_role == role and c.tool.legacy_platform == platform for c in self.certifications
+        )
 
     __table_args__ = (
         # Emails differing only in upper or lower case are the same address.
@@ -88,11 +135,7 @@ class Employee(Base):
             "permission_role = 'manager' OR is_operator OR is_technician",
             name="employee_has_job_role",
         ),
-        _requires("operator_2c", "is_operator"),
-        _requires("operator_3b", "is_operator"),
         _requires("is_shift_manager", "is_operator"),
-        _requires("technician_2c", "is_technician"),
-        _requires("technician_3b", "is_technician"),
         _requires("is_technical_lead", "is_technician"),
         CheckConstraint(
             "(deactivated_at IS NULL) = (deactivated_by_id IS NULL)",

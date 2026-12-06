@@ -7,11 +7,12 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, grants
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import AfterId, Limit
 from app.models import DriverLicense, PermissionRole, UserAccount
-from app.services import accounts, assignments
+from app.services import accounts, assignments, certifications
 from app.services.passwords import WeakPasswordError
 
 router = APIRouter(tags=["managers"])
@@ -33,10 +34,7 @@ class ApprovalRequest(BaseModel):
     shifts_per_week: int = Field(ge=0, le=100)
     is_operator: bool = False
     is_technician: bool = False
-    operator_2c: bool = False
-    operator_3b: bool = False
-    technician_2c: bool = False
-    technician_3b: bool = False
+    certifications: list[CertificationIn] = Field(default=[], max_length=MAX_CERTIFICATIONS)
     is_shift_manager: bool = False
     is_technical_lead: bool = False
 
@@ -134,13 +132,20 @@ def approve_signup(
     account_id: int, body: ApprovalRequest, login: ManagerLogin, database: DatabaseSession
 ) -> ApprovalResponse:
     account = _account(database, account_id)
-    details = accounts.EmployeeDetails(**body.model_dump())
+    details = accounts.EmployeeDetails(
+        **body.model_dump(exclude={"certifications"}),
+        certifications=grants(body.certifications),
+    )
     try:
         employee = accounts.approve(database, login.employee, account, details)
         employee_id = employee.id
         database.commit()
     except accounts.AlreadyApprovedError:
         raise _already_approved() from None
+    except certifications.InvalidCertificationError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
+    except certifications.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except IntegrityError as error:
         if "uq_employee_work_email_lower" in str(error.orig):
             raise ApiError(status.HTTP_409_CONFLICT, "email_taken") from None
