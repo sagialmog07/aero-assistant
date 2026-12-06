@@ -1,6 +1,6 @@
 """Shift types, such as "netz": the manager's sidebar screen. General managers only."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
-from app.models import Platform, ShiftType
-from app.services import shift_types
+from app.models import ShiftType, Tool
+from app.services import shift_types, tools
 
 router = APIRouter(tags=["managers"])
 
@@ -23,7 +23,7 @@ class ShiftTypeFields(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=NAME_LENGTH)
-    platform: Platform
+    tool_id: int
     # Both include the lead (shift manager, technical lead), so at least one each.
     operators_required: int = Field(ge=1, le=MAX_CREW)
     technicians_required: int = Field(ge=1, le=MAX_CREW)
@@ -36,7 +36,9 @@ class ChangedShiftType(ShiftTypeFields):
 class ShiftTypeOut(BaseModel):
     id: int
     name: str
-    platform: Platform
+    tool_id: int
+    tool_name: str
+    tool_color: str
     operators_required: int
     technicians_required: int
     version: int
@@ -46,11 +48,25 @@ def _out(shift_type: ShiftType) -> ShiftTypeOut:
     return ShiftTypeOut(
         id=shift_type.id,
         name=shift_type.name,
-        platform=shift_type.platform,
+        tool_id=shift_type.tool_id,
+        tool_name=shift_type.tool.name,
+        tool_color=shift_type.tool.color,
         operators_required=shift_type.operators_required,
         technicians_required=shift_type.technicians_required,
         version=shift_type.version,
     )
+
+
+def _fields(database: Session, body: ShiftTypeFields) -> dict[str, Any]:
+    """The body as the service takes it, with the tool itself."""
+    tool = database.get(Tool, body.tool_id)
+    if tool is None:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found")
+    return body.model_dump(exclude={"tool_id", "version"}) | {"tool": tool}
+
+
+def _retired() -> ApiError:
+    return ApiError(status.HTTP_409_CONFLICT, "tool_retired")
 
 
 def _find(database: Session, type_id: int, version: int) -> ShiftType:
@@ -77,9 +93,11 @@ def create_shift_type(
     body: ShiftTypeFields, login: ManagerLogin, database: DatabaseSession
 ) -> ShiftTypeOut:
     try:
-        created = shift_types.create_type(database, login.employee, **body.model_dump())
+        created = shift_types.create_type(database, login.employee, **_fields(database, body))
         result = _out(created)
         database.commit()
+    except tools.RetiredToolError:
+        raise _retired() from None
     except (shift_types.NameTakenError, IntegrityError):
         # IntegrityError: another manager took the name a moment ago.
         raise _name_taken() from None
@@ -92,11 +110,13 @@ def change_shift_type(
 ) -> ShiftTypeOut:
     """Existing shifts keep the values they were made with."""
     shift_type = _find(database, type_id, body.version)
-    fields = body.model_dump(exclude={"version"})
+    fields = _fields(database, body)
     try:
         shift_types.update_type(database, login.employee, shift_type, **fields)
         result = _out(shift_type)
         database.commit()
+    except tools.RetiredToolError:
+        raise _retired() from None
     except (shift_types.NameTakenError, IntegrityError):
         raise _name_taken() from None
     return result

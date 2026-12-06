@@ -8,7 +8,7 @@ import { api, unwrap } from "../api/client";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { RosterGrid } from "../weeks/RosterGrid";
-import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
+import { formatTime, roleName } from "../weeks/shiftText";
 import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../weeks/weekDates";
 
 export function HomePage() {
@@ -108,7 +108,7 @@ function WorkerHome() {
               {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
             </Text>
             <Badge size="sm" variant="light">
-              {PLATFORM[shift.platform] ?? shift.platform}
+              {shift.tool_name}
             </Badge>
             <Text size="sm" c="dimmed">
               {shift.location} · {roleName(shift.job_role, shift.position)}

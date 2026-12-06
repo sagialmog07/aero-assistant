@@ -15,13 +15,13 @@ from app.models import (
     Employee,
     JobRole,
     PermissionRole,
-    Platform,
     RosterSlot,
     ShiftDemand,
+    Tool,
 )
 from app.services import assignments, calendar, constraints, shifts
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import TOOL_2C, make_employee
 
 # A night shift in the week of 3 January, which starts on Tuesday at 22:00.
 REPORT = datetime(2027, 1, 5, 22, 0, tzinfo=LOCAL_ZONE)
@@ -63,7 +63,7 @@ def make_shift(
         takeoff_at=start,
         landing_at=end,
         end_at=end,
-        platform=Platform.P2C,
+        tool=session.get_one(Tool, TOOL_2C),
         operators=2,
         technicians=1,
     )

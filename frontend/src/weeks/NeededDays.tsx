@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
-import { PLATFORM, roleName } from "./shiftText";
+import { roleName } from "./shiftText";
 import { formatDayHeader, localDay } from "./weekDates";
 
 type Day = components["schemas"]["NeededDayOut"];
@@ -21,7 +21,7 @@ const ROLE: Record<Kind["job_role"], string> = { operator: "מפעילים", tec
 function kindName(kind: Kind): string {
   // `roleName` of position 1 is the lead's title: shift manager or technical lead.
   const role = kind.lead ? roleName(kind.job_role, 1) : ROLE[kind.job_role];
-  return `${role} ${PLATFORM[kind.platform] ?? kind.platform}`;
+  return `${role} ${kind.tool_name}`;
 }
 
 function counts(need: { positions: number; free_people: number }): string {
@@ -67,7 +67,7 @@ export function NeededDays({ weekStart, queryKey }: { weekStart: string; queryKe
           {day.kinds
             .filter((kind) => kind.level !== "ok")
             .map((kind) => (
-              <Text key={`${kind.job_role}-${kind.platform}-${kind.lead}`} size="xs" c="dimmed">
+              <Text key={`${kind.job_role}-${kind.tool_id}-${kind.lead}`} size="xs" c="dimmed">
                 {kindName(kind)}: {counts(kind)} ({LEVEL[kind.level].label})
               </Text>
             ))}

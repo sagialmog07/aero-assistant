@@ -28,7 +28,6 @@ import { formatWeekRange } from "../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 
-const PLATFORM: Record<string, string> = { "2c": "2C", "3b": "3B" };
 const ROLE: Record<string, string> = { operator: "מפעיל", technician: "טכנאי" };
 
 function operatorCount(shift: ShiftOut) {
@@ -235,7 +234,7 @@ function ShiftCard({
               {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
             </Text>
             <Badge size="sm" variant="light">
-              {PLATFORM[shift.platform] ?? shift.platform}
+              {shift.tool_name}
             </Badge>
             <SequenceBadge shift={shift} />
             {cancelled && (

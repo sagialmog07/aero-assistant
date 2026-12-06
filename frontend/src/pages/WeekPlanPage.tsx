@@ -35,7 +35,7 @@ import { WeekNav } from "../weeks/WeekNav";
 import { useWeekView } from "../weeks/weekView";
 import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
 import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
-import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
+import { formatTime, roleName } from "../weeks/shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
@@ -324,7 +324,7 @@ function ShiftPlanCard({
             {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
           </Text>
           <Badge size="sm" variant="light">
-            {PLATFORM[shift.platform] ?? shift.platform}
+            {shift.tool_name}
           </Badge>
           <SequenceBadge shift={shift} />
           <NoVehicleBadge shift={shift} />

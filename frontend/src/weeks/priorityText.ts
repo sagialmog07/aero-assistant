@@ -1,7 +1,7 @@
 /** How the coordinator's weekly priorities are written on the screen. */
 
 import type { components } from "../api/schema";
-import { formatTime, PLATFORM } from "./shiftText";
+import { formatTime } from "./shiftText";
 import { formatDayHeader, israelDay, localDay } from "./weekDates";
 
 type Priority = components["schemas"]["PriorityOut"];
@@ -22,9 +22,9 @@ export const REASONS: Record<Reason, string> = {
   shift_started: "המשמרת כבר התחילה",
 };
 
-export function shiftLabel(shift: { report_at: string; location: string; platform: string }): string {
+export function shiftLabel(shift: { report_at: string; location: string; tool_name: string }): string {
   const day = formatDayHeader(localDay(israelDay(shift.report_at)));
-  return `${day} ${formatTime(shift.report_at)} · ${shift.location} · ${PLATFORM[shift.platform] ?? shift.platform}`;
+  return `${day} ${formatTime(shift.report_at)} · ${shift.location} · ${shift.tool_name}`;
 }
 
 /** The priority as a sentence, such as "אביב במשמרת ...". */
@@ -37,7 +37,7 @@ export function describe(priority: Priority): string {
     case "person_not_on_day":
       return `עדיף בלי ${name} ביום ${formatDayHeader(localDay(priority.day ?? ""))}`;
     case "certified_on_shift":
-      return `לפחות ${priority.count} מוסמכים ל-${PLATFORM[priority.certification ?? ""] ?? priority.certification} במשמרת ${shift}`;
+      return `לפחות ${priority.count} מוסמכים ל-${priority.certification_name} במשמרת ${shift}`;
     case "not_days_in_a_row":
       return `${name} לא יומיים ברצף`;
   }

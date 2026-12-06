@@ -5,7 +5,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import JobRole, Platform, text_enum
+from app.models.common import JobRole, text_enum
 from app.models.tool import Tool
 
 
@@ -100,29 +100,10 @@ class Employee(Base):
 
     __mapper_args__ = {"version_id_col": version}
 
-    # Until shifts name a tool instead of a platform, the scheduling rules ask in these
-    # terms.
-
     @property
-    def operator_2c(self) -> bool:
-        return self._certified(JobRole.OPERATOR, Platform.P2C)
-
-    @property
-    def operator_3b(self) -> bool:
-        return self._certified(JobRole.OPERATOR, Platform.P3B)
-
-    @property
-    def technician_2c(self) -> bool:
-        return self._certified(JobRole.TECHNICIAN, Platform.P2C)
-
-    @property
-    def technician_3b(self) -> bool:
-        return self._certified(JobRole.TECHNICIAN, Platform.P3B)
-
-    def _certified(self, role: JobRole, platform: Platform) -> bool:
-        return any(
-            c.job_role == role and c.tool.legacy_platform == platform for c in self.certifications
-        )
+    def flies(self) -> frozenset[tuple[str, int]]:
+        """The (job role, tool id) pairs the person is certified for."""
+        return frozenset((JobRole(c.job_role).value, c.tool_id) for c in self.certifications)
 
     __table_args__ = (
         # Emails differing only in upper or lower case are the same address.

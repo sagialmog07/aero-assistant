@@ -97,7 +97,7 @@ def _copy_of(session: Session, week_start: date) -> list[dict[str, Any]]:
     return [
         {
             "shift_id": shift.id,
-            "platform": shift.platform,
+            "tool": shift.tool.name,
             "location": shift.location,
             "report_at": shift.report_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
             "end_at": shift.end_at.astimezone(local_time.LOCAL_ZONE).isoformat(),

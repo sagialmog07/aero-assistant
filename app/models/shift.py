@@ -4,7 +4,8 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import JobRole, Platform, SequenceType, text_enum
+from app.models.common import JobRole, SequenceType, text_enum
+from app.models.tool import Tool
 from app.models.vehicle import VehicleLicense
 
 # The lead is always the first position: shift manager or technical lead.
@@ -23,7 +24,7 @@ def _text_check(column: str, length: int) -> CheckConstraint:
 
 
 class JointMission(Base):
-    """A mission with two platforms, entered as one shift per platform."""
+    """A mission with two tools, entered as one shift per tool."""
 
     __tablename__ = "joint_mission"
 
@@ -41,7 +42,9 @@ class ShiftDemand(Base):
     shift_type_id: Mapped[int | None] = mapped_column(
         ForeignKey("shift_type.id", ondelete="SET NULL")
     )
-    platform: Mapped[Platform] = mapped_column(text_enum(Platform, "platform"))
+    tool_id: Mapped[int] = mapped_column(ForeignKey("tool.id"), index=True)
+    # Loaded with the shift: every screen shows its name and color.
+    tool: Mapped[Tool] = relationship(lazy="selectin")
     sequence_type: Mapped[SequenceType] = mapped_column(
         text_enum(SequenceType, "sequence_type"), server_default=SequenceType.AIR.value
     )
@@ -77,8 +80,8 @@ class ShiftDemand(Base):
     __mapper_args__ = {"version_id_col": version}
 
     __table_args__ = (
-        # One shift per platform, so a mission has at most two shifts.
-        UniqueConstraint("joint_mission_id", "platform"),
+        # One shift per tool, so the two shifts of a mission fly different ones.
+        UniqueConstraint("joint_mission_id", "tool_id"),
         # Lets an assignment's copy of the times be a foreign key (see assignment.py).
         UniqueConstraint("id", "report_at", "end_at"),
         CheckConstraint("trim(location) <> ''", name="location_not_blank"),

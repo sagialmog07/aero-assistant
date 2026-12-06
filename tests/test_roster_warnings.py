@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import DriverLicense, Employee, Platform, ShiftDemand, Vehicle, VehicleLicense
+from app.models import DriverLicense, Employee, ShiftDemand, Vehicle, VehicleLicense
 from app.services import assignments, constraints, roster_warnings, shifts, submissions
 from app.services.permissions import NotAManagerError
+from tests.factories import TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead
 from tests.test_users_api import log_in, new_client, new_user
 
@@ -346,10 +347,10 @@ def test_the_request_needs_a_sunday(office: TestClient) -> None:
     assert (response.status_code, response.json()["code"]) == (422, "not_a_week_start")
 
 
-def test_platform_matters_for_a_lead(session: Session, boss: Employee) -> None:
+def test_the_tool_matters_for_a_lead(session: Session, boss: Employee) -> None:
     lead(session, "dana")  # certified on 2c only
     shift = add_shift(session, boss)
-    shift.platform = Platform.P3B
+    shift.tool_id = TOOL_3B
     session.flush()
 
     assert len(warnings(session, boss).no_leads) == 2

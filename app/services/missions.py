@@ -1,4 +1,4 @@
-"""Two-platform missions and the shared lead. General managers only.
+"""Two-tool missions and the shared lead. General managers only.
 
 Functions flush but do not commit.
 """
@@ -46,7 +46,7 @@ class SharedLeadError(Exception):
 def link_shifts(
     session: Session, manager: Employee, first: ShiftDemand, second: ShiftDemand
 ) -> JointMission:
-    """Join two shifts with different platforms and the same report and end times.
+    """Join two shifts with different tools and the same report and end times.
 
     Takeoff and landing may differ.
     """
@@ -56,8 +56,8 @@ def link_shifts(
         session.refresh(shift, with_for_update=True)
     if first.cancelled_at is not None or second.cancelled_at is not None:
         raise InvalidMissionError("shift_cancelled")
-    if first.platform == second.platform:
-        raise InvalidMissionError("same_platform")
+    if first.tool_id == second.tool_id:
+        raise InvalidMissionError("same_tool")
     if (first.report_at, first.end_at) != (second.report_at, second.end_at):
         raise InvalidMissionError("hours_differ")
     if first.joint_mission_id is not None or second.joint_mission_id is not None:
@@ -98,7 +98,7 @@ def share_lead(
 ) -> Assignment:
     """Approve the person leading one shift to also lead the other, in the same role.
 
-    The person must be qualified for the other shift's platform too. Remove it with
+    The person must be qualified for the other shift's tool too. Remove it with
     `unassign`; removing the first assignment removes it as well.
     """
     require_manager(manager)

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp } from "../test/render";
+import { textOn } from "./shiftText";
 import { nextWeekStart } from "./weekDates";
 
 const weekStart = nextWeekStart();
@@ -11,7 +12,9 @@ const NIGHT = {
   id: 30,
   version: 1,
   shift_type_id: null,
-  platform: "2c",
+  tool_id: 1,
+  tool_name: "2C",
+  tool_color: "#7c2d12",
   sequence_type: "ground",
   site_id: 3,
   location: "מגן",
@@ -88,6 +91,11 @@ describe("the week as columns", () => {
     ].map((part) => text.indexOf(part));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("heads a column in the tool's color, with text that reads on it", () => {
+    expect([textOn("#7c2d12"), textOn("#ffb020")]).toEqual(["white", "black"]);
+    expect([textOn("#000000"), textOn("#ffffff")]).toEqual(["white", "black"]);
   });
 
   it("is remembered on this device", async () => {

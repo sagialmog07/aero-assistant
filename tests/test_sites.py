@@ -21,7 +21,7 @@ pytestmark = pytest.mark.usefixtures("shift_car")
 # NEW_SHIFT is on 12 January. The clock starts before it.
 START = datetime(2026, 12, 28, 12, 0, tzinfo=LOCAL_ZONE)
 AT_A_SITE: dict[str, Any] = {
-    "platform": "2c",
+    "tool_id": 1,
     "operators": 2,
     "technicians": 2,
     "report_at": "2027-01-12T11:00:00+02:00",
@@ -143,7 +143,7 @@ def test_a_retired_site_goes_on_no_new_shift_but_stays_where_it_is(
     new = office.post("/shifts", json=AT_A_SITE | {"site_id": magen["id"]})
     assert code(new) == (409, "site_retired")
     # The shift that has it can still be edited and keeps it.
-    kept = {key: shift[key] for key in ("platform", "report_at", "takeoff_at", "landing_at")}
+    kept = {key: shift[key] for key in ("tool_id", "report_at", "takeoff_at", "landing_at")}
     kept |= {"end_at": shift["end_at"], "operators": 2, "technicians": 2}
     kept |= {"site_id": magen["id"], "version": shift["version"]}
     assert made(office.put(f"/shifts/{shift['id']}", json=kept))["shifts"][0]["location"] == "Magen"

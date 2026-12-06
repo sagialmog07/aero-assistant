@@ -27,7 +27,7 @@ class Assignment(Base):
     true: it must match the slot and shift, and a change to the shift's times is copied
     here automatically (and rejected if it would create an overlap).
 
-    Shared lead: on a two-platform mission, a manager may approve one person to lead
+    Shared lead: on a two-tool mission, a manager may approve one person to lead
     both shifts. The second assignment points to the first with `shared_with_id` and is
     the only kind of row the overlap rule skips. The database guarantees that it has
     the same person, times and role as the first, that both are position 1, and that

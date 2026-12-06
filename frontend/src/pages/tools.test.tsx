@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp } from "../test/render";
 
-const TWO_C = { id: 1, version: 1, name: "2C", color: "#7c2d12", built_in: true, retired: false };
-const HERON = { id: 3, version: 2, name: "Heron", color: "#1c7ed6", built_in: false, retired: false };
+const TWO_C = { id: 1, version: 1, name: "2C", color: "#7c2d12", retired: false };
+const HERON = { id: 3, version: 2, name: "Heron", color: "#1c7ed6", retired: false };
 
 describe("the tools screen", () => {
-  it("lists the tools, and only an added one can be retired", async () => {
+  it("lists the tools, and any of them can be retired", async () => {
     const sent = fakeServer({
       "GET /auth/me": { body: MANAGER },
       "GET /tools": { body: [TWO_C, HERON] },
@@ -17,7 +17,7 @@ describe("the tools screen", () => {
     openApp("/tools");
 
     expect(await screen.findByText("Heron")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "הוצא את 2C משימוש" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "הוצא את 2C משימוש" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "הוצא את Heron משימוש" }));
 
     await waitFor(() => expect(sent.some((request) => request.method === "POST")).toBe(true));

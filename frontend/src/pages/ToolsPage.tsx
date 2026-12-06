@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Badge,
   Button,
   Card,
   ColorInput,
@@ -130,11 +129,6 @@ export function ToolsPage() {
         </Button>
       </Group>
 
-      <Text size="sm" c="dimmed">
-        בינתיים המשמרות והשיבוץ עובדים עם 2C ו־3B ובצבעים הקבועים שלהם. כלים חדשים ושינויי
-        צבע יופיעו שם בשלבים הבאים.
-      </Text>
-
       <Switch
         label="כלים שיצאו משימוש"
         checked={retired}
@@ -158,11 +152,6 @@ export function ToolsPage() {
                 <Text fw={600} size="sm">
                   {tool.name}
                 </Text>
-                {tool.built_in && (
-                  <Badge size="sm" variant="light" color="gray">
-                    מובנה
-                  </Badge>
-                )}
               </Group>
               <Group gap={4} wrap="nowrap">
                 <Button
@@ -184,22 +173,20 @@ export function ToolsPage() {
                     <IconEdit size={15} />
                   </ActionIcon>
                 </Tooltip>
-                {!tool.built_in && (
-                  <Tooltip label={tool.retired ? "החזר לשימוש" : "הוצא משימוש"}>
-                    <ActionIcon
-                      size="sm"
-                      variant="subtle"
-                      color={tool.retired ? "green" : "red"}
-                      aria-label={
-                        tool.retired ? `החזר את ${tool.name} לשימוש` : `הוצא את ${tool.name} משימוש`
-                      }
-                      loading={move.isPending && move.variables?.id === tool.id}
-                      onClick={() => move.mutate(tool)}
-                    >
-                      {tool.retired ? <IconArchiveOff size={15} /> : <IconArchive size={15} />}
-                    </ActionIcon>
-                  </Tooltip>
-                )}
+                <Tooltip label={tool.retired ? "החזר לשימוש" : "הוצא משימוש"}>
+                  <ActionIcon
+                    size="sm"
+                    variant="subtle"
+                    color={tool.retired ? "green" : "red"}
+                    aria-label={
+                      tool.retired ? `החזר את ${tool.name} לשימוש` : `הוצא את ${tool.name} משימוש`
+                    }
+                    loading={move.isPending && move.variables?.id === tool.id}
+                    onClick={() => move.mutate(tool)}
+                  >
+                    {tool.retired ? <IconArchiveOff size={15} /> : <IconArchive size={15} />}
+                  </ActionIcon>
+                </Tooltip>
               </Group>
             </Group>
           </Card>

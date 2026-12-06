@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import { formatDateTime } from "../lib/dates";
 import { ErrorNote } from "../layout/ErrorNote";
-import { formatTime, PLATFORM, roleName } from "./shiftText";
+import { formatTime, roleName } from "./shiftText";
 
 /** Every time the week was published, and the roster each time showed. General managers. */
 export function PublicationVersionsButton({ weekStart }: { weekStart: string }) {
@@ -103,7 +103,7 @@ function Version({
               {formatDateTime(shift.report_at)}–{formatTime(shift.end_at)}
             </Text>
             <Badge size="sm" variant="light">
-              {PLATFORM[shift.platform] ?? shift.platform}
+              {shift.tool}
             </Badge>
             {shift.cancelled && (
               <Badge size="sm" color="gray">

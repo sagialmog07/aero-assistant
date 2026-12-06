@@ -184,7 +184,15 @@ def test_an_employee_gets_numbers_without_names_or_reasons(
     [day] = response.json()["days"]
     assert set(day) == {"day", "level", "positions", "free_people", "kinds"}
     for kind in day["kinds"]:
-        assert set(kind) == {"job_role", "platform", "lead", "level", "positions", "free_people"}
+        assert set(kind) == {
+            "job_role",
+            "tool_id",
+            "tool_name",
+            "lead",
+            "level",
+            "positions",
+            "free_people",
+        }
     assert "dana" not in response.text
     assert "private reason" not in response.text
 

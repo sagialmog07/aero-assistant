@@ -12,7 +12,7 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import AfterId, Limit
 from app.models import DriverLicense, PermissionRole, UserAccount
-from app.services import accounts, assignments, certifications
+from app.services import accounts, assignments, certifications, tools
 from app.services.passwords import WeakPasswordError
 
 router = APIRouter(tags=["managers"])
@@ -144,7 +144,7 @@ def approve_signup(
         raise _already_approved() from None
     except certifications.InvalidCertificationError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
-    except certifications.RetiredToolError:
+    except tools.RetiredToolError:
         raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except IntegrityError as error:
         if "uq_employee_work_email_lower" in str(error.orig):

@@ -17,6 +17,7 @@ import { useState } from "react";
 
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
+import { useToolChoices } from "../pages/certifications";
 import { ErrorNote } from "../layout/ErrorNote";
 import { SEQUENCE } from "./shiftText";
 import { changeTime, fillFromSite, type TimeField } from "./siteTimes";
@@ -26,15 +27,11 @@ import { VehicleRows } from "./VehicleRows";
 type ShiftOut = components["schemas"]["ShiftOut"];
 type ShiftTypeOut = components["schemas"]["ShiftTypeOut"];
 
-const PLATFORMS: { value: string; label: string }[] = [
-  { value: "2c", label: "2C" },
-  { value: "3b", label: "3B" },
-];
 const SEQUENCES = Object.entries(SEQUENCE).map(([value, label]) => ({ value, label }));
 
 interface FormValues {
   shift_type_id: string | null;
-  platform: string | null;
+  tool_id: string | null;
   sequence_type: string;
   site_id: string | null;
   location: string;
@@ -53,7 +50,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
   if (!shift) {
     return {
       shift_type_id: null,
-      platform: null,
+      tool_id: null,
       sequence_type: "air",
       site_id: null,
       location: "",
@@ -70,7 +67,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
   }
   return {
     shift_type_id: shift.shift_type_id ? String(shift.shift_type_id) : null,
-    platform: shift.platform,
+    tool_id: String(shift.tool_id),
     sequence_type: shift.sequence_type,
     site_id: shift.site_id ? String(shift.site_id) : null,
     location: shift.location,
@@ -110,6 +107,9 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
     queryFn: () => unwrap(api.GET("/sites", { params: { query: { retired: false } } })),
   });
 
+  // The shift's own tool stays in the list even after it was retired.
+  const tools = useToolChoices(shift ? [shift] : []);
+
   const form = useForm<FormValues>({
     initialValues: initialValues(shift),
   });
@@ -146,7 +146,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
       return unwrap(
         api.POST("/shifts", {
           body: {
-            platform: values.platform as "2c" | "3b",
+            tool_id: Number(values.tool_id),
             operators: Number(values.operators),
             technicians: Number(values.technicians),
             ...placeBody(values),
@@ -170,7 +170,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
           params: { path: { shift_id: shift!.id } },
           body: {
             version: shift!.version,
-            platform: values.platform as "2c" | "3b",
+            tool_id: Number(values.tool_id),
             ...placeBody(values),
             ...detailsBody(values),
             // Left out when untouched, so an old shift with no chosen vehicle can still be edited.
@@ -198,7 +198,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
     if (typeId && shiftTypes.data) {
       const t = shiftTypes.data.find((st: ShiftTypeOut) => String(st.id) === typeId);
       if (t) {
-        form.setFieldValue("platform", t.platform);
+        form.setFieldValue("tool_id", String(t.tool_id));
         form.setFieldValue("operators", t.operators_required);
         form.setFieldValue("technicians", t.technicians_required);
       }
@@ -266,7 +266,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
               data={
                 shiftTypes.data?.map((t: ShiftTypeOut) => ({
                   value: String(t.id),
-                  label: `${t.name} (${t.platform.toUpperCase()}, ${t.operators_required}+${t.technicians_required})`,
+                  label: `${t.name} (${t.tool_name}, ${t.operators_required}+${t.technicians_required})`,
                 })) ?? []
               }
               rightSection={shiftTypes.isLoading ? <Loader size="xs" /> : undefined}
@@ -278,12 +278,12 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
 
           <Group grow>
             <Select
-              label="פלטפורמה"
-              placeholder="בחרו פלטפורמה"
-              data={PLATFORMS}
+              label="כלי"
+              placeholder="בחרו כלי"
+              data={tools.map((tool) => ({ value: String(tool.id), label: tool.name }))}
               required={noType}
               disabled={!noType && !shift}
-              {...form.getInputProps("platform")}
+              {...form.getInputProps("tool_id")}
             />
             <Select
               label="סוג רצף"

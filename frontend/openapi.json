@@ -338,8 +338,11 @@
       "CertifiedOnShiftIn": {
         "additionalProperties": false,
         "properties": {
-          "certification": {
-            "$ref": "#/components/schemas/Platform"
+          "certification_tool_id": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Certification Tool Id",
+            "type": "integer"
           },
           "count": {
             "maximum": 10.0,
@@ -362,7 +365,7 @@
         "required": [
           "kind",
           "shift_id",
-          "certification",
+          "certification_tool_id",
           "count"
         ],
         "title": "CertifiedOnShiftIn",
@@ -632,9 +635,6 @@
             "title": "Operators",
             "type": "integer"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "project_number": {
             "anyOf": [
               {
@@ -684,6 +684,10 @@
             "title": "Technicians",
             "type": "integer"
           },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
           "vehicles": {
             "anyOf": [
               {
@@ -707,7 +711,7 @@
         },
         "required": [
           "version",
-          "platform",
+          "tool_id",
           "report_at",
           "takeoff_at",
           "landing_at",
@@ -733,13 +737,14 @@
             "title": "Operators Required",
             "type": "integer"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "technicians_required": {
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Technicians Required",
+            "type": "integer"
+          },
+          "tool_id": {
+            "title": "Tool Id",
             "type": "integer"
           },
           "version": {
@@ -749,7 +754,7 @@
         },
         "required": [
           "name",
-          "platform",
+          "tool_id",
           "operators_required",
           "technicians_required",
           "version"
@@ -1381,12 +1386,17 @@
           "level": {
             "$ref": "#/components/schemas/Level"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "positions": {
             "title": "Positions",
             "type": "integer"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
           }
         },
         "required": [
@@ -1394,7 +1404,8 @@
           "positions",
           "free_people",
           "job_role",
-          "platform",
+          "tool_id",
+          "tool_name",
           "lead"
         ],
         "title": "KindNeedOut",
@@ -1689,9 +1700,6 @@
             "title": "Location",
             "type": "string"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "position": {
             "title": "Position",
             "type": "integer"
@@ -1709,11 +1717,20 @@
             "format": "date-time",
             "title": "Takeoff At",
             "type": "string"
+          },
+          "tool_color": {
+            "title": "Tool Color",
+            "type": "string"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
           }
         },
         "required": [
           "shift_id",
-          "platform",
+          "tool_name",
+          "tool_color",
           "location",
           "report_at",
           "takeoff_at",
@@ -2066,7 +2083,7 @@
       },
       "NewShift": {
         "additionalProperties": false,
-        "description": "With `shift_type_id`, the type fills platform and crew; any given here override it.\n\nWithout it, `platform`, `operators` and `technicians` are required. Both counts\ninclude the lead. At least one vehicle is required.",
+        "description": "With `shift_type_id`, the type fills tool and crew; any given here override it.\n\nWithout it, `tool_id`, `operators` and `technicians` are required. Both counts\ninclude the lead. At least one vehicle is required.",
         "properties": {
           "end_at": {
             "anyOf": [
@@ -2129,16 +2146,6 @@
               }
             ],
             "title": "Operators"
-          },
-          "platform": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Platform"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "project_number": {
             "anyOf": [
@@ -2207,6 +2214,17 @@
               }
             ],
             "title": "Technicians"
+          },
+          "tool_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Id"
           },
           "vehicles": {
             "items": {
@@ -2762,14 +2780,6 @@
         "title": "PlacementOut",
         "type": "object"
       },
-      "Platform": {
-        "enum": [
-          "2c",
-          "3b"
-        ],
-        "title": "Platform",
-        "type": "string"
-      },
       "PositionOut": {
         "properties": {
           "job_role": {
@@ -2894,15 +2904,27 @@
       },
       "PriorityOut": {
         "properties": {
-          "certification": {
+          "certification_name": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Platform"
+                "type": "string"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Certification Name"
+          },
+          "certification_tool_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certification Tool Id"
           },
           "count": {
             "anyOf": [
@@ -2983,7 +3005,8 @@
           "person",
           "shift",
           "day",
-          "certification",
+          "certification_tool_id",
+          "certification_name",
           "count",
           "met",
           "reason",
@@ -3046,9 +3069,6 @@
             "title": "Location",
             "type": "string"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "report_at": {
             "format": "date-time",
             "title": "Report At",
@@ -3057,12 +3077,16 @@
           "shift_id": {
             "title": "Shift Id",
             "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
           }
         },
         "required": [
           "shift_id",
           "location",
-          "platform",
+          "tool_name",
           "report_at",
           "end_at"
         ],
@@ -3547,9 +3571,6 @@
             ],
             "title": "Notes"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "positions": {
             "items": {
               "$ref": "#/components/schemas/PositionOut"
@@ -3603,6 +3624,18 @@
             "title": "Takeoff At",
             "type": "string"
           },
+          "tool_color": {
+            "title": "Tool Color",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          },
           "vehicles": {
             "items": {
               "$ref": "#/components/schemas/ShiftVehicleOut"
@@ -3619,7 +3652,9 @@
           "id",
           "version",
           "shift_type_id",
-          "platform",
+          "tool_id",
+          "tool_name",
+          "tool_color",
           "sequence_type",
           "site_id",
           "location",
@@ -3652,19 +3687,20 @@
             "title": "Operators Required",
             "type": "integer"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "technicians_required": {
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Technicians Required",
             "type": "integer"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
           }
         },
         "required": [
           "name",
-          "platform",
+          "tool_id",
           "operators_required",
           "technicians_required"
         ],
@@ -3685,12 +3721,21 @@
             "title": "Operators Required",
             "type": "integer"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "technicians_required": {
             "title": "Technicians Required",
             "type": "integer"
+          },
+          "tool_color": {
+            "title": "Tool Color",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
           },
           "version": {
             "title": "Version",
@@ -3700,7 +3745,9 @@
         "required": [
           "id",
           "name",
-          "platform",
+          "tool_id",
+          "tool_name",
+          "tool_color",
           "operators_required",
           "technicians_required",
           "version"
@@ -4223,10 +4270,6 @@
       },
       "ToolOut": {
         "properties": {
-          "built_in": {
-            "title": "Built In",
-            "type": "boolean"
-          },
           "color": {
             "title": "Color",
             "type": "string"
@@ -4253,7 +4296,6 @@
           "version",
           "name",
           "color",
-          "built_in",
           "retired"
         ],
         "title": "ToolOut",
@@ -4830,9 +4872,6 @@
             "title": "Location",
             "type": "string"
           },
-          "platform": {
-            "$ref": "#/components/schemas/Platform"
-          },
           "positions": {
             "items": {
               "$ref": "#/components/schemas/VersionPosition"
@@ -4848,11 +4887,15 @@
           "shift_id": {
             "title": "Shift Id",
             "type": "integer"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
           }
         },
         "required": [
           "shift_id",
-          "platform",
+          "tool",
           "location",
           "report_at",
           "end_at",
@@ -7684,7 +7727,7 @@
     },
     "/missions": {
       "post": {
-        "description": "Join two shifts into one mission: different platforms, same report and end.",
+        "description": "Join two shifts into one mission: different tools, same report and end.",
         "operationId": "link_shifts_missions_post",
         "parameters": [
           {
@@ -8546,7 +8589,7 @@
         ]
       },
       "put": {
-        "description": "Nobody is removed automatically. A change that cannot be saved answers\n`change_blocked` with who is in the way. A change of report or end time returns\nthe people to ask, and applies to both shifts of a two-platform mission.",
+        "description": "Nobody is removed automatically. A change that cannot be saved answers\n`change_blocked` with who is in the way. A change of report or end time returns\nthe people to ask, and applies to both shifts of a two-tool mission.",
         "operationId": "change_shift_shifts__shift_id__put",
         "parameters": [
           {

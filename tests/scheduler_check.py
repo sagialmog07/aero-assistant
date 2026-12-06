@@ -14,12 +14,11 @@ REST = timedelta(hours=12)
 def _qualified(person: Person, slot: Slot) -> bool:
     if slot.role == "operator":
         role_ok = person.is_operator
-        cert_ok = person.operator_2c if slot.platform == "2c" else person.operator_3b
         lead_ok = person.is_shift_manager
     else:
         role_ok = person.is_technician
-        cert_ok = person.technician_2c if slot.platform == "2c" else person.technician_3b
         lead_ok = person.is_technical_lead
+    cert_ok = (slot.role, slot.tool) in person.flies
     return role_ok and cert_ok and (slot.position != 1 or lead_ok)
 
 

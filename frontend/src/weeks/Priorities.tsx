@@ -19,6 +19,7 @@ import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
+import { useToolChoices } from "../pages/certifications";
 import { prioritiesKey, usePriorities } from "./priorityQuery";
 import { describe, REASONS, shiftLabel } from "./priorityText";
 import { useAllUsers } from "./usersQuery";
@@ -130,7 +131,8 @@ function AddPriorityModal({
   const [employee, setEmployee] = useState<string | null>(null);
   const [shift, setShift] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
-  const [certification, setCertification] = useState<string | null>("3b");
+  const [pickedTool, setPickedTool] = useState<string | null>(null);
+  const tools = useToolChoices();
   const [count, setCount] = useState<number>(1);
 
   const usersQuery = useAllUsers();
@@ -145,6 +147,11 @@ function AddPriorityModal({
     value: toLocalDate(date),
     label: formatDayHeader(date),
   }));
+
+  // Until another is picked, people certified for the shift's own tool.
+  const shiftTool = shifts.find((s) => String(s.id) === shift)?.tool_id;
+  const certification =
+    pickedTool ?? (tools.some((tool) => tool.id === shiftTool) ? String(shiftTool) : null);
 
   const needsPerson = kind !== "certified_on_shift";
   const needsShift = kind === "person_on_shift" || kind === "certified_on_shift";
@@ -168,7 +175,7 @@ function AddPriorityModal({
           return unwrap(
             api.POST("/weeks/{week_start}/priorities", {
               params,
-              body: { kind, shift_id, certification: certification as "2c" | "3b", count },
+              body: { kind, shift_id, certification_tool_id: Number(certification), count },
             }),
           );
         case "not_days_in_a_row":
@@ -215,12 +222,9 @@ function AddPriorityModal({
           <Group grow>
             <Select
               label="הסמכה"
-              data={[
-                { value: "2c", label: "2C" },
-                { value: "3b", label: "3B" },
-              ]}
+              data={tools.map((tool) => ({ value: String(tool.id), label: tool.name }))}
               value={certification}
-              onChange={setCertification}
+              onChange={setPickedTool}
             />
             <NumberInput
               label="לפחות"

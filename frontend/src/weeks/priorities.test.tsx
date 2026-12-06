@@ -12,7 +12,9 @@ const SHIFT = {
   id: 20,
   version: 1,
   shift_type_id: null,
-  platform: "3b",
+  tool_id: 2,
+  tool_name: "3B",
+  tool_color: "#ffb020",
   sequence_type: "air",
   location: "חצור",
   report_at: `${weekStart}T08:00:00+02:00`,
@@ -60,7 +62,8 @@ function priority(fields: Record<string, unknown>) {
     person: AVIV,
     shift: null,
     day: null,
-    certification: null,
+    certification_tool_id: null,
+    certification_name: null,
     count: null,
     met: true,
     reason: null,
@@ -73,7 +76,7 @@ function priority(fields: Record<string, unknown>) {
 const ON_SHIFT = priority({
   id: 9,
   kind: "person_on_shift",
-  shift: { shift_id: 20, location: "חצור", platform: "3b", report_at: SHIFT.report_at, end_at: SHIFT.end_at },
+  shift: { shift_id: 20, location: "חצור", tool_name: "3B", report_at: SHIFT.report_at, end_at: SHIFT.end_at },
   met: false,
   reason: "at_their_number",
 });
@@ -87,6 +90,7 @@ function page(lists: unknown[][], more: Record<string, Reply> = {}) {
     [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
     [`GET /weeks/${weekStart}/warnings`]: { body: NO_WARNINGS },
     "GET /users": { body: USERS },
+    "GET /tools": { body: [{ id: 2, version: 1, name: "3B", color: "#ffb020", retired: false }] },
     [`GET ${PRIORITIES}`]: lists.map((priorities) => ({ body: { week_start: weekStart, priorities } })),
     ...more,
   });
@@ -165,7 +169,7 @@ describe("weekly priorities on the planning screen", () => {
       expect(sent.find((request) => request.method === "POST")?.body).toEqual({
         kind: "certified_on_shift",
         shift_id: 20,
-        certification: "3b",
+        certification_tool_id: 2,
         count: 2,
       }),
     );

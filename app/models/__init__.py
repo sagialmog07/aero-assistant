@@ -5,7 +5,7 @@ from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
 from app.models.audit import AuditEntry
 from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
-from app.models.common import ApprovalStatus, JobRole, Platform, SequenceType
+from app.models.common import ApprovalStatus, JobRole, SequenceType
 from app.models.employee import Certification, DriverLicense, Employee, PermissionRole
 from app.models.jobs import Job, Notification
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
@@ -59,7 +59,6 @@ __all__ = [
     "MAX_SITE_MINUTES",
     "PROJECT_NUMBER_LENGTH",
     "PermissionRole",
-    "Platform",
     "PriorityKind",
     "RosterPublication",
     "RosterPublicationVersion",

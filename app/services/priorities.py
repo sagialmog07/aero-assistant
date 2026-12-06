@@ -27,20 +27,24 @@ from app.models import (
     MAX_CERTIFIED_COUNT,
     Assignment,
     Employee,
-    Platform,
     PriorityKind,
     SchedulePriority,
     ShiftDemand,
+    Tool,
 )
 from app.scheduler.greedy import who_can_take
 from app.scheduler.problem import Period, Slot
 from app.scheduler.rules import certified, qualifies, rested
-from app.services import scheduling
+from app.services import scheduling, tools
 from app.services.permissions import require_manager
 from app.services.weeks import require_week_start
 
 # Enough for a busy week; more would be a list nobody reads.
 MAX_PER_WEEK = 50
+
+
+class UnknownToolError(Exception):
+    """The certification names a tool that does not exist."""
 
 
 class PriorityReason(StrEnum):
@@ -120,16 +124,21 @@ def add(
     employee_id: int | None = None,
     shift_id: int | None = None,
     day: date | None = None,
-    certification: Platform | None = None,
+    certification_tool_id: int | None = None,
     count: int | None = None,
 ) -> SchedulePriority:
     require_manager(manager)
     require_week_start(week_start)
-    _check_fields(kind, employee_id, shift_id, day, certification, count)
+    _check_fields(kind, employee_id, shift_id, day, certification_tool_id, count)
     if employee_id is not None:
         _require_schedulable(session, employee_id)
     if shift_id is not None:
         _require_shift_in_week(session, shift_id, week_start)
+    if certification_tool_id is not None:
+        tool = session.get(Tool, certification_tool_id)
+        if tool is None:
+            raise UnknownToolError
+        tools.require_in_use(session, tool)
     if day is not None and not week_start <= day < week_start + timedelta(days=7):
         raise DayNotInWeekError("the day is not in the week")
     existing = _rows(session, week_start)
@@ -141,7 +150,7 @@ def add(
         employee_id=employee_id,
         shift_demand_id=shift_id,
         day=day,
-        certification=certification,
+        certification_tool_id=certification_tool_id,
         count=count,
         created_by_id=manager.id,
         created_at=local_time.now(),
@@ -182,7 +191,7 @@ def _check_fields(
     employee_id: int | None,
     shift_id: int | None,
     day: date | None,
-    certification: Platform | None,
+    certification: int | None,
     count: int | None,
 ) -> None:
     """The same rule as the table's `fields_match_kind` check, to give a clear error."""
@@ -315,7 +324,7 @@ class _Week:
             return PriorityReason.NOT_SCHEDULABLE
         lead = LEAD_POSITION
         if not any(
-            qualifies(person, s.job_role.value, shift.platform.value, lead=s.position == lead)
+            qualifies(person, s.job_role.value, shift.tool_id, lead=s.position == lead)
             for s in shift.slots
         ):
             return PriorityReason.NOT_QUALIFIED
@@ -332,20 +341,18 @@ class _Week:
         return PriorityReason.NO_POSITION_LEFT
 
     def _certified(self, row: SchedulePriority) -> PriorityReason | None:
-        assert row.shift_demand_id is not None and row.certification is not None
+        assert row.shift_demand_id is not None and row.certification_tool_id is not None
         assert row.count is not None
         shift = self.shifts.get(row.shift_demand_id)
         if shift is None:
             return PriorityReason.SHIFT_GONE
-        platform = row.certification.value
+        tool = row.certification_tool_id
         crew = {a.employee_id for a in self._crew(shift.id)}
-        if sum(certified(self.employees[e], platform) for e in crew) >= row.count:
+        if sum(certified(self.employees[e], tool) for e in crew) >= row.count:
             return None
         if len(shift.slots) < row.count:
             return PriorityReason.TOO_FEW_POSITIONS
-        others = tuple(
-            p for p in self.people.values() if p.id not in crew and certified(p, platform)
-        )
+        others = tuple(p for p in self.people.values() if p.id not in crew and certified(p, tool))
         open_here = [slot for slot in self.empty if slot.shift_id == shift.id]
         if any(who_can_take(slot, others)[0] for slot in open_here):
             return PriorityReason.POSITION_FREE

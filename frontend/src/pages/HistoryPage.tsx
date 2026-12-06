@@ -10,7 +10,7 @@ import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { formatDateTime } from "../lib/dates";
 import { ErrorNote } from "../layout/ErrorNote";
-import { formatTime, PLATFORM, roleName } from "../weeks/shiftText";
+import { formatTime, roleName } from "../weeks/shiftText";
 import { formatDayHeader, formatWeekRange, israelDay, localDay, weekOf, weekSegment } from "../weeks/weekDates";
 
 type MyShift = components["schemas"]["MyShift"];
@@ -185,7 +185,7 @@ function MyShiftCard({ shift, upcoming }: { shift: MyShift; upcoming: boolean })
           {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
         </Text>
         <Badge size="sm" variant="light">
-          {PLATFORM[shift.platform] ?? shift.platform}
+          {shift.tool_name}
         </Badge>
         <Text size="sm" c="dimmed">
           {shift.location} · {roleName(shift.job_role, shift.position)}
