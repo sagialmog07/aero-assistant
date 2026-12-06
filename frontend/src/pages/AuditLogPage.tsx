@@ -70,6 +70,8 @@ const ACTION_LABEL: Record<string, string> = {
   roster_lead_shared: "אישור מוביל משותף",
   shortfall_approved: "אישור עובד מתחת לחוזה",
   shortfall_approval_removed: "ביטול אישור מתחת לחוזה",
+  agent_connected: "חיבור סוכן",
+  agent_disconnected: "ניתוק סוכן",
 };
 
 function entryColor(action: string) {

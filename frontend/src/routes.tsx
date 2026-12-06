@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 
 import { ChangePasswordPage } from "./auth/ChangePasswordPage";
+import { ConnectAgentPage } from "./auth/ConnectAgentPage";
 import { LoginPage } from "./auth/LoginPage";
 import { RequireLogin } from "./auth/RequireLogin";
 import { SignupPage } from "./auth/SignupPage";
@@ -34,6 +35,8 @@ export const routes: RouteObject[] = [
   {
     element: <RequireLogin />,
     children: [
+      // Outside the frame: a single question, reached from another program.
+      { path: "connect-agent", element: <ConnectAgentPage /> },
       {
         element: <Shell />,
         children: [

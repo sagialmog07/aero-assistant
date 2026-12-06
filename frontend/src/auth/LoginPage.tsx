@@ -2,7 +2,7 @@ import { Anchor, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/
 import { useForm } from "@mantine/form";
 import { IconLogin2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { api, unwrap } from "../api/client";
 import { ErrorNote } from "../layout/ErrorNote";
@@ -11,6 +11,8 @@ import { ME } from "./session";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  // Set only by `RequireLogin`, to an address inside the app.
+  const returnTo = (useLocation().state as { returnTo?: string } | null)?.returnTo ?? "/";
   const queryClient = useQueryClient();
   const form = useForm({ initialValues: { username: "", password: "" } });
   const login = useMutation({
@@ -24,7 +26,7 @@ export function LoginPage() {
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ME });
-      navigate("/", { replace: true });
+      navigate(returnTo, { replace: true });
     },
   });
 

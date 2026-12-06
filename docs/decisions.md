@@ -309,6 +309,21 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Before real staff:** production on Google Cloud in Tel Aviv with the organization's approval (D16), a longer restore window (D12), and production added back to the hosting description.
 - **Rules out:** putting any real person's details on staging, and copying production data into it.
 
+## D22. Personal agents connect over MCP
+
+**Decided:** 2026-12-06.
+
+- A user may connect a personal agent (a program outside the app) to act for them, over **MCP** with **OAuth 2.1**, as the protocol asks. The app has no AI features of its own; this only lets someone else's program use it.
+- **The agent gets nothing its person does not have.** Every tool goes through the same services and permission checks as the screens. There are no scopes. Planned and agreed: reading and writing, a manager's actions included, and a manager's agent sees what the manager sees, constraint reasons included; publishing, deleting and anything about permissions will wait for the person's approval inside the app. Today there is one tool, `my_shifts`.
+- **Our own authorization server**, not an outside login service, for the reason in D1: accounts, blocks and password rules are here. The `mcp` library parses the protocol and checks PKCE; `app/services/agent_access.py` holds the data and the rules.
+- **Clients register themselves** and are all public: no client secret is issued or stored. Redirect addresses must be HTTPS, or HTTP on the person's own computer. Because anyone can register under any name, the approval screen also shows the address the answer goes to, and registering and asking are limited by network address.
+- **Short-lived secrets, stored as hashes:** a one-time code (60 seconds, PKCE S256), an access token (an hour), a refresh token (30 days, replaced at every use). A code or refresh token used twice ends the connection.
+- **A connection ends** when the person disconnects it in their profile, changes their password, or is reset, blocked or deactivated. Every request also checks that the account may use the app at that moment. Connecting and disconnecting are written to the audit log.
+- **Stateless** server: no conversation is kept, so a restart or a second process loses nothing. Each connection is limited to 120 requests a minute.
+- **What leaves the app:** whatever the agent reads goes to the company that runs it. Fine for made-up data (D21); before real staff, the organization must approve it, reasons included (D16).
+- **Not yet verified:** that the agent the owner wants (Instinct) connects; it has no official documentation for this. Checked with the official MCP client.
+- **Rules out:** personal API keys, tools that reach the database without a service, and a dangerous action that happens without the person's approval.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

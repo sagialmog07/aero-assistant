@@ -1,0 +1,577 @@
+"""Agents connected over MCP (D22): the OAuth flow as a client does it, what a connection
+may do, and everything that must end it.
+"""
+
+import base64
+import hashlib
+import json
+import secrets
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx2 import Response
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+from starlette.applications import Starlette
+
+from app import demo, local_time
+from app.models import AgentGrant, AgentRequest, AgentToken, AuditEntry, UserAccount
+from app.serve import create_app
+from app.services import agent_access
+from tests.test_users_api import PASSWORD
+
+ORIGIN = "https://testserver"
+CALLBACK = "https://agent.example/callback"
+
+
+@pytest.fixture(autouse=True)
+def clock(set_now: Any) -> None:
+    pass
+
+
+@pytest.fixture
+def people(session: Session, monkeypatch: pytest.MonkeyPatch) -> dict[str, UserAccount]:
+    """The demonstration department: a manager, workers and a published week."""
+    monkeypatch.setenv("APP_ORIGIN", ORIGIN)
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    demo.create(session, PASSWORD)
+    session.commit()
+    return {account.username: account for account in session.scalars(select(UserAccount))}
+
+
+@pytest.fixture
+def web(people: dict[str, UserAccount], tmp_path: Path) -> Iterator[Starlette]:
+    (tmp_path / "index.html").write_text("<!doctype html>")
+    app = create_app(tmp_path)
+    # Entering the client runs the app's startup, which the MCP server needs.
+    with TestClient(app, base_url=ORIGIN):
+        yield app
+
+
+def client_of(web: Starlette, username: str | None = None) -> TestClient:
+    client = TestClient(web, base_url=ORIGIN)
+    if username is not None:
+        body = {"username": username, "password": PASSWORD}
+        assert client.post("/api/auth/login", json=body).status_code == 200
+    return client
+
+
+@pytest.fixture
+def agent(web: Starlette) -> TestClient:
+    """The agent's side: no cookie, only what the protocol gives it."""
+    return client_of(web)
+
+
+@pytest.fixture
+def worker(web: Starlette) -> TestClient:
+    return client_of(web, "worker1")
+
+
+def register(agent: TestClient, **changes: Any) -> Response:
+    body = {"client_name": "Helper", "redirect_uris": [CALLBACK]} | changes
+    response: Response = agent.post("/register", json=body)
+    return response
+
+
+@dataclass
+class Asked:
+    client_id: str
+    verifier: str
+    request: str
+
+
+def authorize(agent: TestClient, client_id: str, verifier: str, **changes: str) -> Response:
+    digest = hashlib.sha256(verifier.encode()).digest()
+    query = {
+        "response_type": "code",
+        "client_id": client_id,
+        "redirect_uri": CALLBACK,
+        "state": "s-1",
+        "code_challenge": base64.urlsafe_b64encode(digest).decode().rstrip("="),
+        "code_challenge_method": "S256",
+    } | changes
+    response: Response = agent.get("/authorize", params=query, follow_redirects=False)
+    return response
+
+
+def ask(agent: TestClient) -> Asked:
+    client_id = register(agent).json()["client_id"]
+    verifier = secrets.token_urlsafe(48)
+    response = authorize(agent, client_id, verifier)
+    assert response.status_code == 302, response.text
+    page = urlsplit(response.headers["location"])
+    assert (page.scheme, page.netloc, page.path) == ("https", "testserver", "/connect-agent")
+    return Asked(client_id, verifier, parse_qs(page.query)["request"][0])
+
+
+def answer(person: TestClient, asked: Asked, verb: str = "approve") -> dict[str, str]:
+    """The person answers on the approval screen; returns what goes back to the agent."""
+    response = person.post(f"/api/agents/requests/{verb}", json={"request": asked.request})
+    assert response.status_code == 200, response.text
+    back = urlsplit(response.json()["redirect_to"])
+    assert f"{back.scheme}://{back.netloc}{back.path}" == CALLBACK
+    return {key: values[0] for key, values in parse_qs(back.query).items()}
+
+
+def trade(agent: TestClient, asked: Asked, code: str, **changes: str) -> Response:
+    form = {
+        "grant_type": "authorization_code",
+        "client_id": asked.client_id,
+        "code": code,
+        "redirect_uri": CALLBACK,
+        "code_verifier": asked.verifier,
+    } | changes
+    response: Response = agent.post("/token", data=form)
+    return response
+
+
+def refresh(agent: TestClient, asked: Asked, token: str) -> Response:
+    form = {"grant_type": "refresh_token", "client_id": asked.client_id, "refresh_token": token}
+    response: Response = agent.post("/token", data=form)
+    return response
+
+
+@dataclass
+class Connection:
+    asked: Asked
+    access: str
+    refresh: str
+
+
+def connect(agent: TestClient, person: TestClient) -> Connection:
+    asked = ask(agent)
+    response = trade(agent, asked, answer(person, asked)["code"])
+    assert response.status_code == 200, response.text
+    tokens = response.json()
+    return Connection(asked, tokens["access_token"], tokens["refresh_token"])
+
+
+def mcp(
+    agent: TestClient, access: str | None, method: str, params: Any, **headers: str
+) -> Response:
+    sent = {"Accept": "application/json, text/event-stream"} | headers
+    if access is not None:
+        sent["Authorization"] = f"Bearer {access}"
+    body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    response: Response = agent.post("/mcp", json=body, headers=sent)
+    return response
+
+
+def my_shifts(agent: TestClient, access: str, **arguments: Any) -> dict[str, Any]:
+    response = mcp(agent, access, "tools/call", {"name": "my_shifts", "arguments": arguments})
+    assert response.status_code == 200, response.text
+    result: dict[str, Any] = response.json()["result"]
+    return result
+
+
+def works(agent: TestClient, access: str) -> bool:
+    response = mcp(agent, access, "tools/list", {})
+    assert response.status_code in (200, 401), response.text
+    return response.status_code == 200
+
+
+def test_a_client_finds_where_to_connect(agent: TestClient) -> None:
+    refused = mcp(agent, None, "tools/list", {})
+    assert refused.status_code == 401
+    pointer = f'resource_metadata="{ORIGIN}/.well-known/oauth-protected-resource/mcp"'
+    assert pointer in refused.headers["www-authenticate"]
+
+    for address in (
+        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-protected-resource",
+    ):
+        resource = agent.get(address).json()
+        assert resource["resource"] == f"{ORIGIN}/mcp"
+        # Compared letter by letter by clients: no final slash.
+        assert resource["authorization_servers"] == [ORIGIN]
+
+    server = agent.get("/.well-known/oauth-authorization-server").json()
+    assert server["issuer"] == ORIGIN
+    assert server["registration_endpoint"] == f"{ORIGIN}/register"
+    assert server["code_challenge_methods_supported"] == ["S256"]
+    assert server["token_endpoint_auth_methods_supported"] == ["none"]
+
+
+def test_no_client_gets_a_secret(agent: TestClient) -> None:
+    made = register(agent, token_endpoint_auth_method="client_secret_post")
+
+    assert made.status_code == 201
+    assert made.json()["token_endpoint_auth_method"] == "none"
+    assert made.json().get("client_secret") is None
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://agent.example/callback",
+        "javascript:alert(1)",
+        "https://user@agent.example/callback",
+        "https://agent.example/callback#part",
+        "app://callback",
+    ],
+)
+def test_only_safe_redirect_addresses_register(agent: TestClient, address: str) -> None:
+    response = register(agent, redirect_uris=[address])
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_redirect_uri"
+
+
+def test_a_program_on_this_computer_may_use_http(agent: TestClient) -> None:
+    assert register(agent, redirect_uris=["http://127.0.0.1:7777/callback"]).status_code == 201
+
+
+def test_the_name_loses_characters_that_could_disguise_it(
+    agent: TestClient, session: Session
+) -> None:
+    client_id = register(agent, client_name="‮Helper\n").json()["client_id"]
+
+    found = agent_access.get_client(session, client_id)
+    assert found is not None and found.name == "Helper"
+
+
+def test_an_unregistered_redirect_address_is_never_followed(agent: TestClient) -> None:
+    client_id = register(agent).json()["client_id"]
+
+    response = authorize(agent, client_id, "v" * 50, redirect_uri="https://thief.example/")
+
+    assert response.status_code == 400
+    assert "location" not in response.headers
+
+
+def test_a_request_for_another_server_is_refused(agent: TestClient) -> None:
+    client_id = register(agent).json()["client_id"]
+
+    response = authorize(agent, client_id, "v" * 50, resource="https://other.example/mcp")
+
+    assert "error=invalid_target" in response.headers["location"]
+
+
+def test_a_connected_agent_reads_its_persons_shifts(
+    agent: TestClient, worker: TestClient, web: Starlette
+) -> None:
+    asked = ask(agent)
+    shown = worker.post("/api/agents/requests/read", json={"request": asked.request})
+    assert shown.json() == {"name": "Helper", "address": "agent.example"}
+
+    back = answer(worker, asked)
+    assert back["state"] == "s-1"
+    tokens = trade(agent, asked, back["code"]).json()
+    assert tokens["token_type"] == "Bearer" and tokens["expires_in"] == 3600
+
+    listed = mcp(agent, tokens["access_token"], "tools/list", {}).json()["result"]["tools"]
+    assert [tool["name"] for tool in listed] == ["my_shifts"]
+    result = my_shifts(agent, tokens["access_token"], limit=50)
+    assert not result.get("isError")
+    seen = result["structuredContent"]["shifts"]
+    on_screen = worker.get("/api/me/assignments", params={"limit": 50}).json()["shifts"]
+    assert seen and [s["shift_id"] for s in seen] == [s["shift_id"] for s in on_screen]
+    # Somebody else's agent sees somebody else's shifts.
+    other = connect(client_of(web), client_of(web, "worker2"))
+    theirs = my_shifts(agent, other.access, limit=50)["structuredContent"]["shifts"]
+    assert theirs != seen
+
+
+def test_shifts_come_in_pages(agent: TestClient, worker: TestClient) -> None:
+    access = connect(agent, worker).access
+    whole = my_shifts(agent, access, limit=50)["structuredContent"]["shifts"]
+
+    first = my_shifts(agent, access, limit=1)["structuredContent"]
+    second = my_shifts(agent, access, limit=50, before=first["next_before"])["structuredContent"]
+
+    assert first["shifts"] + second["shifts"] == whole
+    assert second["next_before"] is None
+
+
+@pytest.mark.parametrize("arguments", [{"limit": 0}, {"limit": 51}, {"before": "yesterday"}])
+def test_the_tool_limits_its_input(
+    agent: TestClient, worker: TestClient, arguments: dict[str, Any]
+) -> None:
+    assert my_shifts(agent, connect(agent, worker).access, **arguments)["isError"]
+
+
+def test_only_hashes_are_stored(agent: TestClient, worker: TestClient, session: Session) -> None:
+    connection = connect(agent, worker)
+
+    stored = [token.token_hash for token in session.scalars(select(AgentToken))]
+    assert len(stored) == 2
+    assert not {connection.access, connection.refresh} & set(stored)
+
+
+def test_a_code_needs_the_secret_of_whoever_asked(agent: TestClient, worker: TestClient) -> None:
+    asked = ask(agent)
+    code = answer(worker, asked)["code"]
+
+    response = trade(agent, asked, code, code_verifier="w" * 50)
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_grant"
+
+
+def test_a_code_works_once_and_a_second_try_ends_the_connection(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    asked = ask(agent)
+    code = answer(worker, asked)["code"]
+    access = trade(agent, asked, code).json()["access_token"]
+    assert works(agent, access)
+
+    again = trade(agent, asked, code)
+
+    assert again.json()["error"] == "invalid_grant"
+    assert not works(agent, access)
+    reasons = [
+        entry.after["reason"]
+        for entry in session.scalars(select(AuditEntry))
+        if entry.action == "agent_disconnected" and entry.after
+    ]
+    assert reasons == ["code_used_twice"]
+
+
+def test_a_code_and_a_request_expire(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    asked = ask(agent)
+    code = answer(worker, asked)["code"]
+    past = local_time.now() - timedelta(seconds=1)
+    session.execute(update(AgentRequest).values(code_expires_at=past))
+    session.commit()
+    assert trade(agent, asked, code).json()["error"] == "invalid_grant"
+
+    late = ask(agent)
+    session.execute(update(AgentRequest).values(expires_at=past))
+    session.commit()
+    response = worker.post("/api/agents/requests/approve", json={"request": late.request})
+    assert response.json() == {"code": "agent_request_gone"}
+
+
+def test_a_request_is_answered_once(agent: TestClient, worker: TestClient) -> None:
+    asked = ask(agent)
+    answer(worker, asked)
+
+    response = worker.post("/api/agents/requests/approve", json={"request": asked.request})
+
+    assert response.status_code == 404
+
+
+def test_saying_no_sends_the_agent_away_empty_handed(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    asked = ask(agent)
+
+    back = answer(worker, asked, "deny")
+
+    assert back == {"error": "access_denied", "state": "s-1"}
+    assert session.scalars(select(AgentGrant)).all() == []
+    gone = worker.post("/api/agents/requests/read", json={"request": asked.request})
+    assert gone.status_code == 404
+
+
+def test_refreshing_replaces_the_refresh_token(agent: TestClient, worker: TestClient) -> None:
+    connection = connect(agent, worker)
+
+    renewed = refresh(agent, connection.asked, connection.refresh).json()
+
+    assert renewed["refresh_token"] != connection.refresh
+    assert works(agent, renewed["access_token"])
+
+
+def test_an_old_refresh_token_ends_the_connection(agent: TestClient, worker: TestClient) -> None:
+    connection = connect(agent, worker)
+    renewed = refresh(agent, connection.asked, connection.refresh).json()
+
+    again = refresh(agent, connection.asked, connection.refresh)
+
+    assert again.json()["error"] == "invalid_grant"
+    assert not works(agent, renewed["access_token"])
+    assert refresh(agent, connection.asked, renewed["refresh_token"]).status_code == 400
+
+
+def test_another_client_cannot_use_a_refresh_token(agent: TestClient, worker: TestClient) -> None:
+    connection = connect(agent, worker)
+    stranger = ask(agent)
+
+    assert refresh(agent, stranger, connection.refresh).status_code == 400
+    assert works(agent, connection.access)
+
+
+def test_expired_tokens_stop_working(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    connection = connect(agent, worker)
+    past = local_time.now() - timedelta(seconds=1)
+    session.execute(
+        update(AgentToken).values(expires_at=past, created_at=past - timedelta(hours=1))
+    )
+    session.commit()
+
+    assert not works(agent, connection.access)
+    assert refresh(agent, connection.asked, connection.refresh).status_code == 400
+
+
+@pytest.mark.parametrize("what", ["block", "deactivate", "reset-password"])
+def test_what_a_manager_does_to_an_account_ends_its_agents(
+    agent: TestClient,
+    worker: TestClient,
+    web: Starlette,
+    people: dict[str, UserAccount],
+    what: str,
+) -> None:
+    connection = connect(agent, worker)
+    boss = client_of(web, demo.MANAGER)
+    body = {"temporary_password": "Temporary-pass1"} if what == "reset-password" else None
+
+    response = boss.post(f"/api/users/{people['worker1'].id}/{what}", json=body or {})
+
+    assert response.status_code in (200, 204), response.text
+    assert not works(agent, connection.access)
+    assert refresh(agent, connection.asked, connection.refresh).status_code == 400
+
+
+def test_changing_the_password_ends_every_agent(agent: TestClient, worker: TestClient) -> None:
+    connection = connect(agent, worker)
+    body = {"current_password": PASSWORD, "new_password": "Another-horse"}
+
+    assert worker.post("/api/auth/change-password", json=body).status_code == 204
+
+    assert not works(agent, connection.access)
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        {"must_change_password": True},
+        {"password_changed_at": "long ago"},
+    ],
+)
+def test_an_account_that_may_not_use_the_app_has_no_agent(
+    agent: TestClient,
+    worker: TestClient,
+    session: Session,
+    people: dict[str, UserAccount],
+    state: dict[str, Any],
+) -> None:
+    """Checked on every request, not only when something revokes the connection."""
+    connection = connect(agent, worker)
+    if "password_changed_at" in state:
+        state = {"password_changed_at": local_time.now() - timedelta(days=2000)}
+    session.execute(
+        update(UserAccount).where(UserAccount.id == people["worker1"].id).values(**state)
+    )
+    session.commit()
+
+    assert not works(agent, connection.access)
+    assert refresh(agent, connection.asked, connection.refresh).status_code == 400
+
+
+def test_a_person_sees_and_disconnects_only_their_own_agents(
+    agent: TestClient, worker: TestClient, web: Starlette, session: Session
+) -> None:
+    connection = connect(agent, worker)
+    [mine] = worker.get("/api/agents").json()
+    assert (mine["name"], mine["address"], mine["last_used_at"]) == (
+        "Helper",
+        "agent.example",
+        None,
+    )
+    other = client_of(web, demo.MANAGER)
+    assert other.get("/api/agents").json() == []
+    assert other.post(f"/api/agents/{mine['id']}/disconnect", json={}).status_code == 404
+
+    assert worker.post(f"/api/agents/{mine['id']}/disconnect", json={}).status_code == 204
+
+    assert not works(agent, connection.access)
+    assert worker.get("/api/agents").json() == []
+    actions = [
+        entry.action for entry in session.scalars(select(AuditEntry).order_by(AuditEntry.id))
+    ]
+    assert actions[-2:] == ["agent_connected", "agent_disconnected"]
+
+
+def test_connecting_the_same_client_again_replaces_the_connection(
+    agent: TestClient, worker: TestClient
+) -> None:
+    first = connect(agent, worker)
+    verifier = secrets.token_urlsafe(48)
+    page = authorize(agent, first.asked.client_id, verifier).headers["location"]
+    asked = Asked(first.asked.client_id, verifier, parse_qs(urlsplit(page).query)["request"][0])
+    trade(agent, asked, answer(worker, asked)["code"])
+
+    assert not works(agent, first.access)
+    assert len(worker.get("/api/agents").json()) == 1
+
+
+def test_a_client_can_give_up_its_connection(agent: TestClient, worker: TestClient) -> None:
+    connection = connect(agent, worker)
+    form = {
+        "client_id": connection.asked.client_id,
+        "token": connection.refresh,
+        "client_secret": "",
+    }
+
+    assert agent.post("/revoke", data=form).status_code == 200
+
+    assert not works(agent, connection.access)
+
+
+def test_a_runaway_agent_is_slowed_down(
+    agent: TestClient, worker: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(agent_access, "CALLS_PER_MINUTE", 1)
+    access = connect(agent, worker).access
+    assert not my_shifts(agent, access).get("isError")
+
+    assert "Too many requests" in json.dumps(my_shifts(agent, access))
+
+
+def test_registering_is_limited_by_address(agent: TestClient) -> None:
+    answers = [register(agent).status_code for _ in range(21)]
+
+    assert answers == [201] * 20 + [429]
+
+
+def test_waiting_requests_are_limited(agent: TestClient) -> None:
+    client_id = register(agent).json()["client_id"]
+    for _ in range(agent_access.MAX_PENDING_REQUESTS):
+        assert "request=" in authorize(agent, client_id, "v" * 50).headers["location"]
+
+    assert "error=invalid_request" in authorize(agent, client_id, "v" * 50).headers["location"]
+
+
+@pytest.mark.parametrize("address", ["/register", "/token", "/mcp"])
+def test_a_large_request_is_refused(agent: TestClient, address: str) -> None:
+    assert agent.post(address, content=b"x" * 70_000).status_code == 413
+
+
+@pytest.mark.parametrize(
+    ("header", "value"), [("Host", "other.example"), ("Origin", "https://other.example")]
+)
+def test_another_sites_requests_are_refused(
+    agent: TestClient, worker: TestClient, header: str, value: str
+) -> None:
+    access = connect(agent, worker).access
+
+    response = mcp(agent, access, "tools/list", {}, **{header: value})
+
+    assert response.status_code in (403, 421)
+
+
+def test_a_login_cookie_is_not_a_way_in(worker: TestClient) -> None:
+    assert mcp(worker, None, "tools/list", {}).status_code == 401
+
+
+def test_clients_nobody_approved_are_removed(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    connect(agent, worker)
+    register(agent)
+    later = local_time.now() + timedelta(days=2)
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr("app.local_time.now", lambda: later)
+        assert agent_access.remove_unused_clients(session) == 1

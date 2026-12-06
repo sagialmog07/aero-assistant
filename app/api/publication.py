@@ -1,6 +1,6 @@
 """Roster publication: publish a week and let employees read the published roster."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
@@ -85,22 +85,15 @@ class MyShiftsPage(BaseModel):
     next_before: str | None
 
 
-# "<start in microseconds since 1970, UTC>.<assignment id>"
+# The shape of `publication.cursor_of`.
 _Cursor = Annotated[str | None, Query(pattern=r"^[0-9]{1,18}\.[0-9]{1,9}$")]
-_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def _place(cursor: str) -> tuple[datetime, int]:
-    micros, assignment_id = cursor.split(".")
     try:
-        return _EPOCH + timedelta(microseconds=int(micros)), int(assignment_id)
-    except OverflowError:
+        return publication.place_of(cursor)
+    except ValueError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_input") from None
-
-
-def _cursor_of(assignment: Assignment) -> str:
-    micros = (assignment.start_at - _EPOCH) // timedelta(microseconds=1)
-    return f"{micros}.{assignment.id}"
 
 
 def _my_shift(assignment: Assignment, shift: ShiftDemand) -> MyShift:
@@ -228,7 +221,7 @@ def my_assignments(
     page = found[:limit]
     return MyShiftsPage(
         shifts=[_my_shift(assignment, shift) for assignment, shift in page],
-        next_before=_cursor_of(page[-1][0]) if len(found) > limit else None,
+        next_before=publication.cursor_of(page[-1][0]) if len(found) > limit else None,
     )
 
 

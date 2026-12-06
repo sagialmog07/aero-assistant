@@ -17,6 +17,9 @@ from sqlalchemy.sql.dml import Delete
 from app import local_time
 from app.models import (
     Absence,
+    AgentGrant,
+    AgentRequest,
+    AgentToken,
     AuditEntry,
     CancelledAssignment,
     ContractShortfallApproval,
@@ -34,7 +37,7 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import jobs
+from app.services import agent_access, jobs
 
 JOB = "nightly_cleanup"
 # Quiet hour in Israel.
@@ -109,12 +112,28 @@ def remove_old_data(session: Session) -> dict[str, int]:
             delete(AuditEntry).where(AuditEntry.at < func.now() - text("interval '2 years'")),
         ),
         ("sessions", delete(UserSession).where(UserSession.last_used_at < now - UNUSED_SESSION)),
+        ("agent tokens", delete(AgentToken).where(AgentToken.expires_at <= now)),
+        (
+            "unanswered agent requests",
+            delete(AgentRequest).where(
+                AgentRequest.grant_id.is_(None), AgentRequest.expires_at <= now
+            ),
+        ),
+        # A connection with no token left cannot come back to life.
+        (
+            "ended agent connections",
+            delete(AgentGrant).where(
+                AgentGrant.created_at < now - agent_access.UNUSED_CLIENT,
+                ~exists().where(AgentToken.grant_id == AgentGrant.id),
+            ),
+        ),
     ]
     removed = {}
     for name, statement in steps:
         result = session.execute(statement.execution_options(synchronize_session=False))
         assert isinstance(result, CursorResult)
         removed[name] = result.rowcount
+    removed["unused agent clients"] = agent_access.remove_unused_clients(session)
     return removed
 
 

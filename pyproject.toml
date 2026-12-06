@@ -12,15 +12,16 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "argon2-cffi>=25.1.0",
     "pywebpush>=2.5.0",
+    "mcp>=2.3,<3",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
-    "httpx",
     "ruff",
     "mypy",
     "hypothesis>=6.170.26",
+    "httpx2>=2.18.0",
 ]
 
 [tool.ruff]

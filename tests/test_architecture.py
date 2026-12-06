@@ -17,16 +17,19 @@ APP = Path(__file__).resolve().parent.parent / "app"
 # Layer (a folder or a module under app/) -> what it must not import.
 FORBIDDEN: dict[str, set[str]] = {
     # Tables know nothing about rules or HTTP.
-    "models": {"app.services", "app.api", "app.features"},
+    "models": {"app.services", "app.api", "app.agents", "app.features"},
     # Rules know nothing about HTTP, so a command or a job can call them too.
-    "services": {"app.api", "app.features"},
+    "services": {"app.api", "app.agents", "app.features"},
     # Core requests never depend on an optional feature, so it can be removed.
-    "api": {"app.features"},
+    "api": {"app.agents", "app.features"},
+    # Agents reach the data through services, like requests do.
+    "agents": {"app.features"},
     # The algorithm takes plain data, so it can be tested and compared without a database.
     "scheduler": {
         "app.models",
         "app.services",
         "app.api",
+        "app.agents",
         "app.features",
         "app.db",
         "app.config",

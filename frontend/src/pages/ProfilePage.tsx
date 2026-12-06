@@ -7,6 +7,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../lib/dates";
 import { ErrorNote } from "../layout/ErrorNote";
+import { ConnectedAgents } from "./ConnectedAgents";
 
 type Profile = components["schemas"]["ProfileOut"];
 
@@ -99,6 +100,7 @@ export function ProfilePage() {
         החלפת סיסמה
       </Button>
       <MyDevices />
+      <ConnectedAgents />
     </Stack>
   );
 }

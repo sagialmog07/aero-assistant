@@ -5,7 +5,7 @@ latest scheduler run (and so its seed).
 """
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Date, cast, exists, func, select, tuple_
@@ -127,6 +127,24 @@ def published_weeks(
 
 # How far back records are kept (spec: two years).
 HISTORY = timedelta(days=2 * 365)
+
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def cursor_of(assignment: Assignment) -> str:
+    """Where a page of `own_assignments` ended: "<start in microseconds since 1970>.<id>"."""
+    micros = (assignment.start_at - _EPOCH) // timedelta(microseconds=1)
+    return f"{micros}.{assignment.id}"
+
+
+def place_of(cursor: str) -> tuple[datetime, int]:
+    """The `before` of `own_assignments` for a cursor. `ValueError` if it is not one."""
+    micros, _, assignment_id = cursor.partition(".")
+    try:
+        return _EPOCH + timedelta(microseconds=int(micros)), int(assignment_id)
+    except OverflowError:
+        raise ValueError(cursor) from None
 
 
 def own_assignments(
