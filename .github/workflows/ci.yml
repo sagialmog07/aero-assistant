@@ -13,6 +13,22 @@ permissions:
   contents: read
 
 jobs:
+  # Fails if a secret was ever committed, in any commit of any branch
+  # (docs/security-checklist.md, point 13).
+  secrets:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the whole history, not only the last commit
+
+      # The image is pinned by version, so a new release cannot change CI by surprise.
+      - name: Scan the history for secrets
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --no-banner --redact --log-opts=--all
+
   # Fails if a locked dependency has a known vulnerability.
   audit:
     runs-on: ubuntu-latest

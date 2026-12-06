@@ -52,6 +52,7 @@ The weeks are made up ([`comparison/weeks.py`](comparison/weeks.py)), so the num
 - [`docs/decisions.md`](docs/decisions.md): technical decisions
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
 - [`docs/runbook.md`](docs/runbook.md): deploying, releasing, rolling back, restoring
+- [`docs/security-checklist.md`](docs/security-checklist.md): what a stranger tries first, and the test that stops each attempt
 - [`CLAUDE.md`](CLAUDE.md): working rules for coding agents
 
 ## GitHub settings
