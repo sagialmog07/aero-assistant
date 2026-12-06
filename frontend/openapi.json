@@ -1638,6 +1638,53 @@
         "title": "EventOut",
         "type": "object"
       },
+      "FactKind": {
+        "description": "One thing worth saying about an option. The screen words it in Hebrew.",
+        "enum": [
+          "all_filled",
+          "missing",
+          "missing_could_ask",
+          "out_of_time",
+          "all_at_contract",
+          "below_contract",
+          "all_priorities_met",
+          "priorities_met",
+          "missing_drivers",
+          "preferred_days",
+          "fewest_missing",
+          "fewest_below_contract",
+          "most_priorities",
+          "fewest_missing_drivers",
+          "most_preferred_days",
+          "same_measures",
+          "differs_from_first"
+        ],
+        "title": "FactKind",
+        "type": "string"
+      },
+      "FactOut": {
+        "description": "One sentence of an option's explanation; the screen words it.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FactKind"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "total"
+        ],
+        "title": "FactOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2730,6 +2777,13 @@
             "title": "Below Contract",
             "type": "array"
           },
+          "explanation": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "title": "Explanation",
+            "type": "array"
+          },
           "fingerprint": {
             "title": "Fingerprint",
             "type": "string"
@@ -2794,7 +2848,8 @@
           "priorities_met",
           "unmet_priority_ids",
           "missing_drivers",
-          "preferred_days_met"
+          "preferred_days_met",
+          "explanation"
         ],
         "title": "OptionOut",
         "type": "object"

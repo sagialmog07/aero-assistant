@@ -2,6 +2,7 @@ import { Badge, Box, Button, Card, Group, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 
 import type { components } from "../api/schema";
+import { explanationText } from "./explanationText";
 import { describe } from "./priorityText";
 import { roleName } from "./shiftText";
 import { missingBy, optionShifts } from "./optionShifts";
@@ -58,6 +59,8 @@ export function OptionCard({
           החל את האפשרות הזו
         </Button>
         {save}
+
+        <Text size="sm">{explanationText(option.explanation)}</Text>
 
         <Box>
           <Line label="עמדות ששובצו" value={option.placements.length} />
