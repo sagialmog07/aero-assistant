@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import { messageFor } from "../api/messages";
 import type { components } from "../api/schema";
+import { NotSubmitted } from "./NotSubmitted";
 import { OptionCard } from "./OptionCard";
 import { usePriorities } from "./priorityQuery";
 import { RunResult } from "./RunResult";
@@ -110,11 +111,7 @@ function OptionsModal({
                 {messageFor(apply.error ?? generate.error)}
               </Alert>
             )}
-            {found && found.not_submitted.length > 0 && (
-              <Alert color="yellow" title="לא שלחו שבועם" icon={<IconAlertTriangle size={16} />}>
-                {found.not_submitted.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
-              </Alert>
-            )}
+            {found && <NotSubmitted people={found.not_submitted} />}
             {found && options.length === 0 && <Text size="sm">אין עמדות פנויות לשיבוץ</Text>}
             {options.length > 0 && (
               <>

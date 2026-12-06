@@ -106,7 +106,7 @@ export function WarningsPanel({ warnings }: { warnings: WarningsOut }) {
             )}
 
             {warnings.not_sent.length > 0 && (
-              <WarningSection title="לא שלחו את שבועם" color="gray">
+              <WarningSection title="לא הגישו אילוצים לשבוע" color="gray">
                 {warnings.not_sent.map((w, i) => (
                   <Text key={i} size="sm">
                     {name(w.person)} (משמרת {w.shift_id})
