@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app import features, worker
 from app.api import (
+    agents,
     audit,
     auth,
     availability,
@@ -74,6 +75,7 @@ app.include_router(publication.router)
 app.include_router(publication.any_user_router)
 app.include_router(notifications.router)
 app.include_router(push.router)
+app.include_router(agents.router)
 # Optional add-ons, each switched on by its own setting. When this file is run to print
 # the API description, all of them are described, so the frontend has their types.
 if __name__ == "__main__":

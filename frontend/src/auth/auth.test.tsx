@@ -148,6 +148,7 @@ describe("my profile", () => {
         ],
       },
       "POST /auth/devices/7/logout": { status: 204 },
+      "GET /agents": { body: [] },
     });
     openApp("/profile");
 

@@ -68,6 +68,7 @@ npm audit --audit-level=high               # known vulnerabilities
 12. **Log sensitive actions.** Approvals, permission changes, resets, blocks, deactivations and similar actions write a row to the security audit log in the same transaction.
 13. **Optional features stay removable.** An add-on the app can work without lives in `app/features/<name>/` with its own README, off-by-default setting, tables and migrations (see `docs/architecture.md`). Core code never imports it; `tests/test_architecture.py` enforces this and the other layer rules.
 14. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
+15. **Agents get no shortcuts (D22).** An MCP tool (`app/agents/tools.py`) reaches data only through `as_person` and a service, so it has exactly the person's permissions. Add a test for what it refuses. Publishing, deleting and permission changes never happen without the person's approval in the app.
 
 ## Domain glossary
 

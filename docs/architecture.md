@@ -17,6 +17,7 @@ app/
   models/        tables, and the rules the database itself enforces
   services/      business rules and permission checks
   api/           HTTP: requests, responses, error codes, cookies
+  agents/        MCP and OAuth, for a user's own agent (D22)
   features/      optional add-ons the app works without
 migrations/      Alembic: the only way the schema changes
 tests/           one file per area; test_architecture.py checks the layer rules
@@ -26,9 +27,10 @@ Each layer may use the layers above it in this table, never the ones below:
 
 | Layer | Knows about | Never imports | Job |
 |---|---|---|---|
-| `models` | `db` | services, api, features | Columns, foreign keys, CHECK and exclusion constraints, `version` for optimistic locking |
-| `services` | models, `local_time` | api, features | Rules and permission checks. Functions take the acting `Employee`, **flush but do not commit**, and raise plain exceptions |
-| `api` | services, models | features | Turns HTTP into service calls: checks login (`deps.py`), maps exceptions to error codes (`ApiError`), **commits** |
+| `models` | `db` | services, api, agents, features | Columns, foreign keys, CHECK and exclusion constraints, `version` for optimistic locking |
+| `services` | models, `local_time` | api, agents, features | Rules and permission checks. Functions take the acting `Employee`, **flush but do not commit**, and raise plain exceptions |
+| `api` | services, models | agents, features | Turns HTTP into service calls: checks login (`deps.py`), maps exceptions to error codes (`ApiError`), **commits** |
+| `agents` | services, models, `api.client_address` | features | Speaks MCP and OAuth through the `mcp` library; every rule stays in `services`. Served at the root of the site by `serve.py` only |
 | `scheduler` | nothing in `app` | everything else in `app` | The scheduling algorithm on plain data (dataclasses in, dataclasses out). Pure, so it is tested without a database and CP-SAT can share its input |
 | `features/<name>` | everything above | another feature | An optional add-on, connected only through `features.install_enabled` |
 

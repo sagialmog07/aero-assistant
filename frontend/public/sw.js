@@ -1,5 +1,5 @@
 // Service worker: cache the app shell, never cache /api requests.
-const CACHE = "aero-v3";
+const CACHE = "aero-v4";
 
 // On install: pre-cache the entry point.
 self.addEventListener("install", (event) => {
@@ -24,6 +24,8 @@ self.addEventListener("fetch", (event) => {
 
   // Never intercept API calls — always go to the network.
   if (url.pathname.startsWith("/api")) return;
+  // The approval screen for an agent carries a one-time request in its address: not cached.
+  if (url.pathname === "/connect-agent") return;
 
   // For same-origin requests, try network first then fall back to cache.
   if (url.origin === self.location.origin) {

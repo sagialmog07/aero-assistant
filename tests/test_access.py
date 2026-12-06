@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.models import PermissionRole, UserAccount
+from app.models import Employee, PermissionRole, UserAccount
+from app.services import agent_access
 from tests.test_users_api import MANAGER_REQUESTS, log_in, new_client, new_user
 
 Route = tuple[str, str]
@@ -50,10 +51,15 @@ ANY_USER: set[Route] = {
     ("POST", "/me/push/unsubscribe"),
     ("POST", "/me/notifications/read"),
     ("GET", "/weeks/{week_start}/public-shifts"),
+    ("GET", "/agents"),
+    ("POST", "/agents/requests/read"),
+    ("POST", "/agents/requests/approve"),
+    ("POST", "/agents/requests/deny"),
 }
 # The record's owner and general managers. Anyone else gets "not found".
 OWNER_OR_MANAGER: set[Route] = {
     ("POST", "/auth/devices/{device_id}/logout"),  # the owner only
+    ("POST", "/agents/{agent_id}/disconnect"),  # the owner only
     ("GET", "/employees/{employee_id}/weeks/{week_start}"),
     ("PUT", "/employees/{employee_id}/weeks/{week_start}/desired-shifts"),
     ("POST", "/constraints"),
@@ -109,6 +115,7 @@ def url_of(path: str) -> str:
         "priority",
         "site",
         "tool",
+        "agent",
     ]
     return path.format(week_start="2027-01-10", number=1, **{f"{name}_id": 1 for name in names})
 
@@ -188,8 +195,30 @@ def noa(
     yield from client_of(session, "noa")
 
 
+def connected_agent(session: Session, account: UserAccount) -> int:
+    """An agent this account approved and that holds its tokens."""
+    callback = "https://agent.example/callback"
+    agent_access.register_client(session, "client-1", "Helper", [callback])
+    secret = agent_access.open_request(
+        session,
+        "client-1",
+        redirect_uri=callback,
+        redirect_explicit=True,
+        state=None,
+        code_challenge="c" * 43,
+    )
+    employee = session.get_one(Employee, account.employee_id)
+    request, code = agent_access.approve(session, account, employee, secret)
+    agent_access.exchange_code(session, "client-1", code)
+    session.commit()
+    assert request.grant_id is not None
+    return request.grant_id
+
+
 def test_a_worker_cannot_reach_another_workers_records(
-    dana: tuple[TestClient, UserAccount], noa: tuple[TestClient, UserAccount]
+    dana: tuple[TestClient, UserAccount],
+    noa: tuple[TestClient, UserAccount],
+    session: Session,
 ) -> None:
     owner, account = dana
     stranger, _ = noa
@@ -197,12 +226,14 @@ def test_a_worker_cannot_reach_another_workers_records(
     preference = owner.post("/preferences", json=PREFERENCE).json()
     absence = owner.post("/absences", json=CONSTRAINT).json()
     [device] = owner.get("/auth/devices").json()
+    agent_id = connected_agent(session, account)
     before = owner.get(f"/me/weeks/{WEEK}").json()
     person = account.employee_id
     theirs = {"employee_id": person}
 
     attempts: list[tuple[str, str, dict[str, Any] | None]] = [
         ("POST", f"/auth/devices/{device['id']}/logout", None),
+        ("POST", f"/agents/{agent_id}/disconnect", {}),
         ("GET", f"/employees/{person}/weeks/{WEEK}", None),
         ("PUT", f"/employees/{person}/weeks/{WEEK}/desired-shifts", {"count": 1, "version": None}),
         ("POST", "/constraints", CONSTRAINT | theirs),
@@ -221,6 +252,7 @@ def test_a_worker_cannot_reach_another_workers_records(
     assert len(attempts) == len(OWNER_OR_MANAGER)
     assert owner.get(f"/me/weeks/{WEEK}").json() == before
     assert owner.get("/auth/me").status_code == 200  # still logged in
+    assert [agent["id"] for agent in owner.get("/agents").json()] == [agent_id]
     assert len(owner.get("/calendar/upcoming").json()["entries"]) == 1
 
 

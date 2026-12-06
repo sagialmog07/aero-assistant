@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import UserSession
+from app.services import agent_access
 
 # "Last used" is this precise. Writing on every request would cost far more than it tells.
 LAST_USED_STEP = timedelta(hours=1)
@@ -94,7 +95,10 @@ def revoke(session: Session, user_session: UserSession) -> None:
 
 
 def revoke_all(session: Session, account_id: int, *, keep_id: int | None = None) -> None:
-    """Cancel every session of an account, except `keep_id` if given."""
+    """Cancel every session of an account, except `keep_id` if given, and disconnect
+    all its agents: whoever asks for this wants everyone else out.
+    """
+    agent_access.revoke_all(session, account_id)
     statement = update(UserSession).where(
         UserSession.account_id == account_id, UserSession.revoked_at.is_(None)
     )

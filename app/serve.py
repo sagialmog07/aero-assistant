@@ -1,9 +1,12 @@
 """The production entry point: the web app and the API at one address (D9, D11).
 
-The API is mounted under `/api` and the built frontend is served from every other path.
+The API is mounted under `/api`, agents connect at the addresses their protocols fix (D22),
+and the built frontend is served from every other path.
 In development this file is not used: Vite serves the pages and forwards `/api` instead.
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -15,8 +18,10 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Lifespan, Scope
 
 from app import worker
+from app.agents.server import AgentApp
 from app.api.request_log import RequestLog, configure_logging
 from app.api.security_headers import SecurityHeaders
+from app.config import get_settings
 from app.main import app as api
 
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
@@ -49,10 +54,25 @@ def create_app(dist: Path = DIST, lifespan: Lifespan[Starlette] | None = None) -
     A mounted app's startup and shutdown hooks do not run, so what must run beside the API
     (the job worker) is given to this outer app as `lifespan`.
     """
+    agents = AgentApp(get_settings().app_origin)
+
+    @asynccontextmanager
+    async def everything(app: Starlette) -> AsyncIterator[None]:
+        async with agents.running():
+            if lifespan is None:
+                yield
+                return
+            async with lifespan(app):
+                yield
+
     return Starlette(
-        routes=[Mount("/api", app=api), Mount("/", app=WebApp(directory=dist, html=True))],
+        routes=[
+            Mount("/api", app=api),
+            *agents.routes(),
+            Mount("/", app=WebApp(directory=dist, html=True)),
+        ],
         middleware=[Middleware(RequestLog), Middleware(SecurityHeaders, api_prefix="/api")],
-        lifespan=lifespan,
+        lifespan=everything,
     )
 
 

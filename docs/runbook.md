@@ -60,6 +60,18 @@ For production (later), run `create-manager` the same way instead, never `demo-d
 
 Changing the keys makes every phone subscribe again.
 
+## Connecting an agent
+
+An agent that supports remote MCP servers with OAuth connects to `https://<address>/mcp` (D22).
+
+1. In the agent, add a custom connector (or MCP server) with that address.
+2. It opens the app: log in, check the name and address on the approval screen, and press **אישור**.
+3. Ask it for your shifts. The connection appears in **הפרופיל שלי**, where it can be disconnected.
+
+On staging, the first request after a quiet period takes about a minute (D21), and an agent may give up before that: open the site in a browser first.
+
+To try it on your own computer the production way (the development server does not serve these addresses): `npm run build` in `frontend/`, then `APP_ORIGIN=http://localhost:8765 COOKIE_SECURE=false uv run uvicorn --factory app.serve:production --port 8765`.
+
 ## Releasing a new version
 
 1. Merge to `main`. When CI passes, **staging** deploys by itself and runs the migrations as it starts.

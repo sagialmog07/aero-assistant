@@ -258,3 +258,16 @@ Done means:
 - [x] Operator and technician certifications per tool, marked on the employee or, for one tool, from a list of all employees; existing ones carried over (tested)
 - [x] Shifts, shift types, weekly priorities and the scheduler use tools; the week's columns take the tool's color; a retired tool is not a new choice and stays where it is (tested)
 - [x] The old platform columns are removed; shifts and types carried over, and weeks published before still read (tested)
+
+## 17. Personal agents over MCP
+
+**Goal:** a user's own agent can work in the app for them, with their permissions and no more (D22).
+
+Done means:
+- [x] A client registers, a logged-in user approves it on a screen in the app, and it gets short-lived tokens (OAuth 2.1 with PKCE; the whole flow and its refusals tested, and run with the official MCP client)
+- [x] Connected agents are listed in the profile and can be disconnected; a password change, reset, block or deactivation disconnects them; every request checks the account (tested)
+- [x] One tool, `my_shifts` (tested)
+- [ ] Tried with the agents the owner wants to use, on staging
+- [ ] Reading tools: for every user their own week and the published plan; for managers the planning screens (each tool tested for permissions)
+- [ ] Writing tools for a user's own week, marked in the audit log as done through an agent
+- [ ] A manager's actions; publishing, deleting and permissions wait for approval inside the app (tested)

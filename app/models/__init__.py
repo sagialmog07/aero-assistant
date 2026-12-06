@@ -1,6 +1,16 @@
 """All database models. Importing this package registers every table on Base.metadata."""
 
 from app.models.account import UserAccount
+from app.models.agent import (
+    CLIENT_NAME_LENGTH,
+    MAX_REDIRECTS,
+    REDIRECT_LENGTH,
+    STATE_LENGTH,
+    AgentClient,
+    AgentGrant,
+    AgentRequest,
+    AgentToken,
+)
 from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
 from app.models.audit import AuditEntry
 from app.models.availability import DayPreference, EmployeeConstraint
@@ -33,6 +43,14 @@ from app.models.tool import TOOL_NAME_LENGTH, Tool
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
 __all__ = [
+    "CLIENT_NAME_LENGTH",
+    "MAX_REDIRECTS",
+    "REDIRECT_LENGTH",
+    "STATE_LENGTH",
+    "AgentClient",
+    "AgentGrant",
+    "AgentRequest",
+    "AgentToken",
     "PushSubscription",
     "Job",
     "Notification",
