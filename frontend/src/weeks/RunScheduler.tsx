@@ -9,6 +9,7 @@ import type { components } from "../api/schema";
 import { OptionCard } from "./OptionCard";
 import { usePriorities } from "./priorityQuery";
 import { RunResult } from "./RunResult";
+import { SaveOptionAsDraft } from "./SaveDraft";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type OptionOut = components["schemas"]["OptionOut"];
@@ -135,6 +136,7 @@ function OptionsModal({
                       applying={apply.isPending && apply.variables?.seed === option.seed}
                       disabled={apply.isPending}
                       onApply={() => apply.mutate(option)}
+                      save={<SaveOptionAsDraft weekStart={weekStart} option={option} />}
                     />
                   ))}
                 </SimpleGrid>

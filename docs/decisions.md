@@ -324,6 +324,19 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Not yet verified:** that the agent the owner wants (Instinct) connects; it has no official documentation for this. Checked with the official MCP client.
 - **Rules out:** personal API keys, tools that reach the database without a service, and a dangerous action that happens without the person's approval.
 
+## D23. Saved drafts of a roster
+
+**Decided:** 2026-12-06. What applying carries over follows the owner's answers of 2026-12-04. Narrows "none of them stored" in D20: a draft is stored only when a manager saves it.
+
+- A manager saves the week's roster, or one generated option, under a name with an optional note. Every general manager can open, compare (up to three side by side), apply and delete drafts.
+- A draft is a **copy of the week's coming shifts**: who was on each position, empty ones included. It is written once and never edited. Kept as JSON, like a published version, so a position that has since gone is still listed.
+- **Applying makes those positions as the draft has them**, removing whoever is there now. Positions the draft never saw (a shift added since) are left alone.
+- **Never allowed stays empty and is listed:** the person left, no longer qualifies, is on an overlapping shift, or the position is gone, cancelled or started.
+- **Accepted before is carried over; new is asked again:** a constraint, absence or short break that was in the roster when the draft was saved needs no second confirmation, and a shared lead keeps its original approval. One that appeared or changed since needs confirming, a short break with the worker's agreement.
+- **Shown before saved:** the preview applies inside a nested transaction and rolls back, and returns a fingerprint; applying saves only what has that fingerprint (`draft_outdated` otherwise). Every change is written to the audit log, and after publication the people moved are told.
+- **Short-lived:** up to 20 a week, deleted when the week ends.
+- **Rules out:** editing a draft, and applying one without seeing what it changes.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

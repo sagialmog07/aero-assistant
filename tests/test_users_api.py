@@ -224,6 +224,11 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/schedule-runs/{run}", None),
     ("POST", "/weeks/{week}/options", None),
     ("POST", "/weeks/{week}/options/apply", {"seed": 1, "fingerprint": "0" * 64}),
+    ("GET", "/weeks/{week}/drafts", None),
+    ("POST", "/weeks/{week}/drafts", {"name": "x"}),
+    ("POST", "/weeks/{week}/drafts/preview", {"draft_ids": [1]}),
+    ("POST", "/weeks/{week}/drafts/{draft}/apply", {"fingerprint": "0" * 64}),
+    ("DELETE", "/weeks/{week}/drafts/{draft}", None),
     ("GET", "/weeks/{week}/warnings", None),
     ("POST", "/weeks/{week}/publish", None),
     ("GET", "/weeks/{week}/shortfalls", None),
@@ -264,6 +269,7 @@ def test_only_a_general_manager_may_use_these_requests(
         priority=1,
         number=1,
         site=1,
+        draft=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -307,6 +313,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 priority="{priority_id}",
                 number="{number}",
                 site="{site_id}",
+                draft="{draft_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

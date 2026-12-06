@@ -1634,6 +1634,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Drafts */
+        get: operations["list_drafts_weeks__week_start__drafts_get"];
+        put?: never;
+        /**
+         * Save Draft
+         * @description Keep the roster, or a generated option, under a name. The roster is not changed.
+         */
+        post: operations["save_draft_weeks__week_start__drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/drafts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Drafts
+         * @description What applying each draft would give, to compare. Nothing is saved.
+         */
+        post: operations["preview_drafts_weeks__week_start__drafts_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Draft */
+        delete: operations["delete_draft_weeks__week_start__drafts__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/drafts/{draft_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Draft
+         * @description Make the week as the draft has it, exactly as previewed.
+         */
+        post: operations["apply_draft_weeks__week_start__drafts__draft_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/limiting-employees": {
         parameters: {
             query?: never;
@@ -1972,6 +2050,33 @@ export interface components {
             /** Redirect To */
             redirect_to: string;
         };
+        /** AppliedOut */
+        AppliedOut: {
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+        };
+        /** ApplyDraft */
+        ApplyDraft: {
+            /**
+             * Confirm Short Break
+             * @default false
+             */
+            confirm_short_break: boolean;
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Fingerprint */
+            fingerprint: string;
+            /**
+             * Worker Agreed
+             * @default false
+             */
+            worker_agreed: boolean;
+        };
         /** ApplyOption */
         ApplyOption: {
             /** Fingerprint */
@@ -2045,6 +2150,20 @@ export interface components {
         BlockResponse: {
             /** Upcoming Shifts */
             upcoming_shifts: components["schemas"]["UpcomingShift"][];
+        };
+        /** BlockedOut */
+        BlockedOut: {
+            job_role: components["schemas"]["JobRole"];
+            person: components["schemas"]["PersonOut"];
+            /** Position */
+            position: number;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "deactivated" | "not_qualified" | "overlap" | "position_gone" | "shift_cancelled" | "shift_started" | "shared_lead_gone";
+            /** Shift Id */
+            shift_id: number;
         };
         /** CalendarOut */
         CalendarOut: {
@@ -2454,6 +2573,59 @@ export interface components {
             /** This Device */
             this_device: boolean;
         };
+        /** DraftBreakOut */
+        DraftBreakOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "red" | "yellow";
+            /** Minutes */
+            minutes: number;
+            /** Other Shift Id */
+            other_shift_id: number;
+            person: components["schemas"]["PersonOut"];
+            /** Shift Id */
+            shift_id: number;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["PersonOut"];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** DraftPlacementOut */
+        DraftPlacementOut: {
+            /** Changed */
+            changed: boolean;
+            job_role: components["schemas"]["JobRole"];
+            person: components["schemas"]["PersonOut"];
+            /** Position */
+            position: number;
+            /** Shift Id */
+            shift_id: number;
+            /** Slot Id */
+            slot_id: number;
+        };
+        /** DraftsOut */
+        DraftsOut: {
+            /** Drafts */
+            drafts: components["schemas"]["DraftOut"][];
+        };
         /**
          * DriverLicense
          * @enum {string}
@@ -2472,6 +2644,16 @@ export interface components {
             open_days: components["schemas"]["OpenDaysOut"];
             /** Submitted */
             submitted: boolean;
+        };
+        /** EmptyOut */
+        EmptyOut: {
+            job_role: components["schemas"]["JobRole"];
+            /** Position */
+            position: number;
+            /** Shift Id */
+            shift_id: number;
+            /** Slot Id */
+            slot_id: number;
         };
         /** Endpoint */
         Endpoint: {
@@ -3098,6 +3280,49 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Below Contract */
+            below_contract: components["schemas"]["BelowContractOut"][];
+            /** Blocked */
+            blocked: components["schemas"]["BlockedOut"][];
+            /** Draft Id */
+            draft_id: number;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Missing */
+            missing: components["schemas"]["EmptyOut"][];
+            /** Missing Drivers */
+            missing_drivers: components["schemas"]["MissingDriversOut"][];
+            /** Name */
+            name: string;
+            /** Placements */
+            placements: components["schemas"]["DraftPlacementOut"][];
+            /** Preferred Days Met */
+            preferred_days_met: number;
+            /** Priorities Met */
+            priorities_met: number;
+            /** Priorities Total */
+            priorities_total: number;
+            /** Removed */
+            removed: components["schemas"]["RemovedOut"][];
+            /** Short Breaks */
+            short_breaks: components["schemas"]["DraftBreakOut"][];
+            /** Unavailable */
+            unavailable: components["schemas"]["UnavailableOut"][];
+            /** Unmet Priority Ids */
+            unmet_priority_ids: number[];
+        };
+        /** PreviewRequest */
+        PreviewRequest: {
+            /** Draft Ids */
+            draft_ids: number[];
+        };
+        /** PreviewsOut */
+        PreviewsOut: {
+            /** Previews */
+            previews: components["schemas"]["PreviewOut"][];
+        };
         /** PrioritiesOut */
         PrioritiesOut: {
             /** Priorities */
@@ -3290,6 +3515,15 @@ export interface components {
             /** Shift Id */
             shift_id: number;
         };
+        /** RemovedOut */
+        RemovedOut: {
+            job_role: components["schemas"]["JobRole"];
+            person: components["schemas"]["PersonOut"];
+            /** Position */
+            position: number;
+            /** Shift Id */
+            shift_id: number;
+        };
         /** RequestName */
         RequestName: {
             /** Request */
@@ -3330,6 +3564,21 @@ export interface components {
         RunRequest: {
             /** Seed */
             seed?: number | null;
+        };
+        /** SaveDraft */
+        SaveDraft: {
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            option?: components["schemas"]["SaveOption"] | null;
+        };
+        /** SaveOption */
+        SaveOption: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Seed */
+            seed: number;
         };
         /**
          * SequenceType
@@ -3619,6 +3868,27 @@ export interface components {
             retired: boolean;
             /** Version */
             version: number;
+        };
+        /** UnavailableOut */
+        UnavailableOut: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "constraint" | "absence";
+            person: components["schemas"]["PersonOut"];
+            /** Shift Id */
+            shift_id: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
         };
         /** UnlockRequest */
         UnlockRequest: {
@@ -7274,6 +7544,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeadlineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drafts_weeks__week_start__drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_weeks__week_start__drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_drafts_weeks__week_start__drafts_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_draft_weeks__week_start__drafts__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                draft_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_draft_weeks__week_start__drafts__draft_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+                draft_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyDraft"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppliedOut"];
                 };
             };
             /** @description Validation Error */

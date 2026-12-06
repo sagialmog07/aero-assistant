@@ -1,4 +1,5 @@
 import { Badge, Box, Button, Card, Group, Stack, Text } from "@mantine/core";
+import type { ReactNode } from "react";
 
 import type { components } from "../api/schema";
 import { describe } from "./priorityText";
@@ -20,6 +21,7 @@ export function OptionCard({
   applying,
   disabled,
   onApply,
+  save,
 }: {
   number: number;
   option: OptionOut;
@@ -29,6 +31,8 @@ export function OptionCard({
   applying: boolean;
   disabled: boolean;
   onApply: () => void;
+  /** Keeping this option as a draft. */
+  save?: ReactNode;
 }) {
   const drivers = option.missing_drivers.reduce((sum, w) => sum + w.c1 + w.regular, 0);
   const unmet = priorities.filter((p) => option.unmet_priority_ids.includes(p.id));
@@ -53,6 +57,7 @@ export function OptionCard({
         >
           החל את האפשרות הזו
         </Button>
+        {save}
 
         <Box>
           <Line label="עמדות ששובצו" value={option.placements.length} />

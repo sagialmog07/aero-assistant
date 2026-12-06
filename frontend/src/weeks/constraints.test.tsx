@@ -174,7 +174,8 @@ describe("EmployeeConstraintsPage (manager)", () => {
     const [deleteBtn] = screen.getAllByRole("button", { name: /מחק אילוץ/i });
     await user.click(deleteBtn!);
 
-    expect(screen.getByText(/האם למחוק את האילוץ/i)).toBeInTheDocument();
+    // The dialog appears after its opening animation starts.
+    expect(await screen.findByText(/האם למחוק את האילוץ/i)).toBeInTheDocument();
   });
 });
 

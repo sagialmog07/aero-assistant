@@ -40,6 +40,14 @@ def _codes_in(tree: ast.AST) -> set[str]:
                 argument = node.args[position]
                 if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
                     found.add(argument.value)
+        # A table from a service's exceptions to (status, code), as in api/drafts.py.
+        if isinstance(node, ast.AnnAssign) and isinstance(node.value, ast.Dict):
+            if isinstance(node.target, ast.Name) and node.target.id == "_REFUSALS":
+                for value in node.value.values:
+                    assert isinstance(value, ast.Tuple)
+                    code = value.elts[1]
+                    assert isinstance(code, ast.Constant) and isinstance(code.value, str)
+                    found.add(code.value)
         # `refusal` in protection.py returns (status, code).
         if isinstance(node, ast.Return) and isinstance(node.value, ast.Tuple):
             parts = node.value.elts

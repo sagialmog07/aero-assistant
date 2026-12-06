@@ -21,6 +21,54 @@
         "title": "Answer",
         "type": "object"
       },
+      "AppliedOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "removed",
+          "added"
+        ],
+        "title": "AppliedOut",
+        "type": "object"
+      },
+      "ApplyDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_short_break": {
+            "default": false,
+            "title": "Confirm Short Break",
+            "type": "boolean"
+          },
+          "confirm_unavailable": {
+            "default": false,
+            "title": "Confirm Unavailable",
+            "type": "boolean"
+          },
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "worker_agreed": {
+            "default": false,
+            "title": "Worker Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fingerprint"
+        ],
+        "title": "ApplyDraft",
+        "type": "object"
+      },
       "ApplyOption": {
         "additionalProperties": false,
         "properties": {
@@ -177,6 +225,46 @@
           "upcoming_shifts"
         ],
         "title": "BlockResponse",
+        "type": "object"
+      },
+      "BlockedOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "deactivated",
+              "not_qualified",
+              "overlap",
+              "position_gone",
+              "shift_cancelled",
+              "shift_started",
+              "shared_lead_gone"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "job_role",
+          "position",
+          "person",
+          "reason"
+        ],
+        "title": "BlockedOut",
         "type": "object"
       },
       "CalendarOut": {
@@ -1235,6 +1323,140 @@
         "title": "DeviceEntry",
         "type": "object"
       },
+      "DraftBreakOut": {
+        "properties": {
+          "level": {
+            "enum": [
+              "red",
+              "yellow"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "other_shift_id": {
+            "title": "Other Shift Id",
+            "type": "integer"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "person",
+          "other_shift_id",
+          "minutes",
+          "level"
+        ],
+        "title": "DraftBreakOut",
+        "type": "object"
+      },
+      "DraftOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "week_start",
+          "name",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftPlacementOut": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "slot_id",
+          "job_role",
+          "position",
+          "person",
+          "changed"
+        ],
+        "title": "DraftPlacementOut",
+        "type": "object"
+      },
+      "DraftsOut": {
+        "properties": {
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/DraftOut"
+            },
+            "title": "Drafts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "drafts"
+        ],
+        "title": "DraftsOut",
+        "type": "object"
+      },
       "DriverLicense": {
         "enum": [
           "regular",
@@ -1279,6 +1501,33 @@
           "open_days"
         ],
         "title": "EmployeeStatusOut",
+        "type": "object"
+      },
+      "EmptyOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "job_role",
+          "position",
+          "slot_id"
+        ],
+        "title": "EmptyOut",
         "type": "object"
       },
       "Endpoint": {
@@ -2942,6 +3191,152 @@
         "title": "PreferenceOut",
         "type": "object"
       },
+      "PreviewOut": {
+        "properties": {
+          "below_contract": {
+            "items": {
+              "$ref": "#/components/schemas/BelowContractOut"
+            },
+            "title": "Below Contract",
+            "type": "array"
+          },
+          "blocked": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedOut"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
+          "draft_id": {
+            "title": "Draft Id",
+            "type": "integer"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/EmptyOut"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "missing_drivers": {
+            "items": {
+              "$ref": "#/components/schemas/MissingDriversOut"
+            },
+            "title": "Missing Drivers",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/DraftPlacementOut"
+            },
+            "title": "Placements",
+            "type": "array"
+          },
+          "preferred_days_met": {
+            "title": "Preferred Days Met",
+            "type": "integer"
+          },
+          "priorities_met": {
+            "title": "Priorities Met",
+            "type": "integer"
+          },
+          "priorities_total": {
+            "title": "Priorities Total",
+            "type": "integer"
+          },
+          "removed": {
+            "items": {
+              "$ref": "#/components/schemas/RemovedOut"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "short_breaks": {
+            "items": {
+              "$ref": "#/components/schemas/DraftBreakOut"
+            },
+            "title": "Short Breaks",
+            "type": "array"
+          },
+          "unavailable": {
+            "items": {
+              "$ref": "#/components/schemas/UnavailableOut"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          },
+          "unmet_priority_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Unmet Priority Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "draft_id",
+          "name",
+          "fingerprint",
+          "placements",
+          "missing",
+          "removed",
+          "blocked",
+          "unavailable",
+          "short_breaks",
+          "below_contract",
+          "priorities_total",
+          "priorities_met",
+          "unmet_priority_ids",
+          "missing_drivers",
+          "preferred_days_met"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
+      "PreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "draft_ids": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Draft Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "draft_ids"
+        ],
+        "title": "PreviewRequest",
+        "type": "object"
+      },
+      "PreviewsOut": {
+        "properties": {
+          "previews": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewOut"
+            },
+            "title": "Previews",
+            "type": "array"
+          }
+        },
+        "required": [
+          "previews"
+        ],
+        "title": "PreviewsOut",
+        "type": "object"
+      },
       "PrioritiesOut": {
         "properties": {
           "priorities": {
@@ -3471,6 +3866,32 @@
         "title": "RemovedFrom",
         "type": "object"
       },
+      "RemovedOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "job_role",
+          "position",
+          "person"
+        ],
+        "title": "RemovedOut",
+        "type": "object"
+      },
       "RequestName": {
         "additionalProperties": false,
         "properties": {
@@ -3578,6 +3999,66 @@
           }
         },
         "title": "RunRequest",
+        "type": "object"
+      },
+      "SaveDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaveOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SaveDraft",
+        "type": "object"
+      },
+      "SaveOption": {
+        "additionalProperties": false,
+        "properties": {
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seed",
+          "fingerprint"
+        ],
+        "title": "SaveOption",
         "type": "object"
       },
       "SequenceType": {
@@ -4388,6 +4869,44 @@
           "retired"
         ],
         "title": "ToolOut",
+        "type": "object"
+      },
+      "UnavailableOut": {
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "constraint",
+              "absence"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shift_id",
+          "person",
+          "kind",
+          "start_at",
+          "end_at"
+        ],
+        "title": "UnavailableOut",
         "type": "object"
       },
       "UnlockRequest": {
@@ -11480,6 +11999,343 @@
         "summary": "Set Deadline",
         "tags": [
           "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/drafts": {
+      "get": {
+        "operationId": "list_drafts_weeks__week_start__drafts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drafts",
+        "tags": [
+          "managers"
+        ]
+      },
+      "post": {
+        "description": "Keep the roster, or a generated option, under a name. The roster is not changed.",
+        "operationId": "save_draft_weeks__week_start__drafts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Draft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/drafts/preview": {
+      "post": {
+        "description": "What applying each draft would give, to compare. Nothing is saved.",
+        "operationId": "preview_drafts_weeks__week_start__drafts_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Drafts",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/drafts/{draft_id}": {
+      "delete": {
+        "operationId": "delete_draft_weeks__week_start__drafts__draft_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Draft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/drafts/{draft_id}/apply": {
+      "post": {
+        "description": "Make the week as the draft has it, exactly as previewed.",
+        "operationId": "apply_draft_weeks__week_start__drafts__draft_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppliedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply Draft",
+        "tags": [
           "managers"
         ]
       }

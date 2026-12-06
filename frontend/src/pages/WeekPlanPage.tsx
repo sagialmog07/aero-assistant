@@ -22,6 +22,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
+import { DraftsButton } from "../weeks/Drafts";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
 import { SequenceBadge } from "../weeks/SequenceBadge";
 import { PrioritiesPanel } from "../weeks/Priorities";
@@ -156,7 +157,7 @@ export function WeekPlanPage() {
           )}
         </Stack>
         {!past && (
-          <Group gap="xs" wrap="nowrap">
+          <Group gap="xs" justify="flex-end">
             <Button
               leftSection={<IconSend size={16} />}
               variant={publicationQuery.data != null ? "light" : "filled"}
@@ -164,6 +165,7 @@ export function WeekPlanPage() {
             >
               {publicationQuery.data != null ? "פרסם שוב" : "שלח פרסום"}
             </Button>
+            <DraftsButton weekStart={weekStart} shifts={shifts} />
             <RunSchedulerButton weekStart={weekStart} shifts={shifts} />
           </Group>
         )}
