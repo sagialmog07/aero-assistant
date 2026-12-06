@@ -1,6 +1,7 @@
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
+import { CancelBadge, CancelledName } from "./Cancellation";
 import { SequenceBadge } from "./SequenceBadge";
 import { formatTime, roleName } from "./shiftText";
 import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
@@ -14,7 +15,7 @@ export function RosterGrid({ weekStart, shifts }: { weekStart: string; shifts: S
     <SimpleGrid cols={{ base: 1, sm: 2, lg: 4, xl: 7 }} spacing="xs">
       {weekDays(weekStart).map((day) => {
         const found = shifts
-          .filter((s) => !s.cancellation && israelDay(s.report_at) === toLocalDate(day))
+          .filter((s) => israelDay(s.report_at) === toLocalDate(day))
           .sort((a, b) => a.report_at.localeCompare(b.report_at));
         return (
           <Stack key={day.toISOString()} gap="xs">
@@ -38,12 +39,17 @@ export function RosterGrid({ weekStart, shifts }: { weekStart: string; shifts: S
 
 function ShiftCell({ shift }: { shift: ShiftOut }) {
   return (
-    <Card withBorder p="xs">
+    <Card
+      withBorder
+      p="xs"
+      style={shift.cancellation ? { borderColor: "var(--mantine-color-red-6)" } : undefined}
+    >
       <Group gap={6} mb={4}>
         <Badge size="sm" variant="light">
           {shift.tool_name}
         </Badge>
         <SequenceBadge shift={shift} />
+        <CancelBadge shift={shift} />
         <Text size="sm" fw={600} truncate>
           {shift.location}
         </Text>
@@ -59,7 +65,9 @@ function ShiftCell({ shift }: { shift: ShiftOut }) {
           <Text size="xs" c="dimmed">
             {roleName(position.job_role, position.position)}:
           </Text>
-          {position.person ? (
+          {shift.cancellation ? (
+            <CancelledName shift={shift} position={position} size="xs" />
+          ) : position.person ? (
             <Text size="xs" truncate>
               {position.person.first_name} {position.person.last_name}
             </Text>

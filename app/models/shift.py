@@ -66,6 +66,10 @@ class ShiftDemand(Base):
     # depends on how long before the report time it was cancelled.
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
+    # A manager may take a cancelled shift off the weekly plan. It is hidden, not
+    # deleted, so who was on it and when it was cancelled are still known.
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    hidden_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     version: Mapped[int] = mapped_column()
 
     vehicles: Mapped[list["ShiftVehicle"]] = relationship(
@@ -90,6 +94,12 @@ class ShiftDemand(Base):
         CheckConstraint(
             "(cancelled_at IS NULL) = (cancelled_by_id IS NULL)",
             name="cancellation_records_who_and_when",
+        ),
+        CheckConstraint(
+            "(hidden_at IS NULL) = (hidden_by_id IS NULL)", name="hiding_records_who_and_when"
+        ),
+        CheckConstraint(
+            "hidden_at IS NULL OR cancelled_at IS NOT NULL", name="only_cancelled_hidden"
         ),
         CheckConstraint(
             "report_at <= takeoff_at AND takeoff_at <= landing_at "

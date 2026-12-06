@@ -182,6 +182,8 @@ class CancellationOut(BaseModel):
     # How long before the report time it was cancelled, for the workers' compensation.
     # Negative if the shift had already started.
     notice_minutes: int
+    # "ביטול 12" under 12 hours (or after the start), "ביטול 24" under 24, else "מבוטלת".
+    label: shifts.CancelLabel
     workers: list[CancelledWorkerOut]
 
 
@@ -257,6 +259,7 @@ def _cancellation_out(
     return CancellationOut(
         cancelled_at=_local(cancellation.cancelled_at),
         notice_minutes=_minutes(cancellation.notice),
+        label=cancellation.label,
         workers=[
             CancelledWorkerOut(
                 employee_id=worker.employee_id,
@@ -582,16 +585,38 @@ def cancel_shift(
     version: Annotated[int, Query()],
     login: ManagerLogin,
     database: DatabaseSession,
+    hide: Annotated[bool, Query()] = False,
 ) -> ShiftOut:
     """Keeps the shift, marked cancelled, and frees everyone on it. Returns how long
-    before the report time it was cancelled, and who was on it.
+    before the report time it was cancelled, and who was on it. With `hide`, also takes
+    it off the weekly plan, in the same transaction.
     """
     shift = _find(database, shift_id, version)
     shifts.cancel_shift(database, login.employee, shift)
+    if hide:
+        shifts.hide_shift(database, login.employee, shift)
     database.flush()
     [result] = _shifts_out(database, [shift])
     database.commit()
     return result
+
+
+@router.post("/shifts/{shift_id}/hide", status_code=status.HTTP_204_NO_CONTENT)
+def hide_shift(
+    shift_id: int,
+    version: Annotated[int, Query()],
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> None:
+    """Takes a cancelled shift off the weekly plan and its publication. It is kept,
+    with who was on it, for their compensation.
+    """
+    shift = _find(database, shift_id, version)
+    try:
+        shifts.hide_shift(database, login.employee, shift)
+    except shifts.ShiftNotCancelledError:
+        raise ApiError(status.HTTP_409_CONFLICT, "shift_not_cancelled") from None
+    database.commit()
 
 
 @router.delete("/shifts/{shift_id}", status_code=status.HTTP_204_NO_CONTENT)

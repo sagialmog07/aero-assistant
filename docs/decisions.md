@@ -352,3 +352,12 @@ Tracked in section 4 of `docs/spec.md`.
 - **Differences to remember when reading the table:** the greedy applies the order to one choice at a time and CP-SAT to the whole week; CP-SAT draws no lots between equals, and with several workers is not repeatable.
 - **Not decided here:** replacing the greedy. The table is what such a decision would start from.
 
+## D25. Cancellation labels and taking a cancelled shift off the week
+
+**Decided:** 2026-12-06, following the owner's request of the same day.
+
+- **The label comes from the server:** `within_12` (under 12 hours before the report time, including after it started), `within_24` (under 24), otherwise `cancelled`. "Under" is strict, so exactly 12 hours is `within_24`. The screen only translates it ("ביטול 12", "ביטול 24", "מבוטלת"), so the rule lives in one tested place and a new screen cannot get it wrong.
+- **The notes field is not touched.** The label is computed from `cancelled_at` and the report time, never written into text a manager may edit.
+- **Hidden, not deleted:** `hidden_at` and `hidden_by_id` on the shift, allowed only on a cancelled one (two CHECK constraints). The weekly list, the published roster and the next publication leave it out; who was on it stays in `cancelled_assignment` for their compensation, and earlier published versions keep it. Written to the audit log.
+- **Rules out:** hiding a shift that was not cancelled, and showing it again from the screen (not asked for; the record allows adding it later).
+

@@ -2,6 +2,8 @@ import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Text, Tooltip } fr
 import { IconUserMinus } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
+import { CancelBadge, CancelledName } from "./Cancellation";
+import { cancelledWorker } from "./cancelText";
 import { formatTime, roleName, SEQUENCE, textOn } from "./shiftText";
 import { formatDuration } from "./siteTimes";
 import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
@@ -18,6 +20,9 @@ export interface ColumnActions {
   /** Absent when the week is only for reading. */
   onAssign?: (shift: ShiftOut, position: PositionOut) => void;
   onRemove?: (shift: ShiftOut, position: PositionOut) => void;
+  /** A manager's: cancel a shift, and take a cancelled one off the weekly plan. */
+  onCancel?: (shift: ShiftOut) => void;
+  onHide?: (shift: ShiftOut) => void;
   /** Marks this person's own places. */
   highlight?: number | null;
 }
@@ -31,18 +36,17 @@ export function ShiftColumns({
   shifts,
   ...actions
 }: { weekStart: string; shifts: ShiftOut[] } & ColumnActions) {
-  const held = shifts.filter((s) => !s.cancellation);
   // Every column gets as many rows for a role as the largest crew, so the rows line up.
   const rows = ROLES.map((role) => ({
     role,
-    count: Math.max(0, ...held.map((s) => crew(s, role).length)),
+    count: Math.max(0, ...shifts.map((s) => crew(s, role).length)),
   }));
 
   return (
     <Box style={{ overflowX: "auto" }} pb="sm">
       <Group align="stretch" wrap="nowrap" gap={0} w="max-content">
         {weekDays(weekStart).map((day, index) => {
-          const found = held
+          const found = shifts
             .filter((s) => israelDay(s.report_at) === toLocalDate(day))
             .sort((a, b) => Date.parse(a.report_at) - Date.parse(b.report_at));
           const title = formatDayHeader(day);
@@ -102,14 +106,19 @@ function ShiftColumn({
     ["סה״כ שעות", formatDuration(minutes)],
   ] as const;
 
-  // The tool's color heads the column and frames it.
+  // The tool's color heads the column and frames it; a cancelled shift is framed in red.
   const color = shift.tool_color;
+  const cancelled = shift.cancellation !== null;
+  const { onCancel, onHide } = actions;
 
   return (
     <Paper
       withBorder
       w={COLUMN_WIDTH}
-      style={{ overflow: "hidden", border: `2px solid ${color}` }}
+      style={{
+        overflow: "hidden",
+        border: `2px solid ${cancelled ? "var(--mantine-color-red-6)" : color}`,
+      }}
       role="article"
       aria-label={`${shift.tool_name} ${shift.location} ${formatTime(shift.report_at)}`}
     >
@@ -122,6 +131,7 @@ function ShiftColumn({
         </Text>
       </Box>
       <Stack gap={4} p={6}>
+        <CancelBadge shift={shift} fullWidth />
         {rows.map(({ role, count }) => {
           const people = crew(shift, role);
           return Array.from({ length: count }, (_, i) => (
@@ -168,6 +178,16 @@ function ShiftColumn({
             </Text>
           </Box>
         )}
+        {cancelled && onHide && (
+          <Button size="compact-xs" variant="light" color="red" onClick={() => onHide(shift)}>
+            הורד מהשבועית
+          </Button>
+        )}
+        {!cancelled && onCancel && (
+          <Button size="compact-xs" variant="subtle" color="orange" onClick={() => onCancel(shift)}>
+            בטל משמרת
+          </Button>
+        )}
       </Stack>
     </Paper>
   );
@@ -184,7 +204,10 @@ function PositionCell({
   // A smaller crew than the week's largest: an empty row keeps the columns level.
   if (!position) return <Box h={height} />;
   const { person } = position;
-  const own = person !== null && person.employee_id === highlight;
+  const before = cancelledWorker(shift, position);
+  const own =
+    highlight != null &&
+    ((person !== null && person.employee_id === highlight) || before?.employee_id === highlight);
 
   return (
     <Box
@@ -197,7 +220,9 @@ function PositionCell({
       <Text size="xs" c={own ? "black" : "dimmed"}>
         {roleName(position.job_role, position.position)}
       </Text>
-      {person ? (
+      {shift.cancellation ? (
+        <CancelledName shift={shift} position={position} />
+      ) : person ? (
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Text size="sm" fw={position.position === 1 ? 700 : 400}>
             {person.first_name} {person.last_name}

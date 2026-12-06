@@ -71,6 +71,26 @@ describe("my shifts", () => {
     expect(screen.queryByRole("article", { name: /מגן/ })).not.toBeInTheDocument();
   });
 
+  it("keeps a cancelled shift the user was on, marked in red, outside the total", async () => {
+    const cancelled = {
+      ...shift(32, "נבטים", 0, ""),
+      positions: [{ slot_id: 32, job_role: "operator", position: 1, person: null, missing: false }],
+      cancellation: {
+        cancelled_at: `${weekStart}T01:00:00+02:00`,
+        notice_minutes: 600,
+        label: "within_12",
+        workers: [
+          { employee_id: WORKER.employee_id, first_name: "דנה", last_name: "לוי", job_role: "operator", position: 1 },
+        ],
+      },
+    };
+    page([MINE, cancelled]);
+
+    expect(await screen.findByText("משמרת אחת · סה״כ 5:30 שעות")).toBeInTheDocument();
+    expect(screen.getByText("ביטול 12")).toBeInTheDocument();
+    expect(screen.getByText("נבטים")).toBeInTheDocument();
+  });
+
   it("says when the user has none", async () => {
     page([OTHERS]);
 

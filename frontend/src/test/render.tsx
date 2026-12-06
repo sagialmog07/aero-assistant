@@ -25,12 +25,18 @@ type Reply = { status?: number; body?: unknown };
  * recorded, so a test can check what was sent.
  */
 export function fakeServer(replies: Record<string, Reply | Reply[]>) {
-  const sent: { method: string; path: string; body: unknown }[] = [];
+  const sent: { method: string; path: string; query: string; body: unknown }[] = [];
   const fetch = vi.fn(async (request: Request) => {
-    const path = new URL(request.url).pathname.replace(/^\/api/, "");
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/^\/api/, "");
     const key = `${request.method} ${path}`;
     const text = await request.text();
-    sent.push({ method: request.method, path, body: text ? JSON.parse(text) : undefined });
+    sent.push({
+      method: request.method,
+      path,
+      query: url.search,
+      body: text ? JSON.parse(text) : undefined,
+    });
     const found = replies[key];
     const reply = Array.isArray(found) ? found.shift() : found;
     if (!reply) {

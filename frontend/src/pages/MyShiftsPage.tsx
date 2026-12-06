@@ -5,6 +5,7 @@ import { useParams } from "react-router";
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
 import { usePublishedWeek } from "../weeks/publishedWeek";
+import { wasOn } from "../weeks/cancelText";
 import { ShiftColumns } from "../weeks/ShiftColumns";
 import { ShiftReadCard } from "../weeks/ShiftReadCard";
 import { formatDuration } from "../weeks/siteTimes";
@@ -22,10 +23,12 @@ export function MyShiftsPage() {
   const { publication, shifts } = usePublishedWeek(weekStart, !!me.data);
 
   const myId = me.data?.employee_id;
+  // Also the cancelled ones the user was on, marked, so they know and can be paid for it.
   const mine = (shifts.data ?? [])
-    .filter((s) => !s.cancellation && s.positions.some((p) => p.person?.employee_id === myId))
+    .filter((s) => wasOn(s, myId))
     .sort((a, b) => Date.parse(a.report_at) - Date.parse(b.report_at));
-  const minutes = mine.reduce(
+  const held = mine.filter((s) => !s.cancellation);
+  const minutes = held.reduce(
     (sum, s) => sum + Math.round((Date.parse(s.end_at) - Date.parse(s.report_at)) / 60_000),
     0,
   );
@@ -55,10 +58,12 @@ export function MyShiftsPage() {
 
       {mine.length > 0 && (
         <>
-          <Text fw={600}>
-            {mine.length === 1 ? "משמרת אחת" : `${mine.length} משמרות`} · סה״כ{" "}
-            {formatDuration(minutes)} שעות
-          </Text>
+          {held.length > 0 && (
+            <Text fw={600}>
+              {held.length === 1 ? "משמרת אחת" : `${held.length} משמרות`} · סה״כ{" "}
+              {formatDuration(minutes)} שעות
+            </Text>
+          )}
           {view === "columns" ? (
             <ShiftColumns weekStart={weekStart} shifts={mine} highlight={myId} />
           ) : (

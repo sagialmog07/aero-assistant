@@ -32,7 +32,7 @@ export function PublishedRosterPage() {
   function shiftsForDay(day: Date): ShiftOut[] {
     const dayStr = toLocalDate(day);
     return shifts
-      .filter((s) => !s.cancellation && israelDay(s.report_at) === dayStr)
+      .filter((s) => israelDay(s.report_at) === dayStr)
       .sort((a, b) => new Date(a.report_at).getTime() - new Date(b.report_at).getTime());
   }
 

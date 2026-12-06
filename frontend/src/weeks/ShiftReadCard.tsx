@@ -1,6 +1,8 @@
 import { Badge, Card, Group, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
+import { CancelBadge, CancelledName } from "./Cancellation";
+import { cancelledWorker } from "./cancelText";
 import { ShiftExtras } from "./ShiftExtras";
 import { formatTime, roleName } from "./shiftText";
 
@@ -20,7 +22,11 @@ export function ShiftReadCard({
   allTimes?: boolean;
 }) {
   return (
-    <Card withBorder p="sm">
+    <Card
+      withBorder
+      p="sm"
+      style={shift.cancellation ? { borderColor: "var(--mantine-color-red-6)" } : undefined}
+    >
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
           <Text fw={600} size="sm">
@@ -29,6 +35,7 @@ export function ShiftReadCard({
           <Badge size="sm" variant="light">
             {shift.tool_name}
           </Badge>
+          <CancelBadge shift={shift} />
         </Group>
         <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
           {shift.location}
@@ -46,8 +53,12 @@ export function ShiftReadCard({
         {shift.positions.map((pos) => (
           <ReadPositionRow
             key={pos.slot_id}
+            shift={shift}
             pos={pos}
-            own={pos.person !== null && pos.person.employee_id === highlight}
+            own={
+              highlight != null &&
+              (pos.person?.employee_id ?? cancelledWorker(shift, pos)?.employee_id) === highlight
+            }
           />
         ))}
       </Stack>
@@ -56,7 +67,7 @@ export function ShiftReadCard({
   );
 }
 
-function ReadPositionRow({ pos, own }: { pos: PositionOut; own: boolean }) {
+function ReadPositionRow({ shift, pos, own }: { shift: ShiftOut; pos: PositionOut; own: boolean }) {
   return (
     <Group
       justify="space-between"
@@ -70,7 +81,9 @@ function ReadPositionRow({ pos, own }: { pos: PositionOut; own: boolean }) {
       <Text size="sm" c={own ? "black" : "dimmed"} style={{ minWidth: 120 }}>
         {roleName(pos.job_role, pos.position)}:
       </Text>
-      {pos.person ? (
+      {shift.cancellation ? (
+        <CancelledName shift={shift} position={pos} />
+      ) : pos.person ? (
         <Text size="sm" fw={own ? 700 : 400} style={{ flex: 1 }}>
           {pos.person.first_name} {pos.person.last_name}
         </Text>

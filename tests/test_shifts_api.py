@@ -14,16 +14,26 @@ from app.local_time import LOCAL_ZONE
 from app.models import (
     Assignment,
     AuditEntry,
+    CancelledAssignment,
     Employee,
     JobRole,
     JointMission,
     PermissionRole,
+    RosterPublicationVersion,
     ShiftDemand,
     Tool,
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, missions, shift_types, shifts, vehicles
+from app.services import (
+    assignments,
+    missions,
+    publication,
+    shift_types,
+    shifts,
+    shortfalls,
+    vehicles,
+)
 from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, make_shift, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
@@ -367,6 +377,139 @@ def test_a_shared_lead_keeps_leading_the_other_shift(
     kept = pair[1 - cancelled_index]
     [left] = session.scalars(select(Assignment).where(Assignment.employee_id == leader.id))
     assert (left.shift_demand_id, left.position, left.shared_with_id) == (kept.id, 1, None)
+
+
+@pytest.mark.parametrize(
+    ("notice", "label"),
+    [
+        (timedelta(hours=-2), "within_12"),  # after the start
+        (timedelta(hours=11, minutes=59), "within_12"),
+        (timedelta(hours=12), "within_24"),  # "less than 12": exactly 12 is not
+        (timedelta(hours=23, minutes=59), "within_24"),
+        (timedelta(hours=24), "cancelled"),
+        (timedelta(days=3), "cancelled"),
+    ],
+)
+def test_a_cancellation_is_named_by_how_short_the_notice_was(
+    office: TestClient,
+    staffed: dict[str, Any],
+    set_now: Callable[[datetime], None],
+    notice: timedelta,
+    label: str,
+) -> None:
+    set_now(REPORT - notice)
+
+    assert cancel(office, staffed)["cancellation"]["label"] == label
+
+
+def hide(office: TestClient, shift: dict[str, Any]) -> int:
+    response = office.post(f"/shifts/{shift['id']}/hide", params={"version": shift["version"]})
+    return response.status_code
+
+
+def test_a_manager_takes_a_cancelled_shift_off_the_week_and_its_record_stays(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    cancelled = cancel(office, staffed)
+
+    assert hide(office, cancelled) == 204
+
+    assert office.get(f"/weeks/{WEEK}/shifts").json() == []
+    kept = session.scalars(
+        select(CancelledAssignment).where(CancelledAssignment.shift_demand_id == staffed["id"])
+    ).all()
+    assert len(kept) == 2  # still owed compensation
+    assert office.get(f"/shifts/{staffed['id']}").json()["cancellation"] is not None
+    entry = session.scalars(select(AuditEntry).where(AuditEntry.action == "shift_hidden")).one()
+    assert entry.subject_id == staffed["id"]
+
+
+def test_cancelling_can_take_the_shift_off_the_week_at_once(
+    office: TestClient, staffed: dict[str, Any]
+) -> None:
+    response = office.post(
+        f"/shifts/{staffed['id']}/cancel", params={"version": staffed["version"], "hide": True}
+    )
+
+    assert response.status_code == 200
+    assert office.get(f"/weeks/{WEEK}/shifts").json() == []
+
+
+def test_a_cancelled_shift_stays_on_the_week_until_taken_off(
+    office: TestClient, staffed: dict[str, Any]
+) -> None:
+    cancel(office, staffed)
+
+    [listed] = office.get(f"/weeks/{WEEK}/shifts").json()
+    assert listed["cancellation"]["label"] == "cancelled"
+
+
+def test_only_a_cancelled_shift_can_be_taken_off_the_week(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    response = office.post(f"/shifts/{staffed['id']}/hide", params={"version": staffed["version"]})
+
+    assert (response.status_code, response.json()) == (409, {"code": "shift_not_cancelled"})
+    assert len(office.get(f"/weeks/{WEEK}/shifts").json()) == 1
+    # The database refuses it too.
+    with pytest.raises(IntegrityError, match="only_cancelled_hidden"):
+        session.execute(
+            text(
+                "UPDATE shift_demand SET hidden_at = now(), "
+                "hidden_by_id = (SELECT min(id) FROM employee) "
+                f"WHERE id = {staffed['id']}"
+            )
+        )
+
+
+def test_a_worker_cannot_take_a_shift_off_the_week(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    cancelled = cancel(office, staffed)
+    new_user(session, "worker")
+
+    with new_client() as client:
+        log_in(client, "worker")
+        response = client.post(
+            f"/shifts/{staffed['id']}/hide", params={"version": cancelled["version"]}
+        )
+
+    assert response.status_code == 403
+    assert len(office.get(f"/weeks/{WEEK}/shifts").json()) == 1
+
+
+def publish(session: Session, boss: Employee) -> None:
+    """Publish the week, first approving whoever is below their contract."""
+    for entry in shortfalls.week_shortfalls(session, boss, WEEK):
+        shortfalls.approve(
+            session,
+            boss,
+            WEEK,
+            entry.employee.id,
+            contract=entry.contract,
+            assignment_ids=entry.assignment_ids,
+        )
+    publication.publish_week(session, boss, WEEK)
+    session.commit()
+
+
+def test_a_shift_taken_off_the_week_leaves_the_published_roster(
+    session: Session, office: TestClient, boss: Employee, staffed: dict[str, Any]
+) -> None:
+    publish(session, boss)
+    cancelled = cancel(office, staffed)
+    [shown] = office.get(f"/weeks/{WEEK}/public-shifts").json()
+    assert shown["cancellation"]["label"] == "cancelled"
+
+    hide(office, cancelled)
+    publish(session, boss)
+
+    assert office.get(f"/weeks/{WEEK}/public-shifts").json() == []
+    latest = session.scalars(
+        select(RosterPublicationVersion).order_by(RosterPublicationVersion.number.desc())
+    ).first()
+    assert latest is not None
+    assert latest.roster == []
 
 
 # Deleting

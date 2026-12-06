@@ -291,12 +291,25 @@
         "title": "CalendarOut",
         "type": "object"
       },
+      "CancelLabel": {
+        "description": "How the department names a cancellation, by how short the notice was.",
+        "enum": [
+          "within_12",
+          "within_24",
+          "cancelled"
+        ],
+        "title": "CancelLabel",
+        "type": "string"
+      },
       "CancellationOut": {
         "properties": {
           "cancelled_at": {
             "format": "date-time",
             "title": "Cancelled At",
             "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/CancelLabel"
           },
           "notice_minutes": {
             "title": "Notice Minutes",
@@ -313,6 +326,7 @@
         "required": [
           "cancelled_at",
           "notice_minutes",
+          "label",
           "workers"
         ],
         "title": "CancellationOut",
@@ -9603,7 +9617,7 @@
     },
     "/shifts/{shift_id}/cancel": {
       "post": {
-        "description": "Keeps the shift, marked cancelled, and frees everyone on it. Returns how long\nbefore the report time it was cancelled, and who was on it.",
+        "description": "Keeps the shift, marked cancelled, and frees everyone on it. Returns how long\nbefore the report time it was cancelled, and who was on it. With `hide`, also takes\nit off the weekly plan, in the same transaction.",
         "operationId": "cancel_shift_shifts__shift_id__cancel_post",
         "parameters": [
           {
@@ -9622,6 +9636,16 @@
             "schema": {
               "title": "Version",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hide",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Hide",
+              "type": "boolean"
             }
           },
           {
@@ -9664,6 +9688,67 @@
           }
         },
         "summary": "Cancel Shift",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/shifts/{shift_id}/hide": {
+      "post": {
+        "description": "Takes a cancelled shift off the weekly plan and its publication. It is kept,\nwith who was on it, for their compensation.",
+        "operationId": "hide_shift_shifts__shift_id__hide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hide Shift",
         "tags": [
           "managers"
         ]
