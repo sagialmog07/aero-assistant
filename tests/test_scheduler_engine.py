@@ -14,6 +14,7 @@ from app.scheduler.greedy import solve
 from app.scheduler.problem import Missing, Period, Person, Problem, Result, Slot
 from app.scheduler.repair import fill_gaps
 from app.scheduler.rules import driver_shortage
+from tests.factories import FLAGS, TOOL_2C, TOOL_3B, flies
 from tests.scheduler_check import violations
 
 MONDAY = datetime(2027, 1, 11, tzinfo=UTC)
@@ -36,14 +37,14 @@ def slot(
     shift: int | None = None,
     role: str = "operator",
     position: int = 2,
-    platform: str = "2c",
+    tool: int = TOOL_2C,
 ) -> Slot:
     return Slot(
         id=slot_id,
         shift_id=slot_id if shift is None else shift,
         role=role,
         position=position,
-        platform=platform,
+        tool=tool,
         period=period(start, end),
         day=at(start).date(),
     )
@@ -51,8 +52,9 @@ def slot(
 
 def operator(person_id: int, **fields: Any) -> Person:
     """A 2c operator who asked for five shifts. Each test changes what it is about."""
-    values: dict[str, Any] = {"is_operator": True, "operator_2c": True, "cap": 5}
-    return Person(id=person_id, **(values | fields))
+    values: dict[str, Any] = {"is_operator": True, "operator_2c": True, "cap": 5} | fields
+    held = [name for name in FLAGS if values.pop(name, False)]
+    return Person(id=person_id, flies=flies(*held), **values)
 
 
 def run(slots: list[Slot], people: list[Person], seed: int = 1) -> dict[int, int]:
@@ -85,7 +87,7 @@ def test_a_shift_crossing_midnight_is_blocked_by_a_constraint_the_next_morning()
 
 
 def test_no_valid_roster_leaves_everything_missing() -> None:
-    slots = [slot(1, role="technician"), slot(2, platform="3b")]
+    slots = [slot(1, role="technician"), slot(2, tool=TOOL_3B)]
     problem = Problem(slots=tuple(slots), people=(operator(10),), seed=1)
 
     result = solve(problem)
@@ -433,10 +435,7 @@ def problems(draw: st.DrawFn) -> Problem:
         start = draw(st.integers(0, 7 * 24))
         return period(start, start + draw(st.integers(1, 16)))
 
-    flags = (
-        "is_operator is_technician operator_2c operator_3b technician_2c technician_3b "
-        "is_shift_manager is_technical_lead"
-    ).split()
+    flags = ("is_operator is_technician is_shift_manager is_technical_lead").split()
     days = [MONDAY.date() + timedelta(days=n) for n in range(8)]
 
     def person(person_id: int) -> Person:
@@ -444,6 +443,7 @@ def problems(draw: st.DrawFn) -> Problem:
         return Person(
             id=person_id,
             **flagged,
+            flies=flies(*(name for name in FLAGS if draw(st.booleans()))),
             license=draw(st.sampled_from(LICENSES)),
             busy=tuple(stretch() for _ in range(draw(st.integers(0, 3)))),
             booked=tuple(stretch() for _ in range(draw(st.integers(0, 2)))),
@@ -457,13 +457,13 @@ def problems(draw: st.DrawFn) -> Problem:
     slots: list[Slot] = []
     for shift_id in range(draw(st.integers(0, 8))):
         shift = stretch()
-        platform = draw(st.sampled_from(["2c", "3b"]))
+        tool = draw(st.sampled_from([TOOL_2C, TOOL_3B]))
         vehicles = tuple(draw(st.lists(st.sampled_from(LICENSES[:2]), max_size=3)))
         crew = tuple(draw(st.lists(st.sampled_from(LICENSES), max_size=2)))
         for role in ("operator", "technician"):
             for position in range(1, draw(st.integers(1, 3)) + 1):
                 day: date = shift.start.date()
-                new = Slot(len(slots), shift_id, role, position, platform, shift, day)
+                new = Slot(len(slots), shift_id, role, position, tool, shift, day)
                 slots.append(replace(new, vehicles=vehicles, crew_licenses=crew))
     return Problem(slots=tuple(slots), people=people, seed=draw(st.integers(0, 2**32)))
 
@@ -499,10 +499,14 @@ def test_a_realistic_week_is_fast() -> None:
                 id=person_id,
                 is_operator=not technician,
                 is_technician=technician,
-                operator_2c=not technician,
-                operator_3b=not technician and person_id % 3 == 0,
-                technician_2c=technician,
-                technician_3b=technician and person_id % 3 == 0,
+                flies=flies(
+                    "technician_2c" if technician else "operator_2c",
+                    *(
+                        ["technician_3b" if technician else "operator_3b"]
+                        if person_id % 3 == 0
+                        else []
+                    ),
+                ),
                 is_shift_manager=not technician and person_id % 4 == 0,
                 is_technical_lead=technician and person_id % 4 == 1,
                 busy=(period(24 * (person_id % 7), 24 * (person_id % 7) + 10),),

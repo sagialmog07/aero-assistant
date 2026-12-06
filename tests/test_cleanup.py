@@ -21,7 +21,6 @@ from app.models import (
     JointMission,
     Notification,
     PermissionRole,
-    Platform,
     PriorityKind,
     RosterPublication,
     RosterPublicationVersion,
@@ -47,6 +46,7 @@ from app.services import (
     submissions,
 )
 from tests.approvals import approve_all
+from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import new_user
 
@@ -84,11 +84,11 @@ def history(session: Session, set_now: SetNow) -> Employee:
     boss = session.get_one(Employee, account.employee_id)
     worker_account = new_user(session, "dana", operator_2c=True, is_shift_manager=True)
     dana = session.get_one(Employee, worker_account.employee_id)
-    first = make_shift(session, boss, Platform.P2C, SUNDAY)
-    second = make_shift(session, boss, Platform.P3B, SUNDAY)
+    first = make_shift(session, boss, TOOL_2C, SUNDAY)
+    second = make_shift(session, boss, TOOL_3B, SUNDAY)
     missions.link_shifts(session, boss, first, second)
     assignments.assign(session, boss, slot_of(first), dana)
-    cancelled = make_shift(session, boss, Platform.P2C, SUNDAY + timedelta(days=2))
+    cancelled = make_shift(session, boss, TOOL_2C, SUNDAY + timedelta(days=2))
     assignments.assign(session, boss, slot_of(cancelled), dana)
     shifts.cancel_shift(session, boss, cancelled)
     submissions.set_deadline(session, boss, WEEK, THEN + timedelta(days=1))

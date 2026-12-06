@@ -12,8 +12,9 @@ from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, Platform, UserAccount, Vehicle
+from app.models import Employee, PermissionRole, Tool, UserAccount, Vehicle
 from app.services import shifts, vehicles
+from tests.factories import TOOL_2C
 from tests.test_users_api import NEW_SHIFT, NEW_VEHICLE, log_in, new_client, new_user
 
 # NEW_SHIFT runs on 12 January from 08:00 to 16:00. The clock starts before it.
@@ -304,7 +305,7 @@ def test_retiring_waits_for_a_shift_being_saved(
         takeoff_at=REPORT,
         landing_at=REPORT + timedelta(hours=1),
         end_at=REPORT + timedelta(hours=1),
-        platform=Platform.P2C,
+        tool=session.get_one(Tool, TOOL_2C),
         operators=1,
         technicians=1,
         vehicles=[chosen],

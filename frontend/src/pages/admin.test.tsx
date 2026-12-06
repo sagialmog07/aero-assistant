@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -28,7 +28,9 @@ const BLOCKED_USER = { ...USER, account_id: 2, username: "blocked", first_name: 
 const SHIFT_TYPE = {
   id: 1,
   name: "נץ",
-  platform: "2c",
+  tool_id: 1,
+  tool_name: "2C",
+  tool_color: "#7c2d12",
   operators_required: 2,
   technicians_required: 1,
   version: 1,
@@ -162,6 +164,33 @@ describe("ShiftTypesPage", () => {
       expect(screen.getByText("נץ")).toBeInTheDocument();
     });
     expect(screen.getByText(/2 מפעילים/)).toBeInTheDocument();
+  });
+
+  it("adds a type with a chosen tool", async () => {
+    const user = userEvent.setup();
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /shift-types": { body: [] },
+      "GET /tools": { body: [{ id: 3, version: 1, name: "Heron", color: "#1c7ed6", retired: false }] },
+      "POST /shift-types": { status: 201, body: SHIFT_TYPE },
+    });
+    openApp("/shift-types");
+
+    await user.click(await screen.findByRole("button", { name: "סוג חדש" }));
+    const form = await screen.findByRole("dialog");
+    await user.type(within(form).getByLabelText(/^שם/), "בוקר");
+    await user.click(within(form).getByRole("combobox", { name: "כלי" }));
+    await user.click(await screen.findByRole("option", { name: "Heron", hidden: true }));
+    await user.click(within(form).getByRole("button", { name: "הוסף" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "POST")?.body).toEqual({
+        name: "בוקר",
+        tool_id: 3,
+        operators_required: 1,
+        technicians_required: 1,
+      }),
+    );
   });
 
   it("add button opens modal", async () => {

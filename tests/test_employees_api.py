@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, Platform, RosterSlot, ShiftDemand, UserAccount
+from app.models import Employee, PermissionRole, RosterSlot, ShiftDemand, Tool, UserAccount
 from app.services import accounts, assignments, certifications, employees, shift_changes
 from app.services.certifications import Grant
 from app.services.permissions import NotAManagerError
-from tests.factories import FLAGS, changed_profile, holds
+from tests.factories import FLAGS, TOOL_3B, changed_profile, holds
 from tests.test_users_api import NEW_SHIFT, PASSWORD, log_in, new_client, new_user
 
 pytestmark = pytest.mark.usefixtures("shift_car")
@@ -306,7 +306,7 @@ def test_removing_a_certification_waits_for_an_assignment(
         pool.submit(remove_it).result()
 
 
-def test_a_platform_change_waits_for_a_certification_change(
+def test_a_tool_change_waits_for_a_certification_change(
     session: Session, office: TestClient, boss: UserAccount, aviv: UserAccount
 ) -> None:
     shift = put_on_shift(office, aviv, session)
@@ -315,7 +315,7 @@ def test_a_platform_change_waits_for_a_certification_change(
         session, manager, aviv, profile_of(person, operator_3b=False), version=person.version
     )
 
-    def change_platform() -> None:
+    def change_tool() -> None:
         with Session(get_engine()) as other:
             other.execute(text("SET lock_timeout = '500ms'"))
             row = other.get_one(ShiftDemand, shift["id"])
@@ -324,7 +324,7 @@ def test_a_platform_change_waits_for_a_certification_change(
                 other.get_one(Employee, boss.employee_id),
                 row,
                 shift_changes.Details(
-                    platform=Platform.P3B,
+                    tool=other.get_one(Tool, TOOL_3B),
                     location=row.location,
                     report_at=row.report_at,
                     takeoff_at=row.takeoff_at,
@@ -336,7 +336,7 @@ def test_a_platform_change_waits_for_a_certification_change(
             )
 
     with ThreadPoolExecutor() as pool, pytest.raises(DBAPIError, match="lock timeout"):
-        pool.submit(change_platform).result()
+        pool.submit(change_tool).result()
 
 
 def test_everyone_reads_their_own_profile(anonymous_client: TestClient, aviv: UserAccount) -> None:

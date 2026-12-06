@@ -10,15 +10,12 @@ from typing import NamedTuple
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Certification, Employee, JobRole, Platform, Tool
+from app.models import Certification, Employee, JobRole, Tool
+from app.services.tools import RetiredToolError
 
 
 class InvalidCertificationError(Exception):
     """An unknown tool, or a job role the person does not hold."""
-
-
-class RetiredToolError(Exception):
-    """Nobody new is certified for a tool that is no longer used."""
 
 
 class Grant(NamedTuple):
@@ -34,10 +31,7 @@ class Proposed:
     is_technician: bool
     is_shift_manager: bool
     is_technical_lead: bool
-    operator_2c: bool
-    operator_3b: bool
-    technician_2c: bool
-    technician_3b: bool
+    flies: frozenset[tuple[str, int]]
 
 
 def grants_of(employee: Employee) -> set[Grant]:
@@ -82,16 +76,12 @@ def proposed(
     is_shift_manager: bool,
     is_technical_lead: bool,
 ) -> Proposed:
-    flown = {(c.job_role, c.tool.legacy_platform) for c in rows}
     return Proposed(
         is_operator=is_operator,
         is_technician=is_technician,
         is_shift_manager=is_shift_manager,
         is_technical_lead=is_technical_lead,
-        operator_2c=(JobRole.OPERATOR, Platform.P2C) in flown,
-        operator_3b=(JobRole.OPERATOR, Platform.P3B) in flown,
-        technician_2c=(JobRole.TECHNICIAN, Platform.P2C) in flown,
-        technician_3b=(JobRole.TECHNICIAN, Platform.P3B) in flown,
+        flies=frozenset((JobRole(c.job_role).value, c.tool_id) for c in rows),
     )
 
 

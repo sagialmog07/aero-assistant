@@ -2,7 +2,7 @@ import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Text, Tooltip } fr
 import { IconUserMinus } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
-import { formatTime, PLATFORM, roleName, SEQUENCE } from "./shiftText";
+import { formatTime, roleName, SEQUENCE, textOn } from "./shiftText";
 import { formatDuration } from "./siteTimes";
 import { formatDayHeader, israelDay, toLocalDate, weekDays } from "./weekDates";
 
@@ -11,12 +11,6 @@ type PositionOut = components["schemas"]["PositionOut"];
 type JobRole = PositionOut["job_role"];
 
 const COLUMN_WIDTH = 190;
-// A very dark orange for 2C and a bright light one for 3B, far apart, with text that
-// reads on each. The same color frames the whole column.
-const HEADER: Record<ShiftOut["platform"], { bg: string; c: string; frame: string }> = {
-  "2c": { bg: "#7C2D12", c: "white", frame: "#7C2D12" },
-  "3b": { bg: "#FFB020", c: "black", frame: "#FFB020" },
-};
 const DAY_LINE = "3px solid var(--mantine-color-dimmed)";
 const ROLES: JobRole[] = ["operator", "technician"];
 
@@ -108,19 +102,20 @@ function ShiftColumn({
     ["סה״כ שעות", formatDuration(minutes)],
   ] as const;
 
-  const { frame, ...header } = HEADER[shift.platform];
+  // The tool's color heads the column and frames it.
+  const color = shift.tool_color;
 
   return (
     <Paper
       withBorder
       w={COLUMN_WIDTH}
-      style={{ overflow: "hidden", border: `2px solid ${frame}` }}
+      style={{ overflow: "hidden", border: `2px solid ${color}` }}
       role="article"
-      aria-label={`${PLATFORM[shift.platform] ?? shift.platform} ${shift.location} ${formatTime(shift.report_at)}`}
+      aria-label={`${shift.tool_name} ${shift.location} ${formatTime(shift.report_at)}`}
     >
-      <Box {...header} p={6} data-platform={shift.platform}>
+      <Box bg={color} c={textOn(color)} p={6} data-tool={shift.tool_id}>
         <Text size="sm" fw={700} ta="center">
-          {PLATFORM[shift.platform] ?? shift.platform}
+          {shift.tool_name}
         </Text>
         <Text size="xs" fw={600} ta="center">
           רצף {SEQUENCE[shift.sequence_type]}

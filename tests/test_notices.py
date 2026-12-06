@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, Notification, PermissionRole, Platform, ShiftDemand, VehicleLicense
+from app.models import Employee, Notification, PermissionRole, ShiftDemand, VehicleLicense
 from app.services import (
     accounts,
     assignments,
@@ -21,6 +21,7 @@ from app.services import (
     vehicles,
 )
 from tests.approvals import approve_all
+from tests.factories import TOOL_2C
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import new_user
 
@@ -80,7 +81,7 @@ def clear(session: Session) -> None:
 
 
 def staffed(session: Session, boss: Employee, *people: Employee) -> ShiftDemand:
-    shift = make_shift(session, boss, Platform.P2C, SUNDAY)
+    shift = make_shift(session, boss, TOOL_2C, SUNDAY)
     for position, who in enumerate(people, start=1):
         assignments.assign(session, boss, slot_of(shift, position=position), who)
     session.commit()
@@ -201,7 +202,7 @@ def test_after_publication_both_the_removed_and_the_remaining_are_told(
 def test_a_run_after_publication_tells_those_it_placed(
     session: Session, boss: Employee, dana: Employee
 ) -> None:
-    make_shift(session, boss, Platform.P2C, SUNDAY)
+    make_shift(session, boss, TOOL_2C, SUNDAY)
     approve_all(session, boss, WEEK)
     publication.publish_week(session, boss, WEEK)
 
@@ -227,7 +228,7 @@ def test_changed_hours_tell_the_people_on_the_shift(
 ) -> None:
     shift = staffed(session, boss, dana)
     details = shift_changes.Details(
-        platform=shift.platform,
+        tool=shift.tool,
         location=shift.location,
         report_at=shift.report_at,
         takeoff_at=shift.takeoff_at,

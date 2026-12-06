@@ -268,7 +268,7 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 
 **Decided:** 2026-12-04, from the owner's deep-dive document on the scheduler. Refines D17 step 2.
 
-- **Four kinds**, for one week: a person on a shift; a person not on a day; at least N people certified on a platform (in either job role) on a shift; a person not on two days in a row. Table `schedule_priority`, one row per wish; a CHECK makes each kind fill exactly its own fields, and a unique constraint (`NULLS NOT DISTINCT`) refuses the same wish twice.
+- **Four kinds**, for one week: a person on a shift; a person not on a day; at least N people certified on a tool (in either job role) on a shift; a person not on two days in a row. Table `schedule_priority`, one row per wish; a CHECK makes each kind fill exactly its own fields, and a unique constraint (`NULLS NOT DISTINCT`) refuses the same wish twice.
 - **In the scheduler** (`app/scheduler/priorities.py`): for a person and a position, the priorities the choice would break minus those it would meet. Lower first, after covering a vehicle and before the contract. One number, not a list in a fixed order, because the coordinator gave the kinds no order between them; each wish counts the same.
 - **A person on a shift is protected early:** placing them first on a shift too close to the wished one (less than 12 hours of rest) counts as breaking the wish, while the wished shift still has an open position. Otherwise the hardest-first order could use them up before reaching it.
 - **A wish never costs a position:** it only decides between people who may all take the position. The repair after the greedy (augmenting paths) may move people against a wish to fill a position.

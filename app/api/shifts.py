@@ -26,16 +26,16 @@ from app.models import (
     EmployeeConstraint,
     JobRole,
     JointMission,
-    Platform,
     RosterSlot,
     SequenceType,
     ShiftDemand,
     ShiftType,
     Site,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, missions, shift_changes, shifts, sites
+from app.services import assignments, missions, shift_changes, shifts, sites, tools
 from app.services import vehicles as fleet
 from app.services.shifts import Cancellation
 
@@ -71,16 +71,16 @@ class VehicleChoice(BaseModel):
 
 
 class NewShift(BaseModel):
-    """With `shift_type_id`, the type fills platform and crew; any given here override it.
+    """With `shift_type_id`, the type fills tool and crew; any given here override it.
 
-    Without it, `platform`, `operators` and `technicians` are required. Both counts
+    Without it, `tool_id`, `operators` and `technicians` are required. Both counts
     include the lead. At least one vehicle is required.
     """
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     shift_type_id: int | None = None
-    platform: Platform | None = None
+    tool_id: int | None = None
     sequence_type: SequenceType = SequenceType.AIR
     operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
     technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
@@ -113,7 +113,7 @@ class ChangedShift(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     version: int
-    platform: Platform
+    tool_id: int
     sequence_type: SequenceType | None = None  # left out, it stays
     site_id: int | None = None
     location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
@@ -189,7 +189,9 @@ class ShiftOut(BaseModel):
     id: int
     version: int
     shift_type_id: int | None
-    platform: Platform
+    tool_id: int
+    tool_name: str
+    tool_color: str
     sequence_type: SequenceType
     site_id: int | None
     location: str
@@ -317,7 +319,9 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                 id=shift.id,
                 version=shift.version,
                 shift_type_id=shift.shift_type_id,
-                platform=shift.platform,
+                tool_id=shift.tool_id,
+                tool_name=shift.tool.name,
+                tool_color=shift.tool.color,
                 sequence_type=shift.sequence_type,
                 site_id=shift.site_id,
                 location=shift.location,
@@ -379,6 +383,17 @@ def _site(database: Session, site_id: int | None) -> Site | None:
     if site is None:
         raise _not_found()
     return site
+
+
+def _found_tool(database: Session, tool_id: int) -> Tool:
+    tool = database.get(Tool, tool_id)
+    if tool is None:
+        raise _not_found()
+    return tool
+
+
+def _tool(database: Session, tool_id: int | None) -> Tool | None:
+    return None if tool_id is None else _found_tool(database, tool_id)
 
 
 def _vehicle_twice() -> ApiError:
@@ -517,6 +532,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
         if shift_type is None:
             raise _not_found()
     vehicles = _vehicles(database, body.vehicles)
+    tool = _tool(database, body.tool_id)
     site = _site(database, body.site_id)
     takeoff_at, landing_at, end_at = body.takeoff_at, body.landing_at, body.end_at
     if site is not None:
@@ -539,7 +555,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
             landing_at=landing_at,
             end_at=end_at,
             shift_type=shift_type,
-            platform=body.platform,
+            tool=tool,
             sequence_type=body.sequence_type,
             operators=body.operators,
             technicians=body.technicians,
@@ -548,10 +564,10 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
             project_number=body.project_number,
             notes=body.notes,
         )
+    except tools.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except shifts.InvalidShiftError:
-        raise ApiError(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "platform_and_crew_required"
-        ) from None
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "tool_and_crew_required") from None
     except IntegrityError:
         # The same saved vehicle twice on one shift.
         raise _vehicle_twice() from None
@@ -600,11 +616,12 @@ def change_shift(
 ) -> ChangeOut:
     """Nobody is removed automatically. A change that cannot be saved answers
     `change_blocked` with who is in the way. A change of report or end time returns
-    the people to ask, and applies to both shifts of a two-platform mission.
+    the people to ask, and applies to both shifts of a two-tool mission.
     """
     shift = _find(database, shift_id, body.version)
     details = shift_changes.Details(
-        **body.model_dump(exclude={"version", "site_id", "location", "vehicles"}),
+        **body.model_dump(exclude={"version", "tool_id", "site_id", "location", "vehicles"}),
+        tool=_found_tool(database, body.tool_id),
         location=body.location or "",
         site=_site(database, body.site_id),
     )
@@ -619,8 +636,10 @@ def change_shift(
             shift_changes.replace_vehicles(database, login.employee, shift, vehicles, notes)
     except shift_changes.ChangeBlockedError as error:
         raise _blocked(error.blockers) from None
-    except shift_changes.SamePlatformError:
-        raise ApiError(status.HTTP_409_CONFLICT, "same_platform_in_mission") from None
+    except shift_changes.SameToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "same_tool_in_mission") from None
+    except tools.RetiredToolError:
+        raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except shift_changes.PartnerTimesError:
         raise ApiError(status.HTTP_409_CONFLICT, "partner_flight_outside_hours") from None
     except assignments.CancelledShiftError:
@@ -796,7 +815,7 @@ def share_lead(
     return result
 
 
-# Two-platform missions
+# Two-tool missions
 
 
 class NewMission(BaseModel):
@@ -807,7 +826,7 @@ class NewMission(BaseModel):
 
 @router.post("/missions", status_code=status.HTTP_201_CREATED)
 def link_shifts(body: NewMission, login: ManagerLogin, database: DatabaseSession) -> list[ShiftOut]:
-    """Join two shifts into one mission: different platforms, same report and end."""
+    """Join two shifts into one mission: different tools, same report and end."""
     first, second = (_find(database, shift_id) for shift_id in body.shift_ids)
     try:
         missions.link_shifts(database, login.employee, first, second)

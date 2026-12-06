@@ -6,6 +6,7 @@ import {
   Loader,
   Modal,
   NumberInput,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -22,13 +23,9 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { useToolChoices } from "./certifications";
 
 type ShiftTypeOut = components["schemas"]["ShiftTypeOut"];
-
-const PLATFORM_LABEL: Record<string, string> = {
-  "2c": "פלטפורמה 2c",
-  "3b": "פלטפורמה 3b",
-};
 
 function ShiftTypeFormModal({
   opened,
@@ -45,14 +42,19 @@ function ShiftTypeFormModal({
   const form = useForm({
     initialValues: {
       name: shiftType?.name ?? "",
-      platform: (shiftType?.platform ?? "2c") as "2c" | "3b",
+      tool_id: shiftType ? String(shiftType.tool_id) : null,
       operators_required: shiftType?.operators_required ?? 1,
       technicians_required: shiftType?.technicians_required ?? 1,
     },
   });
 
+  // The type's own tool stays in the list even after it was retired.
+  const tools = useToolChoices(shiftType ? [shiftType] : []);
+
   const mutation = useMutation({
-    mutationFn: (values: typeof form.values) => {
+    mutationFn: ({ tool_id, ...rest }: typeof form.values) => {
+      // The select is required, so a tool is chosen.
+      const values = { ...rest, tool_id: Number(tool_id) };
       if (isEdit) {
         return unwrap(
           api.PUT("/shift-types/{type_id}", {
@@ -76,21 +78,13 @@ function ShiftTypeFormModal({
         <Stack>
           <TextInput label="שם *" required maxLength={100} {...form.getInputProps("name")} />
 
-          <Stack gap={4}>
-            <Text size="sm" fw={500}>פלטפורמה *</Text>
-            <Group>
-              {(["2c", "3b"] as const).map((p) => (
-                <Button
-                  key={p}
-                  size="xs"
-                  variant={form.values.platform === p ? "filled" : "default"}
-                  onClick={() => form.setFieldValue("platform", p)}
-                >
-                  {PLATFORM_LABEL[p]}
-                </Button>
-              ))}
-            </Group>
-          </Stack>
+          <Select
+            label="כלי"
+            placeholder="בחרו כלי"
+            required
+            data={tools.map((tool) => ({ value: String(tool.id), label: tool.name }))}
+            {...form.getInputProps("tool_id")}
+          />
 
           <Group grow>
             <NumberInput
@@ -176,7 +170,7 @@ export function ShiftTypesPage() {
               <Stack gap={2}>
                 <Text fw={600} size="sm">{t.name}</Text>
                 <Text size="xs" c="dimmed">
-                  {PLATFORM_LABEL[t.platform]} · {t.operators_required} מפעילים · {t.technicians_required} טכנאים
+                  {t.tool_name} · {t.operators_required} מפעילים · {t.technicians_required} טכנאים
                 </Text>
               </Stack>
               <Group gap={4} wrap="nowrap">

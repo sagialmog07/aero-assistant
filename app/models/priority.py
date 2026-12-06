@@ -2,11 +2,12 @@ from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, SmallInteger, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.naming import conv
 
 from app.db import Base
-from app.models.common import Platform, text_enum
+from app.models.common import text_enum
+from app.models.tool import Tool
 
 
 class PriorityKind(StrEnum):
@@ -23,16 +24,16 @@ MAX_CERTIFIED_COUNT = 10
 # Each kind fills exactly its own fields; the rest stay empty.
 _FIELDS_MATCH_KIND = (
     "(kind = 'person_on_shift' AND employee_id IS NOT NULL"
-    " AND shift_demand_id IS NOT NULL AND day IS NULL AND certification IS NULL"
+    " AND shift_demand_id IS NOT NULL AND day IS NULL AND certification_tool_id IS NULL"
     " AND count IS NULL)"
     " OR (kind = 'person_not_on_day' AND employee_id IS NOT NULL AND day IS NOT NULL"
-    " AND shift_demand_id IS NULL AND certification IS NULL AND count IS NULL)"
+    " AND shift_demand_id IS NULL AND certification_tool_id IS NULL AND count IS NULL)"
     " OR (kind = 'certified_on_shift' AND shift_demand_id IS NOT NULL"
-    f" AND certification IS NOT NULL AND count BETWEEN 1 AND {MAX_CERTIFIED_COUNT}"
+    f" AND certification_tool_id IS NOT NULL AND count BETWEEN 1 AND {MAX_CERTIFIED_COUNT}"
     " AND employee_id IS NULL AND day IS NULL)"
     " OR (kind = 'not_days_in_a_row' AND employee_id IS NOT NULL"
     " AND shift_demand_id IS NULL"
-    " AND day IS NULL AND certification IS NULL AND count IS NULL)"
+    " AND day IS NULL AND certification_tool_id IS NULL AND count IS NULL)"
 )
 
 
@@ -54,9 +55,8 @@ class SchedulePriority(Base):
         ForeignKey("shift_demand.id", ondelete="CASCADE"), index=True
     )
     day: Mapped[date | None]
-    certification: Mapped[Platform | None] = mapped_column(
-        text_enum(Platform, "priority_certification")
-    )
+    certification_tool_id: Mapped[int | None] = mapped_column(ForeignKey("tool.id"))
+    certification_tool: Mapped[Tool | None] = relationship(lazy="selectin")
     count: Mapped[int | None] = mapped_column(SmallInteger)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("employee.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -69,7 +69,7 @@ class SchedulePriority(Base):
             "employee_id",
             "shift_demand_id",
             "day",
-            "certification",
+            "certification_tool_id",
             # Named by hand: the usual name, from all six columns, is too long for Postgres.
             name=conv("uq_schedule_priority_same_wish"),
             postgresql_nulls_not_distinct=True,

@@ -17,12 +17,12 @@ from app.models import (
     AuditEntry,
     Employee,
     PermissionRole,
-    Platform,
     UserAccount,
     UserSession,
 )
 from app.services import accounts, assignments, audit, missions, sessions, submissions
 from app.services.permissions import NotAManagerError
+from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import EVERYTHING, REPORT, make_shift, slot_of
 from tests.test_users_api import PASSWORD, log_in, new_client, new_user
 
@@ -58,7 +58,7 @@ def aviv(session: Session, aviv_account: UserAccount) -> Employee:
 def assigned(
     session: Session, boss: Employee, person: Employee, start: datetime = REPORT
 ) -> Assignment:
-    shift = make_shift(session, boss, Platform.P2C, start)
+    shift = make_shift(session, boss, TOOL_2C, start)
     assignment = assignments.assign(
         session, boss, slot_of(shift), person, confirm_short_break=True, worker_agreed=True
     )
@@ -107,7 +107,7 @@ def test_future_shifts_are_emptied_and_the_others_kept(
 def test_the_emptied_position_shows_as_missing(
     session: Session, boss: Employee, aviv: Employee, aviv_account: UserAccount
 ) -> None:
-    shift = make_shift(session, boss, Platform.P2C)
+    shift = make_shift(session, boss, TOOL_2C)
     slot = slot_of(shift)
     assignments.assign(session, boss, slot, aviv)
     session.commit()
@@ -121,8 +121,8 @@ def test_the_emptied_position_shows_as_missing(
 def test_a_shared_lead_is_removed_from_both_shifts(
     session: Session, boss: Employee, aviv: Employee, aviv_account: UserAccount
 ) -> None:
-    first = make_shift(session, boss, Platform.P2C)
-    second = make_shift(session, boss, Platform.P3B)
+    first = make_shift(session, boss, TOOL_2C)
+    second = make_shift(session, boss, TOOL_3B)
     missions.link_shifts(session, boss, first, second)
     lead = assignments.assign(session, boss, slot_of(first), aviv)
     missions.share_lead(session, boss, lead, slot_of(second))
@@ -138,7 +138,7 @@ def test_other_people_keep_their_shifts(
     session: Session, boss: Employee, aviv: Employee, aviv_account: UserAccount
 ) -> None:
     colleague = session.get_one(Employee, new_user(session, "noa", **EVERYTHING).employee_id)
-    shift = make_shift(session, boss, Platform.P2C)
+    shift = make_shift(session, boss, TOOL_2C)
     assignments.assign(session, boss, slot_of(shift), aviv)
     assignments.assign(session, boss, slot_of(shift, position=2), colleague)
     session.commit()
@@ -151,7 +151,7 @@ def test_other_people_keep_their_shifts(
 def test_a_deactivated_person_cannot_be_assigned(
     session: Session, boss: Employee, aviv: Employee, aviv_account: UserAccount
 ) -> None:
-    shift = make_shift(session, boss, Platform.P2C)
+    shift = make_shift(session, boss, TOOL_2C)
     deactivate(session, boss, aviv_account)
 
     with pytest.raises(assignments.DeactivatedError):
@@ -161,7 +161,7 @@ def test_a_deactivated_person_cannot_be_assigned(
 def test_an_assignment_made_at_the_same_moment_cannot_slip_in(
     session: Session, boss: Employee, aviv: Employee, aviv_account: UserAccount
 ) -> None:
-    shift = make_shift(session, boss, Platform.P2C)
+    shift = make_shift(session, boss, TOOL_2C)
     slot_id = slot_of(shift).id
     accounts.deactivate(session, boss, aviv_account)  # not committed yet
 

@@ -1,13 +1,13 @@
-"""Changing an existing shift: details, times, platform, crew size and vehicles.
+"""Changing an existing shift: details, times, tool, crew size and vehicles.
 
 The department's rules (docs/spec.md, "משמרת"):
 - The system never removes anyone by itself. When a change cannot be saved as it is, it
   says why and who is involved, and the manager decides.
-- Blocked: a person not certified for a new platform, a person who would be on two
+- Blocked: a person not certified for a new tool, a person who would be on two
   shifts at the same time, and a crew too small for the people on it.
 - Not blocked: a constraint or absence. After a change of hours the manager gets the
   list of people to ask, with whatever conflicts each one has.
-- The two shifts of a two-platform mission always share report and end times, so a
+- The two shifts of a two-tool mission always share report and end times, so a
   change to one's hours changes both.
 
 Managers only. Functions flush but do not commit.
@@ -30,15 +30,15 @@ from app.models import (
     Employee,
     EmployeeConstraint,
     JobRole,
-    Platform,
     RosterSlot,
     SequenceType,
     ShiftDemand,
     Site,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
-from app.services import sites
+from app.services import sites, tools
 from app.services.assignments import (
     CancelledShiftError,
     OverlapError,
@@ -54,8 +54,8 @@ from app.services.shifts import InvalidShiftError, vehicle_rows
 from app.services.vehicles import RetiredVehicleError, lock_for_use
 
 
-class SamePlatformError(Exception):
-    """The two shifts of a mission must use different platforms."""
+class SameToolError(Exception):
+    """The two shifts of a mission must fly different tools."""
 
 
 class PartnerTimesError(Exception):
@@ -66,7 +66,7 @@ class PartnerTimesError(Exception):
 class Details:
     """Everything the shift form shows, except the vehicles."""
 
-    platform: Platform
+    tool: Tool
     location: str
     report_at: datetime
     takeoff_at: datetime
@@ -175,7 +175,7 @@ def _lock_people(session: Session, employee_ids: list[int]) -> None:
     """Read these people again under a shared lock, in id order.
 
     A change to their certifications made at the same moment either finishes first and is
-    seen here, or waits and then sees the new platform (`employees.update`).
+    seen here, or waits and then sees the new tool (`employees.update`).
     """
     session.scalars(
         select(Employee)
@@ -226,17 +226,18 @@ def _find_blockers(
 ) -> Blockers:
     blockers = Blockers()
     current = _assignments(session, shift)
-    if details.platform != shift.platform:
+    new_tool = details.tool.id != shift.tool_id
+    if new_tool:
         _lock_people(session, [a.employee_id for a in current])
     people = {a.employee_id: session.get_one(Employee, a.employee_id) for a in current}
 
-    # Certifications matter only when the platform changes.
-    if details.platform != shift.platform:
+    # Certifications matter only when the tool changes.
+    if new_tool:
         slots = {slot.id: slot for slot in shift.slots}
         blockers.not_certified = [
             people[a.employee_id]
             for a in current
-            if not is_qualified(people[a.employee_id], slots[a.roster_slot_id], details.platform)
+            if not is_qualified(people[a.employee_id], slots[a.roster_slot_id], details.tool.id)
         ]
 
     if moved:
@@ -296,8 +297,11 @@ def change_shift(
     if details.operators < 1 or details.technicians < 1:
         raise InvalidShiftError("a shift needs a shift manager and a technical lead")
 
-    if partner is not None and partner.platform == details.platform:
-        raise SamePlatformError
+    # A retired tool the shift already has may stay.
+    if details.tool.id != shift.tool_id:
+        tools.require_in_use(session, details.tool)
+    if partner is not None and partner.tool_id == details.tool.id:
+        raise SameToolError
     hours_change = (details.report_at, details.end_at) != (shift.report_at, shift.end_at)
     takeoff_change = (details.takeoff_at, details.landing_at) != (
         shift.takeoff_at,
@@ -341,7 +345,7 @@ def change_shift(
     ):
         _resize(session, shift, slot_role, size)
 
-    shift.platform = details.platform
+    shift.tool = details.tool
     if details.sequence_type is not None:
         shift.sequence_type = details.sequence_type
     shift.project_number = details.project_number

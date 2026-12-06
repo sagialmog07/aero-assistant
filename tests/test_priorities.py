@@ -16,7 +16,6 @@ from app import local_time
 from app.models import (
     Employee,
     PermissionRole,
-    Platform,
     PriorityKind,
     SchedulePriority,
     ShiftDemand,
@@ -24,6 +23,7 @@ from app.models import (
 from app.services import assignments, constraints, priorities, scheduling, shifts, submissions
 from app.services.permissions import NotAManagerError
 from app.services.priorities import PriorityReason as Reason
+from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead, roster
 from tests.test_users_api import log_in, new_client, new_user
 
@@ -78,7 +78,7 @@ def test_each_kind_is_added_and_listed(session: Session, boss: Employee) -> None
     on_shift(session, boss, dana, shift)
     add(session, boss, PriorityKind.PERSON_NOT_ON_DAY, employee_id=dana.id, day=TUESDAY.date())
     certified = PriorityKind.CERTIFIED_ON_SHIFT
-    add(session, boss, certified, shift_id=shift.id, certification=Platform.P3B, count=1)
+    add(session, boss, certified, shift_id=shift.id, certification_tool_id=TOOL_3B, count=1)
     add(session, boss, PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=dana.id)
 
     listed = priorities.week_priorities(session, boss, WEEK)
@@ -93,7 +93,7 @@ def test_each_kind_is_added_and_listed(session: Session, boss: Employee) -> None
     [
         (PriorityKind.PERSON_ON_SHIFT, {"employee_id": "dana"}),  # no shift
         (PriorityKind.PERSON_NOT_ON_DAY, {"employee_id": "dana", "shift_id": "shift"}),
-        (PriorityKind.CERTIFIED_ON_SHIFT, {"shift_id": "shift", "certification": Platform.P3B}),
+        (PriorityKind.CERTIFIED_ON_SHIFT, {"shift_id": "shift", "certification_tool_id": TOOL_3B}),
         (PriorityKind.NOT_DAYS_IN_A_ROW, {"employee_id": "dana", "count": 1}),
     ],
 )
@@ -116,7 +116,7 @@ def test_the_count_has_limits(session: Session, boss: Employee) -> None:
                 boss,
                 PriorityKind.CERTIFIED_ON_SHIFT,
                 shift_id=shift.id,
-                certification=Platform.P2C,
+                certification_tool_id=TOOL_2C,
                 count=count,
             )
 
@@ -205,7 +205,7 @@ def insert(session: Session, boss: Employee, **fields: Any) -> None:
         "employee_id": boss.id,
         "shift_demand_id": None,
         "day": None,
-        "certification": None,
+        "certification_tool_id": None,
         "count": None,
         "created_by_id": boss.id,
         "created_at": local_time.now(),
@@ -214,8 +214,9 @@ def insert(session: Session, boss: Employee, **fields: Any) -> None:
         session.execute(
             text(
                 "INSERT INTO schedule_priority (week_start, kind, employee_id, shift_demand_id,"
-                " day, certification, count, created_by_id, created_at) VALUES (:week_start,"
-                " :kind, :employee_id, :shift_demand_id, :day, :certification, :count,"
+                " day, certification_tool_id, count, created_by_id, created_at)"
+                " VALUES (:week_start, :kind, :employee_id, :shift_demand_id, :day,"
+                " :certification_tool_id, :count,"
                 " :created_by_id, :created_at)"
             ),
             values,
@@ -227,7 +228,7 @@ def insert(session: Session, boss: Employee, **fields: Any) -> None:
     [
         {"count": 2},  # a field the kind does not use
         {"kind": "person_on_shift"},  # without its shift
-        {"kind": "certified_on_shift", "employee_id": None, "certification": "3b", "count": 1},
+        {"kind": "certified_on_shift", "employee_id": None, "certification_tool_id": 2, "count": 1},
         {"week_start": MONDAY.date()},  # not a Sunday
         {"kind": "person_not_on_day", "day": NEXT_WEEK},  # a day outside the week
         {"kind": "something_else"},
@@ -248,7 +249,7 @@ def test_the_database_refuses_the_same_wish_twice(session: Session, boss: Employ
 
 def test_a_count_outside_its_range_is_refused(session: Session, boss: Employee) -> None:
     shift = add_shift(session, boss)
-    fields = {"kind": "certified_on_shift", "employee_id": None, "certification": "3b"}
+    fields = {"kind": "certified_on_shift", "employee_id": None, "certification_tool_id": 2}
     with pytest.raises(IntegrityError):
         insert(session, boss, shift_demand_id=shift.id, count=11, **fields)
 
@@ -399,7 +400,7 @@ def test_two_days_in_a_row(session: Session, boss: Employee) -> None:
 
 def certified(session: Session, boss: Employee, shift: ShiftDemand, count: int) -> None:
     kind = PriorityKind.CERTIFIED_ON_SHIFT
-    add(session, boss, kind, shift_id=shift.id, certification=Platform.P3B, count=count)
+    add(session, boss, kind, shift_id=shift.id, certification_tool_id=TOOL_3B, count=count)
 
 
 def test_certified_met(session: Session, boss: Employee) -> None:
@@ -472,7 +473,7 @@ def test_a_run_counts_certified_people_already_on_the_shift(
 
     assert (wish.kind, wish.certification, wish.count, wish.already) == (
         "certified_on_shift",
-        "3b",
+        TOOL_3B,
         2,
         1,
     )
@@ -535,7 +536,12 @@ def test_add_list_remove(clients: Clients) -> None:
         ),
         ({"kind": "not_days_in_a_row", "employee_id": 999_999}, "employee_not_schedulable"),
         (
-            {"kind": "certified_on_shift", "shift_id": 999_999, "certification": "3b", "count": 1},
+            {
+                "kind": "certified_on_shift",
+                "shift_id": 999_999,
+                "certification_tool_id": 2,
+                "count": 1,
+            },
             "shift_not_in_week",
         ),
     ],
@@ -566,7 +572,7 @@ def test_the_same_wish_twice_is_a_conflict(clients: Clients) -> None:
     "body",
     [
         {"kind": "not_days_in_a_row", "employee_id": 1, "day": "2027-01-11"},  # not for this kind
-        {"kind": "certified_on_shift", "shift_id": 1, "certification": "3b", "count": 11},
+        {"kind": "certified_on_shift", "shift_id": 1, "certification_tool_id": 2, "count": 11},
         {"kind": "person_on_moon", "employee_id": 1},
         {"kind": "not_days_in_a_row", "employee_id": 2**31},
     ],

@@ -8,7 +8,8 @@ Functions flush but do not commit.
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Employee, Platform, ShiftType
+from app.models import Employee, ShiftType, Tool
+from app.services import tools
 from app.services.permissions import require_manager
 
 
@@ -35,15 +36,16 @@ def create_type(
     manager: Employee,
     *,
     name: str,
-    platform: Platform,
+    tool: Tool,
     operators_required: int,
     technicians_required: int,
 ) -> ShiftType:
     require_manager(manager)
     _require_free_name(session, name)
+    tools.require_in_use(session, tool)
     shift_type = ShiftType(
         name=name.strip(),
-        platform=platform,
+        tool=tool,
         operators_required=operators_required,
         technicians_required=technicians_required,
     )
@@ -58,7 +60,7 @@ def update_type(
     shift_type: ShiftType,
     *,
     name: str,
-    platform: Platform,
+    tool: Tool,
     operators_required: int,
     technicians_required: int,
 ) -> None:
@@ -66,7 +68,10 @@ def update_type(
     require_manager(manager)
     _require_free_name(session, name, except_id=shift_type.id)
     shift_type.name = name.strip()
-    shift_type.platform = platform
+    # A retired tool the type already has may stay.
+    if tool.id != shift_type.tool_id:
+        tools.require_in_use(session, tool)
+    shift_type.tool = tool
     shift_type.operators_required = operators_required
     shift_type.technicians_required = technicians_required
     session.flush()

@@ -18,13 +18,13 @@ from app.models import (
     JobRole,
     JointMission,
     PermissionRole,
-    Platform,
     ShiftDemand,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
 from app.services import assignments, missions, shift_types, shifts, vehicles
-from tests.factories import SHIFT_CAR_ID, make_employee
+from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, make_shift, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -87,29 +87,29 @@ def test_a_shift_from_a_type_may_override_it(
         session,
         boss,
         name="netz",
-        platform=Platform.P3B,
+        tool=session.get_one(Tool, TOOL_3B),
         operators_required=3,
         technicians_required=2,
     )
     session.commit()
-    body = {k: v for k, v in NEW_SHIFT.items() if k not in {"platform", "operators", "technicians"}}
+    body = {k: v for k, v in NEW_SHIFT.items() if k not in {"tool_id", "operators", "technicians"}}
 
     response = office.post("/shifts", json=body | {"shift_type_id": netz.id, "technicians": 1})
     shift = response.json()
 
     assert response.status_code == 201
-    assert (shift["platform"], shift["shift_type_id"]) == ("3b", netz.id)
+    assert (shift["tool_id"], shift["shift_type_id"]) == (TOOL_3B, netz.id)
     assert roles(shift) == [("operator", 1), ("operator", 2), ("operator", 3), ("technician", 1)]
 
 
-def test_without_a_type_platform_and_crew_are_required(office: TestClient) -> None:
+def test_without_a_type_tool_and_crew_are_required(office: TestClient) -> None:
     body = {k: v for k, v in NEW_SHIFT.items() if k != "operators"}
 
     response = office.post("/shifts", json=body)
 
     assert (response.status_code, response.json()) == (
         422,
-        {"code": "platform_and_crew_required"},
+        {"code": "tool_and_crew_required"},
     )
 
 
@@ -305,7 +305,7 @@ def test_cancelled_workers_are_free_for_another_shift(
 ) -> None:
     cancel(office, staffed)
     aviv = session.scalars(select(Employee).where(Employee.first_name == "aviv")).one()
-    same_time = make_shift(session, boss, Platform.P2C, REPORT)
+    same_time = make_shift(session, boss, TOOL_2C, REPORT)
 
     assignments.assign(session, boss, slot_of(same_time), aviv)  # no overlap any more
 
@@ -352,8 +352,8 @@ def test_an_old_copy_cannot_cancel(office: TestClient, staffed: dict[str, Any]) 
 def test_a_shared_lead_keeps_leading_the_other_shift(
     session: Session, boss: Employee, set_now: Callable[[datetime], None], cancelled_index: int
 ) -> None:
-    first = make_shift(session, boss, Platform.P2C, REPORT)
-    second = make_shift(session, boss, Platform.P3B, REPORT)
+    first = make_shift(session, boss, TOOL_2C, REPORT)
+    second = make_shift(session, boss, TOOL_3B, REPORT)
     missions.link_shifts(session, boss, first, second)
     leader = person(session, "aviv")
     original = assignments.assign(session, boss, slot_of(first), leader)
@@ -404,8 +404,8 @@ def test_the_database_keeps_a_cancelled_shifts_record(
 
 
 def test_deleting_one_shift_of_a_mission_ends_the_mission(session: Session, boss: Employee) -> None:
-    first = make_shift(session, boss, Platform.P2C, REPORT)
-    second = make_shift(session, boss, Platform.P3B, REPORT)
+    first = make_shift(session, boss, TOOL_2C, REPORT)
+    second = make_shift(session, boss, TOOL_3B, REPORT)
     missions.link_shifts(session, boss, first, second)
     session.commit()
 

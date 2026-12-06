@@ -13,17 +13,17 @@ from app.models import (
     Employee,
     JobRole,
     PermissionRole,
-    Platform,
     RosterSlot,
     ShiftDemand,
     ShiftType,
     ShiftVehicle,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
 from app.services import shifts
 from app.services.permissions import NotAManagerError
-from tests.factories import make_employee
+from tests.factories import TOOL_2C, TOOL_3B, make_employee
 
 # A night shift: it starts on one day and ends on the next.
 REPORT = datetime(2027, 1, 3, 22, 0, tzinfo=ZoneInfo("Asia/Jerusalem"))
@@ -40,8 +40,12 @@ def details(**overrides: Any) -> dict[str, Any]:
     return fields | overrides
 
 
-def one_off(**overrides: Any) -> dict[str, Any]:
-    crew: dict[str, Any] = {"platform": Platform.P3B, "operators": 2, "technicians": 1}
+def one_off(session: Session, **overrides: Any) -> dict[str, Any]:
+    crew: dict[str, Any] = {
+        "tool": session.get_one(Tool, TOOL_3B),
+        "operators": 2,
+        "technicians": 1,
+    }
     return details(**(crew | overrides))
 
 
@@ -60,7 +64,10 @@ def manager(session: Session) -> Employee:
 @pytest.fixture
 def netz(session: Session) -> ShiftType:
     shift_type = ShiftType(
-        name="netz", platform=Platform.P2C, operators_required=3, technicians_required=2
+        name="netz",
+        tool=session.get_one(Tool, TOOL_2C),
+        operators_required=3,
+        technicians_required=2,
     )
     session.add(shift_type)
     session.commit()
@@ -77,7 +84,7 @@ def vehicle(session: Session) -> Vehicle:
 
 @pytest.fixture
 def shift(session: Session, manager: Employee) -> ShiftDemand:
-    shift = shifts.create_shift(session, manager, **one_off())
+    shift = shifts.create_shift(session, manager, **one_off(session))
     session.commit()
     return shift
 
@@ -89,7 +96,7 @@ def test_shift_type_fills_in_the_requirements(
     session.commit()
     session.expire_all()
 
-    assert (shift.shift_type_id, shift.platform) == (netz.id, Platform.P2C)
+    assert (shift.shift_type_id, shift.tool_id) == (netz.id, TOOL_2C)
     assert crew(shift) == [
         (JobRole.OPERATOR, 1),
         (JobRole.OPERATOR, 2),
@@ -114,11 +121,11 @@ def test_editing_a_type_leaves_existing_shifts_alone(
     shift = shifts.create_shift(session, manager, shift_type=netz, **details())
 
     netz.operators_required = 5
-    netz.platform = Platform.P3B
+    netz.tool_id = TOOL_3B
     session.commit()
     session.expire_all()
 
-    assert shift.platform == Platform.P2C
+    assert shift.tool_id == TOOL_2C
     assert len(shift.slots) == 5
 
 
@@ -140,7 +147,7 @@ def test_shift_gets_a_regular_and_a_c1_vehicle_by_default(shift: ShiftDemand) ->
 def test_a_saved_vehicle_brings_its_license(
     session: Session, manager: Employee, vehicle: Vehicle
 ) -> None:
-    shift = shifts.create_shift(session, manager, vehicles=[vehicle], **one_off())
+    shift = shifts.create_shift(session, manager, vehicles=[vehicle], **one_off(session))
 
     assert [(v.vehicle_id, v.license_required) for v in shift.vehicles] == [
         (vehicle.id, VehicleLicense.C1)
@@ -161,7 +168,7 @@ def test_same_vehicle_cannot_appear_twice_in_a_shift(
     session: Session, manager: Employee, vehicle: Vehicle
 ) -> None:
     with pytest.raises(IntegrityError, match="uq_shift_vehicle_shift_demand_id_vehicle_id"):
-        shifts.create_shift(session, manager, vehicles=[vehicle, vehicle], **one_off())
+        shifts.create_shift(session, manager, vehicles=[vehicle, vehicle], **one_off(session))
 
 
 def test_same_vehicle_on_overlapping_shifts_is_not_blocked(
@@ -169,7 +176,7 @@ def test_same_vehicle_on_overlapping_shifts_is_not_blocked(
 ) -> None:
     # The manager gets a warning about this (a later slice), so it must be storable.
     for _ in range(2):
-        shifts.create_shift(session, manager, vehicles=[vehicle], **one_off())
+        shifts.create_shift(session, manager, vehicles=[vehicle], **one_off(session))
     session.commit()
 
 
@@ -179,7 +186,7 @@ def test_only_a_manager_creates_a_shift(session: Session) -> None:
     session.commit()
 
     with pytest.raises(NotAManagerError):
-        shifts.create_shift(session, worker, **one_off())
+        shifts.create_shift(session, worker, **one_off(session))
 
     assert session.query(ShiftDemand).count() == 0
 
@@ -198,7 +205,7 @@ def test_only_a_manager_chooses_a_vehicle(
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"platform": None},
+        {"tool": None},
         {"operators": None},
         {"operators": 0},
         {"technicians": 0},
@@ -209,7 +216,7 @@ def test_rejects_an_incomplete_shift(
     session: Session, manager: Employee, overrides: dict[str, Any]
 ) -> None:
     with pytest.raises(shifts.InvalidShiftError):
-        shifts.create_shift(session, manager, **one_off(**overrides))
+        shifts.create_shift(session, manager, **one_off(session, **overrides))
 
 
 @pytest.mark.parametrize(
@@ -223,7 +230,7 @@ def test_rejects_an_incomplete_shift(
             "shift_demand SET takeoff_at = report_at, landing_at = report_at, end_at = report_at",
             "times_in_order",
         ),
-        ("shift_demand SET platform = 'x'", "ck_shift_demand_platform"),
+        ("shift_demand SET tool_id = 999", "fk_shift_demand_tool_id_tool"),
         ("shift_vehicle SET license_required = 'none'", "ck_shift_vehicle_license_required"),
         ("roster_slot SET job_role = 'x'", "ck_roster_slot_job_role"),
         ("roster_slot SET position = 0", "position_at_least_one"),

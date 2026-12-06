@@ -30,7 +30,6 @@ class ToolOut(BaseModel):
     version: int
     name: str
     color: str
-    built_in: bool  # 2C and 3B, which cannot be retired yet
     retired: bool
 
 
@@ -40,7 +39,6 @@ def _out(tool: Tool) -> ToolOut:
         version=tool.version,
         name=tool.name,
         color=tool.color,
-        built_in=tool.legacy_platform is not None,
         retired=tool.retired_at is not None,
     )
 
@@ -135,10 +133,7 @@ def retire_tool(
     tool_id: int, version: int, login: ManagerLogin, database: DatabaseSession
 ) -> ToolOut:
     tool = _find(database, tool_id)
-    try:
-        tools.retire(database, login.employee, tool, version=version)
-    except tools.BuiltInToolError:
-        raise ApiError(status.HTTP_409_CONFLICT, "tool_built_in") from None
+    tools.retire(database, login.employee, tool, version=version)
     result = _out(tool)
     database.commit()
     return result
@@ -198,7 +193,7 @@ def change_tool_certification(
         raise still_assigned(error) from None
     except certifications.InvalidCertificationError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_employee_details") from None
-    except certifications.RetiredToolError:
+    except tools.RetiredToolError:
         raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except accounts.ManagerBlockedError:
         raise ApiError(status.HTTP_403_FORBIDDEN, "account_blocked") from None

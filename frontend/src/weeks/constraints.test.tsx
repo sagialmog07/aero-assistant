@@ -299,8 +299,8 @@ describe("hardest days to staff", () => {
     positions: 3,
     free_people: 5,
     kinds: [
-      { job_role: "operator", platform: "2c", lead: true, level: "short", positions: 1, free_people: 0 },
-      { job_role: "operator", platform: "2c", lead: false, level: "ok", positions: 2, free_people: 5 },
+      { job_role: "operator", tool_id: 1, tool_name: "2C", lead: true, level: "short", positions: 1, free_people: 0 },
+      { job_role: "operator", tool_id: 1, tool_name: "2C", lead: false, level: "ok", positions: 2, free_people: 5 },
     ],
   };
 

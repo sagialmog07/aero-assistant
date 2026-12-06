@@ -28,7 +28,6 @@ from app.models import (
     EmployeeConstraint,
     JobRole,
     PermissionRole,
-    Platform,
 )
 from app.services import constraints, limiting_employees, needed_days, submissions
 from app.services.permissions import NotOwnerError, require_owner_or_manager
@@ -285,7 +284,8 @@ class NeedOut(BaseModel):
 
 class KindNeedOut(NeedOut):
     job_role: JobRole
-    platform: Platform
+    tool_id: int
+    tool_name: str
     lead: bool  # only the lead positions; otherwise all of the role's positions
 
 
@@ -322,7 +322,8 @@ def my_needed_days(week_start: Day, login: ReadyLogin, database: DatabaseSession
                 kinds=[
                     KindNeedOut(
                         job_role=kind.role,
-                        platform=kind.platform,
+                        tool_id=kind.tool_id,
+                        tool_name=kind.tool_name,
                         lead=kind.lead,
                         level=need.level,
                         positions=need.positions,

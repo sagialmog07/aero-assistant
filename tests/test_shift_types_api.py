@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, ShiftDemand, ShiftType
+from app.models import Employee, PermissionRole, ShiftDemand, ShiftType, Tool
 from app.services import shift_types, shifts
 from app.services.permissions import NotAManagerError
+from tests.factories import TOOL_3B
 from tests.test_users_api import SHIFT_TYPE, log_in, new_client, new_user
 
 REPORT = datetime(2027, 1, 5, 8, 0, tzinfo=LOCAL_ZONE)
@@ -40,7 +41,7 @@ def create(office: TestClient, **overrides: Any) -> dict[str, Any]:
 
 def test_a_manager_adds_and_lists_shift_types(office: TestClient) -> None:
     netz = create(office)
-    create(office, name="Alpha", platform="3b", operators_required=2, technicians_required=1)
+    create(office, name="Alpha", tool_id=TOOL_3B, operators_required=2, technicians_required=1)
 
     listed = office.get("/shift-types").json()
 
@@ -182,7 +183,7 @@ def test_the_services_check_permission_too(session: Session) -> None:
             session,
             worker,
             name="netz",
-            platform=SHIFT_TYPE["platform"],
+            tool=session.get_one(Tool, SHIFT_TYPE["tool_id"]),
             operators_required=3,
             technicians_required=2,
         )

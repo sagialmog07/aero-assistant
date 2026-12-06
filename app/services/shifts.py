@@ -19,17 +19,17 @@ from app.models import (
     Employee,
     JobRole,
     JointMission,
-    Platform,
     RosterSlot,
     SequenceType,
     ShiftDemand,
     ShiftType,
     ShiftVehicle,
     Site,
+    Tool,
     Vehicle,
     VehicleLicense,
 )
-from app.services import audit, sites
+from app.services import audit, sites, tools
 from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
 from app.services.notifications import notify
@@ -92,7 +92,7 @@ def create_shift(
     landing_at: datetime,
     end_at: datetime,
     shift_type: ShiftType | None = None,
-    platform: Platform | None = None,
+    tool: Tool | None = None,
     operators: int | None = None,
     technicians: int | None = None,
     vehicles: Sequence[Vehicle | VehicleLicense] | None = None,
@@ -103,7 +103,7 @@ def create_shift(
 ) -> ShiftDemand:
     """Create a shift by hand, or from a shift type.
 
-    With a type, `platform`, `operators` and `technicians` override its values for this
+    With a type, `tool`, `operators` and `technicians` override its values for this
     shift only. Without one, all three are required. Both counts include the lead.
     Without `vehicles`, the shift gets one regular and one C1 vehicle.
     With a `site`, its name is the shift's location.
@@ -111,11 +111,11 @@ def create_shift(
     require_manager(manager)
 
     if shift_type is not None:
-        platform = shift_type.platform if platform is None else platform
+        tool = shift_type.tool if tool is None else tool
         operators = shift_type.operators_required if operators is None else operators
         technicians = shift_type.technicians_required if technicians is None else technicians
-    if platform is None or operators is None or technicians is None:
-        raise InvalidShiftError("platform, operators and technicians are required")
+    if tool is None or operators is None or technicians is None:
+        raise InvalidShiftError("tool, operators and technicians are required")
     # The database cannot easily require that a lead slot exists, so it is checked here.
     if operators < 1 or technicians < 1:
         raise InvalidShiftError("a shift needs a shift manager and a technical lead")
@@ -128,12 +128,13 @@ def create_shift(
     if not location.strip():
         raise InvalidShiftError("a shift needs a site or a location")
 
+    tools.require_in_use(session, tool)
     chosen = DEFAULT_VEHICLES if vehicles is None else vehicles
     require_in_use(session, [choice for choice in chosen if isinstance(choice, Vehicle)])
     crew = ((JobRole.OPERATOR, operators), (JobRole.TECHNICIAN, technicians))
     shift = ShiftDemand(
         shift_type_id=None if shift_type is None else shift_type.id,
-        platform=platform,
+        tool=tool,
         sequence_type=sequence_type,
         site_id=None if site is None else site.id,
         location=location.strip(),

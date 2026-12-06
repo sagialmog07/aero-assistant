@@ -13,7 +13,6 @@ from app.models import (
     Assignment,
     Employee,
     PermissionRole,
-    Platform,
     PriorityKind,
     ShiftDemand,
     WeeklySubmission,
@@ -27,6 +26,7 @@ from app.services import (
     shortfalls,
     submissions,
 )
+from tests.factories import TOOL_2C
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 
 
@@ -228,7 +228,7 @@ def test_a_certified_wish_alone_does_not_place_them(
         WEEK,
         PriorityKind.CERTIFIED_ON_SHIFT,
         shift_id=shift.id,
-        certification=Platform.P2C,
+        certification_tool_id=TOOL_2C,
         count=1,
     )
 

@@ -87,7 +87,7 @@ def find_candidates(
             short_break=not all(rested(wanted_time, other) for other in person.booked),
         )
         for person in as_people(session, employees, week_start, [shift], held)
-        if qualifies(person, slot.job_role.value, shift.platform.value, lead=slot.position == 1)
+        if qualifies(person, slot.job_role.value, shift.tool_id, lead=slot.position == 1)
         and free(person)
         and may_be_suggested(by_id[person.id])
     ]

@@ -13,7 +13,7 @@ from app.services import accounts
 from app.services.certifications import Grant
 from app.services.passwords import WeakPasswordError, verify_password
 from app.services.permissions import NotAManagerError
-from tests.factories import TOOL_2C, make_employee
+from tests.factories import TOOL_2C, flies, make_employee
 
 PASSWORD = "Correct-horse"
 NEW_PASSWORD = "Battery-staple"
@@ -106,7 +106,7 @@ def test_approval_creates_the_employee(
     session.commit()
 
     assert (employee.first_name, employee.work_email) == ("Dana", "dana@example.com")
-    assert (employee.driver_license, employee.operator_2c) == (DriverLicense.C1, True)
+    assert (employee.driver_license, employee.flies) == (DriverLicense.C1, flies("operator_2c"))
     assert (account.employee_id, account.approved_by_id) == (employee.id, manager.id)
     assert account.approved_at is not None
     assert (account.requested_first_name, account.requested_email) == (None, None)

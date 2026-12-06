@@ -101,7 +101,7 @@ def test_a_job_role_and_its_certifications_go_together(session: Session) -> None
     employee.certifications = []
     session.commit()
 
-    assert (employee.is_operator, employee.operator_2c) == (False, False)
+    assert (employee.is_operator, employee.flies) == (False, frozenset())
 
 
 @pytest.mark.parametrize("field", ["first_name", "last_name", "work_email"])

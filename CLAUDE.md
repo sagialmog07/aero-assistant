@@ -72,7 +72,7 @@ npm audit --audit-level=high               # known vulnerabilities
 
 - **מפעיל (operator) / טכנאי (technician):** the two job roles.
 - **הסמכה (certification):** certifications per tool (2C, 3B and any a manager adds), separate for operator and technician, with no hierarchy between them, plus two separate flags: **מנהל משמרת** (shift manager, operators) and **מוביל טכני** (technical lead, technicians).
-- **סוג משמרת (shift type):** a named template (for example "netz") with a platform and crew counts that fills in a new shift.
+- **סוג משמרת (shift type):** a named template (for example "netz") with a tool and crew counts that fills in a new shift.
 - **מנהל (general manager)** is not **מנהל משמרת (shift manager)**. A general manager is a permission (`permission_role`) to manage the system; a shift manager is a field role of an operator (`is_shift_manager`) with no management permissions. One person may be both. In these docs and the code, "manager" alone means general manager.
 - **חשבון (user account):** login details. People sign up themselves; it is pending until a general manager approves it, which creates the employee.
 - **מושבת (deactivated):** an employee who left. They cannot log in and are not scheduled, but stay in past rosters. Different from blocked, which stops app access only.
@@ -89,7 +89,7 @@ npm audit --audit-level=high               # known vulnerabilities
 
 ## Hard and soft rules for the scheduler
 
-- Hard: no assignment during a constraint or an approved absence; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-platform mission.
+- Hard: no assignment during a constraint or an approved absence; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-tool mission.
 - Warnings that do not block assignment (see `docs/spec.md`): drivers, too few leads, short breaks between shifts, one vehicle on two overlapping shifts.
 - A manager's manual assignment is also blocked for role, certification, lead flag and overlap; a constraint or approved absence only warns and can be confirmed.
 - Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.

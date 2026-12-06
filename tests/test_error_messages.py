@@ -83,7 +83,7 @@ def test_the_collector_finds_known_codes() -> None:
     codes = api_codes()
 
     assert {"not_logged_in", "stale_data", "cross_site_request", "not_found"} <= codes
-    assert {"same_platform", "remove_shared_lead_first", "weak_password"} <= codes
+    assert {"same_tool", "remove_shared_lead_first", "weak_password"} <= codes
 
 
 def test_every_audit_action_has_a_hebrew_label() -> None:

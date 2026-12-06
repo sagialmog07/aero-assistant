@@ -10,7 +10,9 @@ const SHIFT = {
   id: 20,
   version: 1,
   shift_type_id: null,
-  platform: "3b",
+  tool_id: 2,
+  tool_name: "3B",
+  tool_color: "#ffb020",
   sequence_type: "air",
   location: "חצור",
   report_at: `${week}T08:00:00+02:00`,
@@ -53,7 +55,9 @@ describe("home screen", () => {
   it("shows a worker their coming shifts only", async () => {
     const mine = {
       shift_id: 1,
-      platform: "2c",
+      tool_id: 1,
+      tool_name: "2C",
+      tool_color: "#7c2d12",
       sequence_type: "air",
       location: "רמון",
       report_at: "2099-06-01T08:00:00+03:00",

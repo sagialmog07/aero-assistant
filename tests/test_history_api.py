@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
-from app.models import Employee, PermissionRole, Platform, ShiftDemand
+from app.models import Employee, PermissionRole, ShiftDemand
 from app.services import assignments, publication
 from tests.approvals import approve_all
+from tests.factories import TOOL_2C
 from tests.test_missions import make_shift, slot_of
 from tests.test_users_api import log_in, new_client, new_user
 
@@ -50,7 +51,7 @@ def as_dana(dana: Employee, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
 
 
 def assigned(session: Session, boss: Employee, person: Employee, start: datetime) -> ShiftDemand:
-    shift = make_shift(session, boss, Platform.P2C, start)
+    shift = make_shift(session, boss, TOOL_2C, start)
     assignments.assign(session, boss, slot_of(shift), person)
     session.commit()
     return shift

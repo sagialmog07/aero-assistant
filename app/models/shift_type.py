@@ -1,8 +1,8 @@
-from sqlalchemy import CheckConstraint, Index, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.models.common import Platform, text_enum
+from app.models.tool import Tool
 
 
 class ShiftType(Base):
@@ -16,7 +16,8 @@ class ShiftType(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column()
-    platform: Mapped[Platform] = mapped_column(text_enum(Platform, "platform"))
+    tool_id: Mapped[int] = mapped_column(ForeignKey("tool.id"), index=True)
+    tool: Mapped[Tool] = relationship(lazy="selectin")
     # Both counts include the lead: the shift manager and the technical lead.
     operators_required: Mapped[int]
     technicians_required: Mapped[int]
