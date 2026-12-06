@@ -1,5 +1,6 @@
-# The two services on Render (decisions.md D11, D12). Create them with
-# "New > Blueprint" and pick this repository; docs/runbook.md has the steps.
+# Staging on Render, for a demonstration with made-up data (decisions.md D11, D12, D21).
+# Create it with "New > Blueprint" and pick this repository; docs/runbook.md has the steps.
+# Production, for real staff, is added only when an organization takes the app into use (D16).
 # Values marked `sync: false` are secrets typed into Render's dashboard, never written here.
 
 services:
@@ -26,28 +27,4 @@ services:
       - key: VAPID_SUBJECT # mailto: address the push services may write to
         sync: false
       - key: TRUSTED_PROXY_HOPS # checked on staging, see the runbook
-        value: "1"
-
-  # Production: released by hand, after staging was checked.
-  - type: web
-    name: aero-assistant
-    runtime: docker
-    plan: 0.5c-512mb
-    region: frankfurt
-    branch: main
-    autoDeployTrigger: "off"
-    healthCheckPath: /api/health
-    preDeployCommand: python -m app.release
-    envVars:
-      - key: DATABASE_URL
-        sync: false
-      - key: MIGRATION_DATABASE_URL
-        sync: false
-      - key: VAPID_PUBLIC_KEY # phone notifications; may stay empty
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: VAPID_SUBJECT # mailto: address the push services may write to
-        sync: false
-      - key: TRUSTED_PROXY_HOPS
         value: "1"

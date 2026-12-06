@@ -1,0 +1,81 @@
+"""Made-up demonstration data: whole, by the rules, and never on a database with people."""
+
+from datetime import date
+from typing import Any
+
+import pytest
+from sqlalchemy import func, make_url, select
+from sqlalchemy.orm import Session
+
+from app import cli, demo
+from app.config import get_settings
+from app.models import Employee, RosterPublication
+from app.services import auth, scheduling
+from tests.test_users_api import new_user
+
+PASSWORD = "Demo-Password-1"
+# The set_now fixture's Monday: this week begins on 27 December.
+THIS_WEEK, NEXT_WEEK = date(2026, 12, 27), date(2027, 1, 3)
+
+
+@pytest.fixture(autouse=True)
+def clock(set_now: Any) -> None:
+    pass
+
+
+def test_an_empty_database_gets_people_and_two_weeks(session: Session) -> None:
+    created = demo.create(session, PASSWORD)
+    session.commit()
+
+    assert (created.published_week, created.open_week) == (THIS_WEEK, NEXT_WEEK)
+    assert session.scalar(select(func.count()).select_from(Employee)) == len(demo.PEOPLE) + 1
+    [published] = session.scalars(select(RosterPublication))
+    assert published.week_start == THIS_WEEK
+    # Everyone can log in with the one password, and nobody is asked to change it.
+    for username in created.usernames:
+        account, _ = auth.login(session, username, PASSWORD)
+        assert not account.must_change_password
+    assert all("@example.com" in person.work_email for person in session.scalars(select(Employee)))
+
+
+def test_the_open_week_can_be_planned(session: Session) -> None:
+    demo.create(session, PASSWORD)
+    session.commit()
+    boss = session.scalars(select(Employee).where(Employee.first_name == "רכזת")).one()
+
+    outcome = scheduling.run_week(session, boss, NEXT_WEEK, seed=1)
+
+    assert outcome.run.filled_count > 0
+    assert [person.first_name for person in outcome.not_submitted] == ["יובל"]
+
+
+def test_a_database_with_people_is_left_alone(session: Session) -> None:
+    new_user(session, "someone")
+
+    with pytest.raises(demo.NotEmptyError):
+        demo.create(session, PASSWORD)
+
+
+def test_the_command_asks_for_the_database_name(
+    session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("builtins.input", lambda prompt: "some-other-database")
+
+    assert cli.main(["demo-data"]) == 1
+
+    assert session.scalar(select(func.count()).select_from(Employee)) == 0
+
+
+def test_the_command_fills_and_prints_a_new_password_once(
+    session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    database = make_url(get_settings().database_url).database
+    monkeypatch.setattr("builtins.input", lambda prompt: database)
+
+    assert cli.main(["demo-data"]) == 0
+    assert cli.main(["demo-data"]) == 1  # not twice
+
+    printed = capsys.readouterr().out
+    password = printed.split("shown only now: ")[1].split()[0]
+    account, _ = auth.login(session, "worker1", password)
+    assert account.employee_id is not None

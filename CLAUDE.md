@@ -35,6 +35,7 @@ uv run alembic upgrade head                # apply migrations to DATABASE_URL
 uv run python -m app.cli create-manager    # create the first general manager
 uv run python -m app.cli reset-manager-password   # every manager locked out: temporary password
 uv run python -m app.cli unblock           # every manager locked out: unblock one
+uv run python -m app.cli demo-data         # made-up demonstration data, empty database only (D21)
 uv run alembic revision --autogenerate -m "message"   # new migration; review it by hand
 uv run python -m app.main > frontend/openapi.json      # after changing a request: then npm run api-types
 docker build -t aero-assistant .           # the production image (web app and API, D11)
