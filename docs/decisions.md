@@ -371,3 +371,12 @@ Tracked in section 4 of `docs/spec.md`.
 - **No phone numbers in the app.** The coordinator rings from her own phone, then assigns here. Storing numbers would be a separate decision.
 - **Rules out:** assigning automatically, and telling people by who is *free* (that would hide the shift from those who could rearrange their day).
 
+## D27. The logo in 3D on the login screen, and as the loading animation
+
+**Decided:** 2026-12-06, following the owner's request of the same day (inspired by iverson.inc, which draws its turning logo with WebGL).
+
+- **One source for the logo:** `frontend/src/brand/logoShape.ts` holds its numbers. The flat SVG, the 3D model, the loading animation and the app icons are all drawn from them.
+- **three.js, on the login screen only.** It is a runtime dependency, loaded as its own chunk the first time the login screen opens (about 145 KB compressed), so the screens after login never download it. The service worker caches files only when used.
+- **Never an empty space:** without WebGL, or when the device asks for less motion, the flat logo stands in its place.
+- **Every loading spinner is the logo** with a line turning around it, set once in the Mantine theme. Buttons keep the plain ring, as there is no room for the logo.
+
