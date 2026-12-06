@@ -1,3 +1,4 @@
+import { SwapsPage } from "./pages/SwapsPage";
 import type { RouteObject } from "react-router";
 
 import { ChangePasswordPage } from "./auth/ChangePasswordPage";
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
           { path: "me/weeks/:which", element: <MyWeekPage /> },
           { path: "weeks/:which/roster", element: <PublishedRosterPage /> },
           { path: "weeks/:which/mine", element: <MyShiftsPage /> },
+          { path: "swaps", element: <SwapsPage /> },
           { path: "vehicles", element: <VehiclesPage /> },
           { path: "calendar", element: <CalendarPage /> },
           { path: "history", element: <HistoryPage /> },

@@ -36,6 +36,7 @@ from app.services import audit
 from app.services.permissions import require_manager
 from app.services.roster_notices import roster_changed
 from app.services.submissions import week_entries
+from app.services.swap_close import expire_for_slots
 
 # Rest shorter than `FULL_BREAK` before or after a shift needs approval; under this, it is red.
 RED_BREAK = timedelta(hours=6)
@@ -282,6 +283,7 @@ def unassign(session: Session, manager: Employee, assignment: Assignment) -> Non
     shared = select(Assignment.shift_demand_id).where(Assignment.shared_with_id == assignment.id)
     shift_ids = [assignment.shift_demand_id, *session.scalars(shared)]
     employee_id = assignment.employee_id
+    expire_for_slots(session, [assignment.roster_slot_id])
     session.delete(assignment)
     session.flush()
     for shift_id in shift_ids:
@@ -301,6 +303,7 @@ def remove_future_assignments(session: Session, employee_id: int) -> list[Assign
     )
     removed = list(session.scalars(query))
     ids = [assignment.id for assignment in removed]
+    expire_for_slots(session, [assignment.roster_slot_id for assignment in removed])
     session.execute(delete(Assignment).where(Assignment.id.in_(ids)))
     for shift_id in sorted({assignment.shift_demand_id for assignment in removed}):
         roster_changed(session, session.get_one(ShiftDemand, shift_id))

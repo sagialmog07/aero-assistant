@@ -1,15 +1,25 @@
 import { Alert, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
+import { useState } from "react";
 import { useParams } from "react-router";
 
 import { useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
+import { AskSwapModal } from "../swaps/AskSwapModal";
+import type { components } from "../api/schema";
 import { usePublishedWeek } from "../weeks/publishedWeek";
 import { wasOn } from "../weeks/cancelText";
 import { ShiftColumns } from "../weeks/ShiftColumns";
 import { ShiftReadCard } from "../weeks/ShiftReadCard";
 import { formatDuration } from "../weeks/siteTimes";
-import { formatDayHeader, formatWeekRange, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
+import {
+  formatDayHeader,
+  formatWeekRange,
+  israelDay,
+  toLocalDate,
+  weekDays,
+  weekFrom,
+} from "../weeks/weekDates";
 import { WeekNav } from "../weeks/WeekNav";
 import { useWeekView } from "../weeks/weekView";
 import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
@@ -20,6 +30,9 @@ export function MyShiftsPage() {
   const { which } = useParams<{ which: string }>();
   const weekStart = weekFrom(which, "current");
   const [view, setView] = useWeekView();
+  const [swapping, setSwapping] = useState<
+    components["schemas"]["ShiftOut"] | null
+  >(null);
   const { publication, shifts } = usePublishedWeek(weekStart, !!me.data);
 
   const myId = me.data?.employee_id;
@@ -29,11 +42,16 @@ export function MyShiftsPage() {
     .sort((a, b) => Date.parse(a.report_at) - Date.parse(b.report_at));
   const held = mine.filter((s) => !s.cancellation);
   const minutes = held.reduce(
-    (sum, s) => sum + Math.round((Date.parse(s.end_at) - Date.parse(s.report_at)) / 60_000),
+    (sum, s) =>
+      sum +
+      Math.round((Date.parse(s.end_at) - Date.parse(s.report_at)) / 60_000),
     0,
   );
   const days = weekDays(weekStart)
-    .map((day) => ({ day, on: mine.filter((s) => israelDay(s.report_at) === toLocalDate(day)) }))
+    .map((day) => ({
+      day,
+      on: mine.filter((s) => israelDay(s.report_at) === toLocalDate(day)),
+    }))
     .filter(({ on }) => on.length > 0);
 
   return (
@@ -41,7 +59,10 @@ export function MyShiftsPage() {
       <Title order={2}>המשמרות שלי — {formatWeekRange(weekStart)}</Title>
 
       <Group justify="space-between">
-        <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/mine`} />
+        <WeekNav
+          weekStart={weekStart}
+          to={(segment) => `/weeks/${segment}/mine`}
+        />
         <WeekViewSwitch view={view} onChange={setView} />
       </Group>
 
@@ -65,7 +86,11 @@ export function MyShiftsPage() {
             </Text>
           )}
           {view === "columns" ? (
-            <ShiftColumns weekStart={weekStart} shifts={mine} highlight={myId} />
+            <ShiftColumns
+              weekStart={weekStart}
+              shifts={mine}
+              highlight={myId}
+            />
           ) : (
             days.map(({ day, on }) => (
               <div key={day.toISOString()}>
@@ -74,7 +99,13 @@ export function MyShiftsPage() {
                 </Text>
                 <Stack gap="sm">
                   {on.map((shift) => (
-                    <ShiftReadCard key={shift.id} shift={shift} highlight={myId} allTimes />
+                    <ShiftReadCard
+                      key={shift.id}
+                      shift={shift}
+                      highlight={myId}
+                      allTimes
+                      onSwap={setSwapping}
+                    />
                   ))}
                 </Stack>
               </div>
@@ -82,6 +113,7 @@ export function MyShiftsPage() {
           )}
         </>
       )}
+      <AskSwapModal shift={swapping} onClose={() => setSwapping(null)} />
     </Stack>
   );
 }

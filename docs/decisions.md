@@ -380,3 +380,15 @@ Tracked in section 4 of `docs/spec.md`.
 - **Never an empty space:** without WebGL, or when the device asks for less motion, the flat logo stands in its place.
 - **Every loading spinner is the logo** with a line turning around it, set once in the Mantine theme. Buttons keep the plain ring, as there is no room for the logo.
 
+## D28. Swap requests
+
+**Decided:** 2026-12-06, after the owner described it in the same message as D25 and D26.
+
+- **A request points at the position, not at the assignment.** The assignment is deleted when the manager swaps the two people, and the request has to outlive it to keep its history. The database allows one open request per position (a partial unique index).
+- **Told by relevance, as for a scramble shift (D26):** whoever is qualified for that position, constraints or not. Not the requester, the people already on the shift, the departed or the general managers.
+- **The server checks every volunteer** (qualified, free, not on the shift). A manager approves one volunteer, and the swap is one transaction through the manual assignment, so the same hard rules and confirmations apply. A refused replacement leaves the requester in place.
+- **Two approvals at once:** the request row is locked, so the second finds it closed (409).
+- **Closing by itself:** when the shift is cancelled, when the requester leaves the position by any path (the two functions that remove people), and when the shift starts (every read ignores it, and the nightly cleanup records it).
+- **Suggesting a replacement** is in the API (`suggested_employee_id`, with its own message) but not on the screen yet: choosing a colleague by certification would show workers each other's qualifications. The note covers it for now.
+- **Rules out:** swapping without a manager, and swapping with people on a different shift (that is two requests).
+

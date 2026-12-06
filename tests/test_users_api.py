@@ -239,6 +239,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/weeks/{week}/priorities", None),
     ("POST", "/weeks/{week}/priorities", {"kind": "not_days_in_a_row", "employee_id": 1}),
     ("DELETE", "/weeks/{week}/priorities/{priority}", None),
+    ("POST", "/swaps/{swap}/approve", {"employee_id": 1}),
 ]
 
 
@@ -272,6 +273,7 @@ def test_only_a_general_manager_may_use_these_requests(
         number=1,
         site=1,
         draft=1,
+        swap=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -316,6 +318,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 number="{number}",
                 site="{site_id}",
                 draft="{draft_id}",
+                swap="{request_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

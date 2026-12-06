@@ -37,7 +37,7 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import agent_access, drafts, jobs
+from app.services import agent_access, drafts, jobs, swap_close
 
 JOB = "nightly_cleanup"
 # Quiet hour in Israel.
@@ -133,6 +133,7 @@ def remove_old_data(session: Session) -> dict[str, int]:
         result = session.execute(statement.execution_options(synchronize_session=False))
         assert isinstance(result, CursorResult)
         removed[name] = result.rowcount
+    removed["swap requests expired"] = swap_close.expire_started(session)
     removed["drafts of ended weeks"] = drafts.remove_ended(session)
     removed["unused agent clients"] = agent_access.remove_unused_clients(session)
     return removed

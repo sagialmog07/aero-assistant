@@ -91,6 +91,35 @@
         "title": "ApplyOption",
         "type": "object"
       },
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_short_break": {
+            "default": false,
+            "title": "Confirm Short Break",
+            "type": "boolean"
+          },
+          "confirm_unavailable": {
+            "default": false,
+            "title": "Confirm Unavailable",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "worker_agreed": {
+            "default": false,
+            "title": "Worker Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "Approval",
+        "type": "object"
+      },
       "ApprovalRequest": {
         "description": "What the manager fills in. The fields of `accounts.EmployeeDetails`.",
         "properties": {
@@ -2710,6 +2739,43 @@
         "title": "NewShift",
         "type": "object"
       },
+      "NewSwap": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "suggested_employee_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Employee Id"
+          }
+        },
+        "required": [
+          "shift_id"
+        ],
+        "title": "NewSwap",
+        "type": "object"
+      },
       "NewVehicle": {
         "additionalProperties": false,
         "properties": {
@@ -3281,6 +3347,10 @@
           "slot_id": {
             "title": "Slot Id",
             "type": "integer"
+          },
+          "swap_requested": {
+            "title": "Swap Requested",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3288,7 +3358,8 @@
           "job_role",
           "position",
           "person",
-          "missing"
+          "missing",
+          "swap_requested"
         ],
         "title": "PositionOut",
         "type": "object"
@@ -4948,6 +5019,115 @@
           "auth"
         ],
         "title": "Subscription",
+        "type": "object"
+      },
+      "SwapOut": {
+        "properties": {
+          "can_take": {
+            "title": "Can Take",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "i_volunteered": {
+            "title": "I Volunteered",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "report_at": {
+            "format": "date-time",
+            "title": "Report At",
+            "type": "string"
+          },
+          "requester": {
+            "$ref": "#/components/schemas/PersonOut"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "suggested_me": {
+            "title": "Suggested Me",
+            "type": "boolean"
+          },
+          "tool_color": {
+            "title": "Tool Color",
+            "type": "string"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          },
+          "volunteer_count": {
+            "title": "Volunteer Count",
+            "type": "integer"
+          },
+          "volunteers": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "Volunteers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "shift_id",
+          "tool_name",
+          "tool_color",
+          "location",
+          "report_at",
+          "end_at",
+          "job_role",
+          "position",
+          "requester",
+          "note",
+          "created_at",
+          "mine",
+          "suggested_me",
+          "can_take",
+          "i_volunteered",
+          "volunteer_count",
+          "volunteers"
+        ],
+        "title": "SwapOut",
         "type": "object"
       },
       "ToolCertificationChange": {
@@ -10796,6 +10976,332 @@
         "summary": "Candidates For Position",
         "tags": [
           "managers"
+        ]
+      }
+    },
+    "/swaps": {
+      "get": {
+        "description": "Open requests on shifts that have not started. A manager sees all of them; anyone\nelse sees their own and the ones they could take.",
+        "operationId": "list_swaps_swaps_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SwapOut"
+                  },
+                  "title": "Response List Swaps Swaps Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Swaps",
+        "tags": [
+          "swaps"
+        ]
+      },
+      "post": {
+        "description": "Ask to be replaced on your own position of a published shift.",
+        "operationId": "ask_for_swap_swaps_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSwap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask For Swap",
+        "tags": [
+          "swaps"
+        ]
+      }
+    },
+    "/swaps/{request_id}": {
+      "delete": {
+        "description": "The requester takes the request back.",
+        "operationId": "withdraw_swap_swaps__request_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Swap",
+        "tags": [
+          "swaps"
+        ]
+      }
+    },
+    "/swaps/{request_id}/approve": {
+      "post": {
+        "description": "Take the requester off the position and put the chosen volunteer on it, with the\nsame checks and confirmations as a manual assignment.",
+        "operationId": "approve_swap_swaps__request_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Swap",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/swaps/{request_id}/volunteer": {
+      "delete": {
+        "operationId": "step_back_from_swap_swaps__request_id__volunteer_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Step Back From Swap",
+        "tags": [
+          "swaps"
+        ]
+      },
+      "put": {
+        "operationId": "volunteer_for_swap_swaps__request_id__volunteer_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Volunteer For Swap",
+        "tags": [
+          "swaps"
         ]
       }
     },

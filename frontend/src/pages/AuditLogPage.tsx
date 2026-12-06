@@ -51,6 +51,7 @@ const ACTION_LABEL: Record<string, string> = {
   deadline_set: "שינוי מועד אחרון",
   shift_cancelled: "ביטול משמרת",
   shift_hidden: "הוסרה מהשבועית",
+  swap_approved: "אישור חילוף",
   short_break_approved: "אישור מנוחה קצרה",
   permission_changed: "שינוי הרשאה",
   certifications_changed: "שינוי הסמכות",

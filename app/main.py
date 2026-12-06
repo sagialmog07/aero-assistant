@@ -27,6 +27,7 @@ from app.api import (
     shift_types,
     shifts,
     sites,
+    swaps,
     tools,
     users,
     vehicles,
@@ -75,6 +76,8 @@ app.include_router(drafts.router)
 app.include_router(priorities.router)
 app.include_router(publication.router)
 app.include_router(publication.any_user_router)
+app.include_router(swaps.router)
+app.include_router(swaps.managers_router)
 app.include_router(notifications.router)
 app.include_router(push.router)
 app.include_router(agents.router)

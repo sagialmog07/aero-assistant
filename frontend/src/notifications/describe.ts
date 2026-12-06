@@ -65,6 +65,25 @@ const KINDS: Record<string, (params: Params) => Described> = {
   scramble_shift: (p) => ({
     text: `קפצה משמרת הזנקה באתר ${text(p.location)}, ב${formatDayShort(text(p.report_at))}, ${formatClock(text(p.report_at))}–${formatClock(text(p.end_at))} (${text(p.tool_name)})`,
   }),
+  swap_requested: (p) => ({
+    text: `מבקשים חילוף במשמרת באתר ${text(p.location)}, ב${formatDayShort(text(p.report_at))}, ${formatClock(text(p.report_at))}–${formatClock(text(p.end_at))} (${text(p.tool_name)})`,
+    to: "/swaps",
+  }),
+  swap_suggested: (p) => ({
+    text: `ביקשו ממך להחליף במשמרת באתר ${text(p.location)}, ב${formatDayShort(text(p.report_at))}, ${formatClock(text(p.report_at))}–${formatClock(text(p.end_at))} (${text(p.tool_name)})`,
+    to: "/swaps",
+  }),
+  swap_volunteer: (p) => ({
+    text: `יש מתנדב/ת לחילוף במשמרת: ${shift(p)}`,
+    to: "/swaps",
+  }),
+  swap_approved: (p) => ({
+    text:
+      p.as === "replacement"
+        ? `אושר: אתם מחליפים במשמרת ${shift(p)}`
+        : `החילוף אושר: מישהו/י יחליף אתכם במשמרת ${shift(p)}`,
+  }),
+  swap_declined: (p) => ({ text: `החילוף במשמרת ${shift(p)} אושר עם מתנדב/ת אחר/ת` }),
   roster_changed: (p) => ({ text: `השיבוץ השתנה במשמרת: ${shift(p)}` }),
 };
 

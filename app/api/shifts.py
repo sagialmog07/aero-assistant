@@ -35,7 +35,16 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, available, missions, shift_changes, shifts, sites, tools
+from app.services import (
+    assignments,
+    available,
+    missions,
+    shift_changes,
+    shifts,
+    sites,
+    swaps,
+    tools,
+)
 from app.services import vehicles as fleet
 from app.services.shifts import Cancellation
 
@@ -162,6 +171,7 @@ class PositionOut(BaseModel):
     position: int  # 1 is the lead: shift manager or technical lead
     person: PersonOut | None
     missing: bool  # shown in red as "חסר"
+    swap_requested: bool  # the person on it asked to be replaced
 
 
 class ShiftVehicleOut(BaseModel):
@@ -300,6 +310,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
     )
     by_slot = {assignment.roster_slot_id: assignment for assignment in on_shifts}
     cancellations = shifts.cancellations_of(database, rows)
+    swapping = swaps.open_slot_ids(database, shift_ids)
     person_ids = {a.employee_id for a in on_shifts} | {
         worker.employee_id
         for cancellation in cancellations.values()
@@ -332,6 +343,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                         last_name=person.last_name,
                     ),
                     missing=person is None and shift.cancelled_at is None,
+                    swap_requested=slot.id in swapping,
                 )
             )
         result.append(
