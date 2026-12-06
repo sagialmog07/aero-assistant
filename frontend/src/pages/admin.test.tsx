@@ -71,6 +71,21 @@ describe("SignupsPage", () => {
     expect(screen.getByText("newuser")).toBeInTheDocument();
   });
 
+  it("shows markup in a name as text, never runs it (security checklist, point 11)", async () => {
+    const script = '<img src=x onerror="window.hacked=1">';
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /signups": { body: { signups: [{ ...SIGNUP, first_name: script }], next_after_id: null } },
+      "POST /auth/signup-places": { body: { limit: 20, used: 5 } },
+    });
+
+    openApp("/signups");
+
+    expect(await screen.findByText(`${script} לוי`)).toBeInTheDocument();
+    expect(document.querySelector("img[src='x']")).toBeNull();
+    expect((window as { hacked?: number }).hacked).toBeUndefined();
+  });
+
   it("empty state shows message", async () => {
     fakeServer({
       "GET /auth/me": { body: MANAGER },
