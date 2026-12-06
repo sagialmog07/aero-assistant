@@ -1,8 +1,8 @@
 import { Alert, Badge, Button, Group, Stack, Text } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
 import { shiftName } from "./optionShifts";
+import { NotSubmitted } from "./NotSubmitted";
 import { roleName } from "./shiftText";
 
 type NewRunOut = components["schemas"]["NewRunOut"];
@@ -31,11 +31,7 @@ export function RunResult({
         )}
       </Group>
 
-      {result.not_submitted.length > 0 && (
-        <Alert color="yellow" title="לא שלחו שבועם" icon={<IconAlertTriangle size={16} />}>
-          {result.not_submitted.map((p) => `${p.first_name} ${p.last_name}`).join(", ")}
-        </Alert>
-      )}
+      <NotSubmitted people={result.not_submitted} />
 
       {result.missing.length > 0 ? (
         <div>
