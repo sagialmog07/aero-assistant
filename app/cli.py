@@ -9,7 +9,6 @@ uv run python -m app.cli demo-data                 # made-up data, on an empty d
 
 import base64
 import os
-import secrets
 import sys
 from getpass import getpass
 
@@ -137,24 +136,27 @@ def demo_data() -> int:
     """Fill an empty database with made-up people and shifts, for a demonstration.
 
     Asks for the database's name, so a mistyped connection string is caught before writing.
-    The shared password is new each time and is only printed, never stored.
+    The password, shared by every made-up account, is typed without showing.
     """
     url = make_url(get_settings().database_url)
     print(f"Database '{url.database}' on {url.host}.")
     if input("Type the database's name to fill it with made-up data: ") != url.database:
         print("Nothing was changed.", file=sys.stderr)
         return 1
-    # Random letters, plus what the password rules ask for: a capital letter and a symbol.
-    password = "Demo-" + secrets.token_urlsafe(12)
+    password = _ask_new_password("Password for every demo account")
+    if password is None:
+        return 1
     with Session(get_engine()) as session:
         try:
             created = demo.create(session, password)
         except demo.NotEmptyError:
             print("The database already has people in it. Nothing was changed.", file=sys.stderr)
             return 1
+        except WeakPasswordError as error:
+            print(f"Password rejected: {error}.", file=sys.stderr)
+            return 1
         session.commit()
     print(f"Created. Usernames: {', '.join(created.usernames)}.")
-    print(f"Password of every one of them, shown only now: {password}")
     print(f"Published week: {created.published_week}. Open week: {created.open_week}.")
     return 0
 

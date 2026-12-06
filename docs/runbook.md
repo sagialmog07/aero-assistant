@@ -39,7 +39,7 @@ Staging has no shell, so run the command from your own computer, after staging's
 read -rs "URL?Owner connection string: " && DATABASE_URL="$URL" uv run python -m app.cli demo-data; unset URL
 ```
 
-It shows the database's name and host and asks you to type the name. It creates the general manager (`manager`) and workers (`worker1`, `worker2`, ...) with made-up names, and prints their shared password **once**: keep it in a password manager. It refuses a database that already has people.
+It shows the database's name and host and asks you to type the name, then asks twice, without showing it, for one password shared by every demo account (at least 10 characters, a capital letter and a symbol). It creates the general manager (`manager`) and workers (`worker1`, `worker2`, ...) with made-up names. It refuses a database that already has people.
 
 For production (later), run `create-manager` the same way instead, never `demo-data`.
 

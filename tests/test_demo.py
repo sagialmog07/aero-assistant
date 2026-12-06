@@ -66,16 +66,28 @@ def test_the_command_asks_for_the_database_name(
     assert session.scalar(select(func.count()).select_from(Employee)) == 0
 
 
-def test_the_command_fills_and_prints_a_new_password_once(
+def test_the_command_fills_once_with_the_typed_password(
     session: Session, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     database = make_url(get_settings().database_url).database
     monkeypatch.setattr("builtins.input", lambda prompt: database)
+    monkeypatch.setattr("app.cli.getpass", lambda prompt: PASSWORD)
 
     assert cli.main(["demo-data"]) == 0
     assert cli.main(["demo-data"]) == 1  # not twice
 
-    printed = capsys.readouterr().out
-    password = printed.split("shown only now: ")[1].split()[0]
-    account, _ = auth.login(session, "worker1", password)
+    assert PASSWORD not in capsys.readouterr().out
+    account, _ = auth.login(session, "worker1", PASSWORD)
     assert account.employee_id is not None
+
+
+def test_the_command_refuses_a_weak_password(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database = make_url(get_settings().database_url).database
+    monkeypatch.setattr("builtins.input", lambda prompt: database)
+    monkeypatch.setattr("app.cli.getpass", lambda prompt: "short")
+
+    assert cli.main(["demo-data"]) == 1
+
+    assert session.scalar(select(func.count()).select_from(Employee)) == 0
