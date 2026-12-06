@@ -48,7 +48,7 @@ class SaveDraft(BaseModel):
     name: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=DRAFT_NAME_LENGTH)
     ]
-    note: Annotated[str | None, EmptyIsNone] = Field(default=None, max_length=DRAFT_NOTE_LENGTH)
+    note: Annotated[str, Field(max_length=DRAFT_NOTE_LENGTH), EmptyIsNone] | None = None
     # Empty: save the roster as it is. Otherwise the roster as this option would make it.
     option: SaveOption | None = None
 
