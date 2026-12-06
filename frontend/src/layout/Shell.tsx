@@ -26,7 +26,7 @@ export function Shell() {
       navbar={{ width: 240, breakpoint: "sm", collapsed: { mobile: !opened } }}
       padding="md"
     >
-      <AppShell.Header>
+      <AppShell.Header className="aero-header">
         <Group h="100%" px="md" justify="space-between">
           <Group>
             <Burger
@@ -59,7 +59,7 @@ export function Shell() {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="xs" aria-label="תפריט ראשי">
+      <AppShell.Navbar p="xs" aria-label="תפריט ראשי" className="aero-menu">
         <ScrollArea>
           {menuFor(isManager(me)).map((group, index) => (
             <Fragment key={index}>
@@ -76,6 +76,7 @@ export function Shell() {
                   key={item.path}
                   component={RouterLink}
                   to={item.path}
+                  viewTransition
                   label={item.label}
                   active={location.pathname === item.path}
                   onClick={close}
@@ -86,7 +87,7 @@ export function Shell() {
         </ScrollArea>
       </AppShell.Navbar>
 
-      <AppShell.Main>
+      <AppShell.Main className="aero-screen">
         <Outlet />
       </AppShell.Main>
     </AppShell>
