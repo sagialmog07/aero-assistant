@@ -299,6 +299,16 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **No AI** phrases the comparison: any explanation is made from facts (D10).
 - **Rules out:** options that each favour something else (it would change the agreed order of choice), and storing options on the server before a manager saves a draft.
 
+## D21. A demonstration on staging only
+
+**Decided:** 2026-12-06. Narrows D11 and D12 for now; D16 still governs real data.
+
+- The app goes online as a demonstration: the free staging service on Render and a `staging` branch on Neon's free plan, in Frankfurt, at Render's own `onrender.com` address. No production service and no own domain yet; `render.yaml` describes staging only.
+- **Made-up data only.** `python -m app.cli demo-data` (`app/demo.py`) fills an empty database through the services, so the data obeys every rule. It refuses a database that already has people, asks for the database's name before writing, and takes the demo accounts' shared password typed without showing it, never printed.
+- **Accepted for a demonstration:** the service sleeps after 15 minutes without requests and takes about a minute to wake; the free database restores only a few hours back; jobs (reminders, cleanup) run only while the service is awake.
+- **Before real staff:** production on Google Cloud in Tel Aviv with the organization's approval (D16), a longer restore window (D12), and production added back to the hosting description.
+- **Rules out:** putting any real person's details on staging, and copying production data into it.
+
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.

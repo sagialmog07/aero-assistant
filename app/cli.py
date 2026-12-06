@@ -4,6 +4,7 @@ uv run python -m app.cli create-manager
 uv run python -m app.cli reset-manager-password    # when every manager is locked out
 uv run python -m app.cli unblock                   # unblock a manager
 uv run python -m app.cli push-keys                 # keys for phone notifications
+uv run python -m app.cli demo-data                 # made-up data, on an empty database only
 """
 
 import base64
@@ -13,14 +14,20 @@ from getpass import getpass
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from sqlalchemy import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app import demo
+from app.config import get_settings
 from app.db import get_engine
 from app.services import accounts
 from app.services.passwords import WeakPasswordError
 
-USAGE = "usage: python -m app.cli create-manager | reset-manager-password | unblock | push-keys"
+USAGE = (
+    "usage: python -m app.cli create-manager | reset-manager-password | unblock | push-keys"
+    " | demo-data"
+)
 PUSH_KEYS_FILE = ".env.push-keys"  # ignored by git, like every .env file
 
 
@@ -125,6 +132,35 @@ def push_keys() -> int:
     return 0
 
 
+def demo_data() -> int:
+    """Fill an empty database with made-up people and shifts, for a demonstration.
+
+    Asks for the database's name, so a mistyped connection string is caught before writing.
+    The password, shared by every made-up account, is typed without showing.
+    """
+    url = make_url(get_settings().database_url)
+    print(f"Database '{url.database}' on {url.host}.")
+    if input("Type the database's name to fill it with made-up data: ") != url.database:
+        print("Nothing was changed.", file=sys.stderr)
+        return 1
+    password = _ask_new_password("Password for every demo account")
+    if password is None:
+        return 1
+    with Session(get_engine()) as session:
+        try:
+            created = demo.create(session, password)
+        except demo.NotEmptyError:
+            print("The database already has people in it. Nothing was changed.", file=sys.stderr)
+            return 1
+        except WeakPasswordError as error:
+            print(f"Password rejected: {error}.", file=sys.stderr)
+            return 1
+        session.commit()
+    print(f"Created. Usernames: {', '.join(created.usernames)}.")
+    print(f"Published week: {created.published_week}. Open week: {created.open_week}.")
+    return 0
+
+
 def _base64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
@@ -134,6 +170,7 @@ COMMANDS = {
     "create-manager": create_manager,
     "reset-manager-password": reset_manager_password,
     "unblock": unblock,
+    "demo-data": demo_data,
 }
 
 

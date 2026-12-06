@@ -194,7 +194,8 @@ Done means:
 **Goal:** the app runs in the cloud safely, can be watched and restored, and nothing secret is in git (D9).
 
 Done means:
-- [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch
+- [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch (staging only for now, D21)
+- [x] Made-up demonstration data, filled only into an empty database (tested)
 - [ ] Each release goes to staging first; the smoke test passes there before production
 - [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler
 - [x] Production config only through environment variables

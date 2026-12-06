@@ -2,7 +2,7 @@
 
 A crew scheduling system for UAV operations: employees submit weekly constraints and preferences, the coordinator enters client demands, and the system builds a weekly roster that respects hard constraints (availability, certifications, mandatory roles) and tries to honor preferences.
 
-**Status:** the core app works locally (accounts, constraints, client demand, vehicles, calendar, the greedy scheduler, publishing). Next: deployment, history, notifications. Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
+**Status:** the app works locally and is ready to go online as a demonstration with made-up data, on a free staging service (D21). Next: access for personal agents over MCP. Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
 
 ## Docs
 
