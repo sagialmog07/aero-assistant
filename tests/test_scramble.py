@@ -136,6 +136,46 @@ def test_a_scramble_shift_is_told_with_only_where_when_and_what(
     assert "private reason" not in str(message.params)
 
 
+def test_only_those_who_fit_a_position_nobody_holds_are_told(
+    session: Session, office: TestClient
+) -> None:
+    operator(session, "lead_op")
+    operator(session, "plain_op", is_shift_manager=False)
+    technician(session, "plain_tech")
+    technician(session, "lead_tech", is_technical_lead=True)
+
+    # One operator and one technician needed: the lead positions only.
+    add_shift(office, operators=1, technicians=1, is_scramble=True)
+
+    assert told(session) == {"lead_op", "lead_tech"}
+
+
+def test_a_position_already_held_tells_nobody_for_it(session: Session, office: TestClient) -> None:
+    operator(session, "lead_op")
+    holder = technician(session, "holder", is_technical_lead=True)
+    technician(session, "other_lead", is_technical_lead=True)
+    shift = add_shift(office, operators=1, technicians=1)
+    slot = next(p for p in shift["positions"] if p["job_role"] == "technician")
+    assert (
+        office.post(
+            f"/shifts/{shift['id']}/positions/{slot['slot_id']}/person",
+            json={"employee_id": holder.employee_id},
+        ).status_code
+        == 200
+    )
+    body = {k: v for k, v in NEW_SHIFT.items() if k not in ("vehicles", "shift_type_id")}
+
+    response = office.put(
+        f"/shifts/{shift['id']}",
+        json=body
+        | {"version": shift["version"], "operators": 1, "technicians": 1}
+        | {"is_scramble": True},
+    )
+
+    assert response.status_code == 200, response.json()
+    assert told(session) == {"lead_op"}
+
+
 def test_an_ordinary_shift_tells_nobody(session: Session, office: TestClient) -> None:
     operator(session, "pilot")
 
