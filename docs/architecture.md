@@ -19,6 +19,7 @@ app/
   api/           HTTP: requests, responses, error codes, cookies
   agents/        MCP and OAuth, for a user's own agent (D22)
   features/      optional add-ons the app works without
+comparison/      the CP-SAT solver compared with the greedy, outside the app (D24)
 migrations/      Alembic: the only way the schema changes
 tests/           one file per area; test_architecture.py checks the layer rules
 ```

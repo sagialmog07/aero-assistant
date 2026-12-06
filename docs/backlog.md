@@ -167,11 +167,11 @@ Done means:
 **Goal:** a second solver on the same input, to compare against the greedy one (D2).
 
 Done means:
-- [ ] OR-Tools CP-SAT model with the same hard and soft rules
-- [ ] Both solvers run on the same input and are compared on: number of missing slots, number of preferences honored, run time
-- [ ] CP-SAT runs with a time limit
-- [ ] The comparison is shown as a table or chart in the README
-- [ ] Tests confirm that neither solver ever breaks a hard rule
+- [x] OR-Tools CP-SAT model with the same hard and soft rules
+- [x] Both solvers run on the same input and are compared on: number of missing slots, number of preferences honored, run time
+- [x] CP-SAT runs with a time limit
+- [x] The comparison is shown as a table or chart in the README
+- [x] Tests confirm that neither solver ever breaks a hard rule
 
 ## 11. Concurrency and publish
 

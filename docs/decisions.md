@@ -340,3 +340,15 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 ## Open questions
 
 Tracked in section 4 of `docs/spec.md`.
+
+## D24. How the greedy is compared with CP-SAT
+
+**Decided:** 2026-12-06. Carries out the comparison of D2.
+
+- **Outside the app** (`comparison/`): OR-Tools is a development dependency, the production image is built without those (`uv sync --no-dev`), and a test keeps `app/` from importing it (D12).
+- **The same input and output** as the greedy (`app/scheduler/problem.py`), and the same functions decide who fits and who is rested. The results are checked by `tests/scheduler_check.py`, which shares no code with either.
+- **Soft rules in stages,** in the order of D17: each stage is optimized and then fixed. One weighted sum would need weights that can be wrong, and could trade a higher rule for many lower ones.
+- **One set of measures** (`comparison/measures.py`) for both, from the problem and the result alone.
+- **Differences to remember when reading the table:** the greedy applies the order to one choice at a time and CP-SAT to the whole week; CP-SAT draws no lots between equals, and with several workers is not repeatable.
+- **Not decided here:** replacing the greedy. The table is what such a decision would start from.
+
