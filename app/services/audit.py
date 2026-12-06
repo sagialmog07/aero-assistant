@@ -32,6 +32,7 @@ class Action(StrEnum):
     ABSENCE_CANCELLED = "absence_cancelled"
     DEADLINE_SET = "deadline_set"
     SHIFT_CANCELLED = "shift_cancelled"
+    SHIFT_HIDDEN = "shift_hidden"
     SHORT_BREAK_APPROVED = "short_break_approved"
     PERMISSION_CHANGED = "permission_changed"
     CERTIFICATIONS_CHANGED = "certifications_changed"

@@ -1041,9 +1041,31 @@ export interface paths {
         /**
          * Cancel Shift
          * @description Keeps the shift, marked cancelled, and frees everyone on it. Returns how long
-         *     before the report time it was cancelled, and who was on it.
+         *     before the report time it was cancelled, and who was on it. With `hide`, also takes
+         *     it off the weekly plan, in the same transaction.
          */
         post: operations["cancel_shift_shifts__shift_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide Shift
+         * @description Takes a cancelled shift off the weekly plan and its publication. It is kept,
+         *     with who was on it, for their compensation.
+         */
+        post: operations["hide_shift_shifts__shift_id__hide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2172,6 +2194,12 @@ export interface components {
             /** Events */
             events: components["schemas"]["EventOut"][];
         };
+        /**
+         * CancelLabel
+         * @description How the department names a cancellation, by how short the notice was.
+         * @enum {string}
+         */
+        CancelLabel: "within_12" | "within_24" | "cancelled";
         /** CancellationOut */
         CancellationOut: {
             /**
@@ -2179,6 +2207,7 @@ export interface components {
              * Format: date-time
              */
             cancelled_at: string;
+            label: components["schemas"]["CancelLabel"];
             /** Notice Minutes */
             notice_minutes: number;
             /** Workers */
@@ -6290,6 +6319,7 @@ export interface operations {
         parameters: {
             query: {
                 version: number;
+                hide?: boolean;
             };
             header?: never;
             path: {
@@ -6309,6 +6339,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShiftOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_shift_shifts__shift_id__hide_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -74,6 +74,7 @@ export const messages: Record<string, string> = {
   server_error: "תקלה בשרת. נסו שוב מאוחר יותר",
   shift_cancelled: "המשמרת בוטלה",
   shift_has_people: "במשמרת היו עובדים, ולכן אפשר רק לבטל אותה",
+  shift_not_cancelled: "אפשר להוריד מהשבועית רק משמרת שבוטלה",
   shift_not_in_week: "המשמרת לא בשבוע הזה, או שבוטלה",
   shortfalls_not_approved: "אי אפשר לפרסם: יש עובדים מתחת לחוזה שעוד לא אושרו",
   signup_limit_reached: "מכסת ההרשמות להיום נגמרה. נסו מחר או פנו למנהל",

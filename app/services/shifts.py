@@ -6,6 +6,7 @@ Functions flush but do not commit: the caller decides.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from enum import StrEnum
 
 from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import Session, selectinload
@@ -47,12 +48,40 @@ class ShiftHasPeopleError(Exception):
     """Only a shift nobody was ever on can be deleted. Cancel it instead."""
 
 
+class ShiftNotCancelledError(Exception):
+    """Only a cancelled shift can be taken off the weekly plan."""
+
+
+class CancelLabel(StrEnum):
+    """How the department names a cancellation, by how short the notice was."""
+
+    WITHIN_12 = "within_12"  # "ביטול 12"
+    WITHIN_24 = "within_24"  # "ביטול 24"
+    CANCELLED = "cancelled"  # "מבוטלת"
+
+
+def cancel_label(notice: timedelta) -> CancelLabel:
+    """Less than 12 hours before the report time, including after it, then less than 24.
+
+    Exactly 12 hours is "ביטול 24" and exactly 24 is a plain cancellation: "less than".
+    """
+    if notice < timedelta(hours=12):
+        return CancelLabel.WITHIN_12
+    if notice < timedelta(hours=24):
+        return CancelLabel.WITHIN_24
+    return CancelLabel.CANCELLED
+
+
 @dataclass(frozen=True)
 class Cancellation:
     cancelled_at: datetime
     # How long before the report time. Negative if the shift had already started.
     notice: timedelta
     workers: list[CancelledAssignment]
+
+    @property
+    def label(self) -> CancelLabel:
+        return cancel_label(self.notice)
 
 
 def shift_vehicle(choice: Vehicle | VehicleLicense, note: str | None = None) -> ShiftVehicle:
@@ -168,13 +197,20 @@ def choose_vehicle(
 
 
 def week_shifts(session: Session, manager: Employee, week_start: date) -> list[ShiftDemand]:
-    """The shifts touching a week, by report time, with their positions and vehicles."""
+    """The shifts touching a week, by report time, with their positions and vehicles.
+
+    A shift taken off the weekly plan is left out; a cancelled one stays, marked.
+    """
     require_manager(manager)
     begins = local_time.start_of_day(week_start)
     ends = local_time.start_of_day(week_start + timedelta(days=7))
     query = (
         select(ShiftDemand)
-        .where(ShiftDemand.report_at < ends, ShiftDemand.end_at > begins)
+        .where(
+            ShiftDemand.report_at < ends,
+            ShiftDemand.end_at > begins,
+            ShiftDemand.hidden_at.is_(None),
+        )
         .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
         .order_by(ShiftDemand.report_at, ShiftDemand.id)
     )
@@ -187,7 +223,11 @@ def week_shifts_public(session: Session, week_start: date) -> list[ShiftDemand]:
     ends = local_time.start_of_day(week_start + timedelta(days=7))
     query = (
         select(ShiftDemand)
-        .where(ShiftDemand.report_at < ends, ShiftDemand.end_at > begins)
+        .where(
+            ShiftDemand.report_at < ends,
+            ShiftDemand.end_at > begins,
+            ShiftDemand.hidden_at.is_(None),
+        )
         .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
         .order_by(ShiftDemand.report_at, ShiftDemand.id)
     )
@@ -295,6 +335,33 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
         },
     )
     return cancellation
+
+
+def hide_shift(session: Session, manager: Employee, shift: ShiftDemand) -> None:
+    """Take a cancelled shift off the weekly plan and its publication.
+
+    The shift and who was on it are kept, for their compensation. Hiding twice keeps
+    the first time.
+    """
+    require_manager(manager)
+    session.refresh(shift, with_for_update=True)
+    if shift.cancelled_at is None:
+        raise ShiftNotCancelledError
+    if shift.hidden_at is not None:
+        return
+    shift.hidden_at = local_time.now()
+    shift.hidden_by_id = manager.id
+    session.flush()
+    audit.record(
+        session,
+        audit.Action.SHIFT_HIDDEN,
+        manager,
+        audit.Subject.SHIFT,
+        subject_id=shift.id,
+        subject_name=shift.report_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
+        before={"hidden": False},
+        after={"hidden": True},
+    )
 
 
 def delete_shift(session: Session, manager: Employee, shift: ShiftDemand) -> None:

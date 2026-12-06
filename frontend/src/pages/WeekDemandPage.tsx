@@ -20,6 +20,7 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
+import { CancelBadge, CancelShiftModal, HideShiftModal } from "../weeks/Cancellation";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
 import { SequenceBadge } from "../weeks/SequenceBadge";
 import { ShiftFormModal } from "../weeks/ShiftFormModal";
@@ -64,20 +65,8 @@ export function WeekDemandPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editShift, setEditShift] = useState<ShiftOut | null>(null);
   const [cancelShift, setCancelShift] = useState<ShiftOut | null>(null);
+  const [hideShift, setHideShift] = useState<ShiftOut | null>(null);
   const [deleteShift, setDeleteShift] = useState<ShiftOut | null>(null);
-
-  const cancelMutation = useMutation({
-    mutationFn: (shift: ShiftOut) =>
-      unwrap(
-        api.POST("/shifts/{shift_id}/cancel", {
-          params: { path: { shift_id: shift.id }, query: { version: shift.version } },
-        }),
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] });
-      setCancelShift(null);
-    },
-  });
 
   const deleteMutation = useMutation({
     mutationFn: (shift: ShiftOut) =>
@@ -136,6 +125,7 @@ export function WeekDemandPage() {
                     shift={shift}
                     onEdit={() => setEditShift(shift)}
                     onCancel={() => setCancelShift(shift)}
+                    onHide={() => setHideShift(shift)}
                     onDelete={() => setDeleteShift(shift)}
                   />
                 ))}
@@ -155,30 +145,12 @@ export function WeekDemandPage() {
         }}
       />
 
-      <Modal
-        opened={cancelShift !== null}
+      <CancelShiftModal
+        shift={cancelShift}
+        weekStart={weekStart}
         onClose={() => setCancelShift(null)}
-        title="ביטול משמרת"
-      >
-        <Stack>
-          <Text size="sm">
-            האם לבטל את המשמרת? הביטול יפנה את כל העובדים ולא ניתן לבטלו.
-          </Text>
-          <ErrorNote error={cancelMutation.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setCancelShift(null)}>
-              חזרה
-            </Button>
-            <Button
-              color="red"
-              loading={cancelMutation.isPending}
-              onClick={() => cancelShift && cancelMutation.mutate(cancelShift)}
-            >
-              בטל משמרת
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      />
+      <HideShiftModal shift={hideShift} weekStart={weekStart} onClose={() => setHideShift(null)} />
 
       <Modal
         opened={deleteShift !== null}
@@ -212,11 +184,13 @@ function ShiftCard({
   shift,
   onEdit,
   onCancel,
+  onHide,
   onDelete,
 }: {
   shift: ShiftOut;
   onEdit: () => void;
   onCancel: () => void;
+  onHide: () => void;
   onDelete: () => void;
 }) {
   const cancelled = shift.cancellation !== null;
@@ -226,7 +200,7 @@ function ShiftCard({
   const total = shift.positions.length;
 
   return (
-    <Card withBorder p="sm" opacity={cancelled ? 0.6 : 1}>
+    <Card withBorder p="sm" style={cancelled ? { borderColor: "var(--mantine-color-red-6)" } : undefined}>
       <Group justify="space-between" wrap="nowrap">
         <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
           <Group gap="xs" wrap="wrap">
@@ -237,11 +211,7 @@ function ShiftCard({
               {shift.tool_name}
             </Badge>
             <SequenceBadge shift={shift} />
-            {cancelled && (
-              <Badge size="sm" color="red">
-                בוטלה
-              </Badge>
-            )}
+            <CancelBadge shift={shift} />
             {!cancelled && <NoVehicleBadge shift={shift} />}
           </Group>
           <Text size="sm" c="dimmed" truncate>
@@ -254,6 +224,11 @@ function ShiftCard({
             )}
           </Text>
         </Stack>
+        {cancelled && (
+          <Button size="compact-xs" variant="light" color="red" onClick={onHide}>
+            הורד מהשבועית
+          </Button>
+        )}
         {!cancelled && (
           <Group gap={4} wrap="nowrap">
             <Tooltip label="ערוך">

@@ -55,13 +55,28 @@ const NIGHT = {
   cancellation: null,
 };
 
-function page() {
-  fakeServer({
+const CANCELLED = {
+  ...NIGHT,
+  id: 31,
+  location: "חצור",
+  positions: NIGHT.positions.map((p) => ({ ...p, person: null, missing: false })),
+  cancellation: {
+    cancelled_at: `${weekStart}T00:00:00+02:00`,
+    notice_minutes: 1200,
+    label: "within_24",
+    workers: [{ employee_id: 7, first_name: "אביה", last_name: "לוי", job_role: "operator", position: 1 }],
+  },
+};
+
+function page(shifts: unknown[] = [NIGHT]) {
+  const sent = fakeServer({
     "GET /auth/me": { body: MANAGER },
-    [`GET /weeks/${weekStart}/shifts`]: { body: [NIGHT] },
+    [`GET /weeks/${weekStart}/shifts`]: { body: shifts },
     "GET /users": { body: { users: [], next_after_id: null } },
+    "POST /shifts/31/hide": { status: 204 },
   });
   openApp("/weeks/next/plan");
+  return sent;
 }
 
 afterEach(() => localStorage.clear());
@@ -103,6 +118,32 @@ describe("the week as columns", () => {
     page();
 
     expect(await screen.findByRole("article", { name: /2C מגן/ })).toBeInTheDocument();
+  });
+
+  it("marks a cancelled shift in red, with who was on it struck through", async () => {
+    localStorage.setItem("week-view", "columns");
+    page([NIGHT, CANCELLED]);
+
+    const column = await screen.findByRole("article", { name: /2C חצור/ });
+    expect(within(column).getByText("ביטול 24")).toBeInTheDocument();
+    expect(within(column).getByText("אביה לוי")).toHaveStyle({ textDecoration: "line-through" });
+    expect(within(column).queryByRole("button", { name: "חסר" })).not.toBeInTheDocument();
+  });
+
+  it("lets the manager take a cancelled shift off the week", async () => {
+    localStorage.setItem("week-view", "columns");
+    const sent = page([NIGHT, CANCELLED]);
+
+    const column = await screen.findByRole("article", { name: /2C חצור/ });
+    await userEvent.click(within(column).getByRole("button", { name: "הורד מהשבועית" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "הורד מהשבועית" }));
+
+    await waitFor(() =>
+      expect(sent).toContainEqual(
+        expect.objectContaining({ method: "POST", path: "/shifts/31/hide", query: "?version=1" }),
+      ),
+    );
   });
 
   it("opens assignment from a missing place", async () => {

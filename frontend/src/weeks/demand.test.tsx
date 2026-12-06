@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -104,5 +104,32 @@ describe("WeekDemandPage", () => {
 
     // The dialog opens with a transition.
     expect(await screen.findByText(/האם לבטל את המשמרת/)).toBeInTheDocument();
+  });
+
+  it("cancels and takes the shift off the week when asked", async () => {
+    const user = userEvent.setup();
+    const staffed = {
+      ...SHIFT,
+      positions: [
+        { slot_id: 1, job_role: "operator", position: 1, person: { employee_id: 5, first_name: "דנה", last_name: "לוי" }, missing: false },
+      ],
+    };
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [staffed] },
+      "GET /shift-types": { body: [] },
+      "POST /shifts/10/cancel": { body: staffed },
+    });
+    openApp("/weeks/next/demand");
+
+    await user.click(await screen.findByRole("button", { name: /בטל משמרת/ }));
+    await user.click(await screen.findByLabelText("להוריד מהתכנית השבועית"));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "בטל משמרת" }));
+
+    await waitFor(() =>
+      expect(sent).toContainEqual(
+        expect.objectContaining({ path: "/shifts/10/cancel", query: "?version=1&hide=true" }),
+      ),
+    );
   });
 });

@@ -29,6 +29,7 @@ describe("logging in", () => {
     expect(sent[0]).toEqual({
       method: "POST",
       path: "/auth/login",
+      query: "",
       body: { username: "dana", password: "wrong" },
     });
   });

@@ -12,7 +12,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconSend, IconUserMinus } from "@tabler/icons-react";
+import { IconSend, IconUserMinus, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate, useParams } from "react-router";
@@ -22,6 +22,7 @@ import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { AssignModal } from "../weeks/AssignModal";
+import { CancelBadge, CancelledName, CancelShiftModal, HideShiftModal } from "../weeks/Cancellation";
 import { DraftsButton } from "../weeks/Drafts";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
 import { SequenceBadge } from "../weeks/SequenceBadge";
@@ -109,6 +110,9 @@ export function WeekPlanPage() {
     slot: PositionOut;
   } | null>(null);
 
+  const [cancelTarget, setCancelTarget] = useState<ShiftOut | null>(null);
+  const [hideTarget, setHideTarget] = useState<ShiftOut | null>(null);
+
   const [removeTarget, setRemoveTarget] = useState<{
     shift: ShiftOut;
     slot: PositionOut;
@@ -140,7 +144,7 @@ export function WeekPlanPage() {
   function shiftsForDay(day: Date): ShiftOut[] {
     const dayStr = toLocalDate(day);
     return shifts
-      .filter((s) => !s.cancellation && israelDay(s.report_at) === dayStr)
+      .filter((s) => israelDay(s.report_at) === dayStr)
       .sort((a, b) => new Date(a.report_at).getTime() - new Date(b.report_at).getTime());
   }
 
@@ -193,6 +197,8 @@ export function WeekPlanPage() {
           shifts={shifts}
           onAssign={past ? undefined : (shift, slot) => setAssignTarget({ shift, slot })}
           onRemove={past ? undefined : (shift, slot) => setRemoveTarget({ shift, slot })}
+          onCancel={past ? undefined : setCancelTarget}
+          onHide={setHideTarget}
         />
       )}
 
@@ -216,6 +222,8 @@ export function WeekPlanPage() {
                     shift={shift}
                     onAssign={(slot) => setAssignTarget({ shift, slot })}
                     onRemove={(slot) => setRemoveTarget({ shift, slot })}
+                    onCancel={() => setCancelTarget(shift)}
+                    onHide={() => setHideTarget(shift)}
                   />
                 ))}
               </Stack>
@@ -231,6 +239,13 @@ export function WeekPlanPage() {
       {warningsQuery.data && !past && (
         <WarningsPanel warnings={warningsQuery.data} />
       )}
+
+      <CancelShiftModal
+        shift={cancelTarget}
+        weekStart={weekStart}
+        onClose={() => setCancelTarget(null)}
+      />
+      <HideShiftModal shift={hideTarget} weekStart={weekStart} onClose={() => setHideTarget(null)} />
 
       {assignTarget && (
         <AssignModal
@@ -312,14 +327,23 @@ function ShiftPlanCard({
   readOnly,
   onAssign,
   onRemove,
+  onCancel,
+  onHide,
 }: {
   shift: ShiftOut;
   readOnly: boolean;
   onAssign: (slot: PositionOut) => void;
   onRemove: (slot: PositionOut) => void;
+  onCancel: () => void;
+  onHide: () => void;
 }) {
+  const cancelled = shift.cancellation !== null;
   return (
-    <Card withBorder p="sm">
+    <Card
+      withBorder
+      p="sm"
+      style={cancelled ? { borderColor: "var(--mantine-color-red-6)" } : undefined}
+    >
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
           <Text fw={600} size="sm">
@@ -329,23 +353,54 @@ function ShiftPlanCard({
             {shift.tool_name}
           </Badge>
           <SequenceBadge shift={shift} />
-          <NoVehicleBadge shift={shift} />
+          <CancelBadge shift={shift} />
+          {!cancelled && <NoVehicleBadge shift={shift} />}
         </Group>
-        <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
-          {shift.location}
-        </Text>
+        <Group gap="xs" wrap="nowrap">
+          <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
+            {shift.location}
+          </Text>
+          {cancelled ? (
+            <Button size="compact-xs" variant="light" color="red" onClick={onHide}>
+              הורד מהשבועית
+            </Button>
+          ) : (
+            !readOnly && (
+              <Tooltip label="בטל משמרת">
+                <ActionIcon
+                  variant="subtle"
+                  color="orange"
+                  size="sm"
+                  aria-label="בטל משמרת"
+                  onClick={onCancel}
+                >
+                  <IconX size={16} />
+                </ActionIcon>
+              </Tooltip>
+            )
+          )}
+        </Group>
       </Group>
 
       <Stack gap={6}>
-        {shift.positions.map((pos) => (
-          <PositionRow
-            key={pos.slot_id}
-            pos={pos}
-            readOnly={readOnly}
-            onAssign={() => onAssign(pos)}
-            onRemove={() => onRemove(pos)}
-          />
-        ))}
+        {shift.positions.map((pos) =>
+          cancelled ? (
+            <Group key={pos.slot_id} gap="xs" wrap="nowrap" ps="xs">
+              <Text size="sm" c="dimmed" style={{ minWidth: 120 }}>
+                {roleName(pos.job_role, pos.position)}:
+              </Text>
+              <CancelledName shift={shift} position={pos} />
+            </Group>
+          ) : (
+            <PositionRow
+              key={pos.slot_id}
+              pos={pos}
+              readOnly={readOnly}
+              onAssign={() => onAssign(pos)}
+              onRemove={() => onRemove(pos)}
+            />
+          ),
+        )}
       </Stack>
     </Card>
   );
