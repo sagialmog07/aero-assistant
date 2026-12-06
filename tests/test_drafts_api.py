@@ -69,3 +69,11 @@ def test_saving_limits_its_input(office: TestClient, body: dict[str, object]) ->
 def test_no_more_than_three_are_compared(office: TestClient) -> None:
     response = office.post(f"{DRAFTS}/preview", json={"draft_ids": [1, 2, 3, 4]})
     assert response.status_code == 422
+
+
+def test_no_note_may_be_sent_as_null(office: TestClient) -> None:
+    """The screen sends an empty note as null."""
+    saved = office.post(DRAFTS, json={"name": "Plan A", "note": None})
+
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["note"] is None
