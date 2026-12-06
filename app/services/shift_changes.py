@@ -38,7 +38,7 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import sites, tools
+from app.services import scramble, sites, tools
 from app.services.assignments import (
     CancelledShiftError,
     OverlapError,
@@ -78,6 +78,7 @@ class Details:
     project_number: str | None = None
     notes: str | None = None
     sequence_type: SequenceType | None = None  # when not given, it stays
+    is_scramble: bool | None = None  # when not given, it stays
 
 
 @dataclass(frozen=True)
@@ -348,6 +349,9 @@ def change_shift(
     shift.tool = details.tool
     if details.sequence_type is not None:
         shift.sequence_type = details.sequence_type
+    became_scramble = details.is_scramble is True and not shift.is_scramble
+    if details.is_scramble is not None:
+        shift.is_scramble = details.is_scramble
     shift.project_number = details.project_number
     shift.notes = details.notes
     shift.site_id = None if details.site is None else details.site.id
@@ -384,6 +388,9 @@ def change_shift(
         if NO_OVERLAP_CONSTRAINT in str(error.orig):
             raise OverlapError from error
         raise
+
+    if became_scramble:
+        scramble.announce(session, manager, shift)
 
     # A moved takeoff or landing matters to the crew too, even with the same hours.
     for row in moved or ([shift] if takeoff_change else []):

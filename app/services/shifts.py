@@ -30,7 +30,7 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import audit, sites, tools
+from app.services import audit, scramble, sites, tools
 from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
 from app.services.notifications import notify
@@ -129,8 +129,11 @@ def create_shift(
     project_number: str | None = None,
     notes: str | None = None,
     sequence_type: SequenceType = SequenceType.AIR,
+    is_scramble: bool = False,
 ) -> ShiftDemand:
     """Create a shift by hand, or from a shift type.
+
+    A scramble shift tells everyone certified for its tool at once (`scramble.announce`).
 
     With a type, `tool`, `operators` and `technicians` override its values for this
     shift only. Without one, all three are required. Both counts include the lead.
@@ -165,6 +168,7 @@ def create_shift(
         shift_type_id=None if shift_type is None else shift_type.id,
         tool=tool,
         sequence_type=sequence_type,
+        is_scramble=is_scramble,
         site_id=None if site is None else site.id,
         location=location.strip(),
         project_number=project_number,
@@ -182,6 +186,8 @@ def create_shift(
     )
     session.add(shift)
     session.flush()
+    if is_scramble:
+        scramble.announce(session, manager, shift)
     return shift
 
 

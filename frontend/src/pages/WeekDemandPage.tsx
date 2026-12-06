@@ -22,6 +22,8 @@ import { ErrorNote } from "../layout/ErrorNote";
 import { useMe } from "../auth/session";
 import { CancelBadge, CancelShiftModal, HideShiftModal } from "../weeks/Cancellation";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
+import { ScrambleBadge } from "../weeks/ScrambleBadge";
+import { ScrambleFreeModal } from "../weeks/ScrambleFree";
 import { SequenceBadge } from "../weeks/SequenceBadge";
 import { ShiftFormModal } from "../weeks/ShiftFormModal";
 import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../weeks/weekDates";
@@ -66,6 +68,7 @@ export function WeekDemandPage() {
   const [editShift, setEditShift] = useState<ShiftOut | null>(null);
   const [cancelShift, setCancelShift] = useState<ShiftOut | null>(null);
   const [hideShift, setHideShift] = useState<ShiftOut | null>(null);
+  const [freeShift, setFreeShift] = useState<ShiftOut | null>(null);
   const [deleteShift, setDeleteShift] = useState<ShiftOut | null>(null);
 
   const deleteMutation = useMutation({
@@ -126,6 +129,7 @@ export function WeekDemandPage() {
                     onEdit={() => setEditShift(shift)}
                     onCancel={() => setCancelShift(shift)}
                     onHide={() => setHideShift(shift)}
+                    onFree={() => setFreeShift(shift)}
                     onDelete={() => setDeleteShift(shift)}
                   />
                 ))}
@@ -143,6 +147,12 @@ export function WeekDemandPage() {
           setCreateOpen(false);
           setEditShift(null);
         }}
+        onScramble={setFreeShift}
+      />
+      <ScrambleFreeModal
+        shift={freeShift}
+        weekStart={weekStart}
+        onClose={() => setFreeShift(null)}
       />
 
       <CancelShiftModal
@@ -185,12 +195,14 @@ function ShiftCard({
   onEdit,
   onCancel,
   onHide,
+  onFree,
   onDelete,
 }: {
   shift: ShiftOut;
   onEdit: () => void;
   onCancel: () => void;
   onHide: () => void;
+  onFree: () => void;
   onDelete: () => void;
 }) {
   const cancelled = shift.cancellation !== null;
@@ -211,6 +223,7 @@ function ShiftCard({
               {shift.tool_name}
             </Badge>
             <SequenceBadge shift={shift} />
+            <ScrambleBadge shift={shift} />
             <CancelBadge shift={shift} />
             {!cancelled && <NoVehicleBadge shift={shift} />}
           </Group>
@@ -231,6 +244,11 @@ function ShiftCard({
         )}
         {!cancelled && (
           <Group gap={4} wrap="nowrap">
+            {shift.is_scramble && (
+              <Button size="compact-xs" variant="light" color="orange" onClick={onFree}>
+                מי פנוי
+              </Button>
+            )}
             <Tooltip label="ערוך">
               <ActionIcon variant="subtle" size="sm" aria-label="ערוך" onClick={onEdit}>
                 <IconEdit size={16} />

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -70,6 +70,9 @@ class ShiftDemand(Base):
     # deleted, so who was on it and when it was cancelled are still known.
     hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     hidden_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
+    # A shift that was not in the weekly plan and came up suddenly: everyone certified for
+    # the tool is told at once, and the coordinator rings the people who are free.
+    is_scramble: Mapped[bool] = mapped_column(default=False, server_default=false())
     version: Mapped[int] = mapped_column()
 
     vehicles: Mapped[list["ShiftVehicle"]] = relationship(

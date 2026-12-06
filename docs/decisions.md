@@ -361,3 +361,13 @@ Tracked in section 4 of `docs/spec.md`.
 - **Hidden, not deleted:** `hidden_at` and `hidden_by_id` on the shift, allowed only on a cancelled one (two CHECK constraints). The weekly list, the published roster and the next publication leave it out; who was on it stays in `cancelled_assignment` for their compensation, and earlier published versions keep it. Written to the audit log.
 - **Rules out:** hiding a shift that was not cancelled, and showing it again from the screen (not asked for; the record allows adding it later).
 
+## D26. Scramble shifts
+
+**Decided:** 2026-12-06, following the owner's request of the same day.
+
+- **A flag on the shift, with the same rules as any shift.** `is_scramble` only decides who is told and shows a badge. Assignment, constraints and publication work as before.
+- **Told at once, widely:** everyone certified for the tool as operator or technician, constraints or not (the person may still be able to come). Not the uncertified, the departed, general managers or the creator. Nothing for a shift that has started. A shift that becomes a scramble tells once; saving it again tells nobody.
+- **The list of who is free is a core service** (`app/services/available.py`), moved out of the staffing add-on, so the add-on calls the core and not the other way round (D10, D12). It reads the people once for a whole shift.
+- **No phone numbers in the app.** The coordinator rings from her own phone, then assigns here. Storing numbers would be a separate decision.
+- **Rules out:** assigning automatically, and telling people by who is *free* (that would hide the shift from those who could rearrange their day).
+

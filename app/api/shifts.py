@@ -35,7 +35,7 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import assignments, missions, shift_changes, shifts, sites, tools
+from app.services import assignments, available, missions, shift_changes, shifts, sites, tools
 from app.services import vehicles as fleet
 from app.services.shifts import Cancellation
 
@@ -82,6 +82,8 @@ class NewShift(BaseModel):
     shift_type_id: int | None = None
     tool_id: int | None = None
     sequence_type: SequenceType = SequenceType.AIR
+    # Not in the weekly plan: everyone certified for the tool is told at once.
+    is_scramble: bool = False
     operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
     technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
     # Either a site, whose name becomes the location, or a location typed by hand.
@@ -115,6 +117,7 @@ class ChangedShift(BaseModel):
     version: int
     tool_id: int
     sequence_type: SequenceType | None = None  # left out, it stays
+    is_scramble: bool | None = None  # left out, it stays; turned on, it tells everyone
     site_id: int | None = None
     location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
     report_at: Moment
@@ -195,6 +198,7 @@ class ShiftOut(BaseModel):
     tool_name: str
     tool_color: str
     sequence_type: SequenceType
+    is_scramble: bool
     site_id: int | None
     location: str
     project_number: str | None
@@ -207,6 +211,19 @@ class ShiftOut(BaseModel):
     positions: list[PositionOut]
     vehicles: list[ShiftVehicleOut]
     cancellation: CancellationOut | None
+
+
+class FreePersonOut(PersonOut):
+    shifts_assigned: int
+    shifts_wanted: int
+    short_break: bool  # less than 12 hours of rest: needs the person's agreement
+
+
+class FreeForPositionOut(BaseModel):
+    slot_id: int
+    job_role: JobRole
+    position: int
+    people: list[FreePersonOut]
 
 
 class ConflictOut(BaseModel):
@@ -326,6 +343,7 @@ def _shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                 tool_name=shift.tool.name,
                 tool_color=shift.tool.color,
                 sequence_type=shift.sequence_type,
+                is_scramble=shift.is_scramble,
                 site_id=shift.site_id,
                 location=shift.location,
                 project_number=shift.project_number,
@@ -560,6 +578,7 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
             shift_type=shift_type,
             tool=tool,
             sequence_type=body.sequence_type,
+            is_scramble=body.is_scramble,
             operators=body.operators,
             technicians=body.technicians,
             vehicles=vehicles,
@@ -599,6 +618,40 @@ def cancel_shift(
     [result] = _shifts_out(database, [shift])
     database.commit()
     return result
+
+
+@router.get("/shifts/{shift_id}/free")
+def free_for_shift(
+    shift_id: int, login: ManagerLogin, database: DatabaseSession
+) -> list[FreeForPositionOut]:
+    """For a scramble shift: each empty position with who is free and qualified, best
+    first, so the coordinator can ring them and then assign as usual. Nobody with a
+    constraint, an absence or an overlapping shift then is listed.
+    """
+    shift = _find(database, shift_id)
+    try:
+        found = available.free_for_shift(database, login.employee, shift)
+    except assignments.CancelledShiftError:
+        raise _cancelled() from None
+    return [
+        FreeForPositionOut(
+            slot_id=slot.id,
+            job_role=slot.job_role,
+            position=slot.position,
+            people=[
+                FreePersonOut(
+                    employee_id=c.employee.id,
+                    first_name=c.employee.first_name,
+                    last_name=c.employee.last_name,
+                    shifts_assigned=c.assigned,
+                    shifts_wanted=c.wanted,
+                    short_break=c.short_break,
+                )
+                for c in people
+            ],
+        )
+        for slot, people in found
+    ]
 
 
 @router.post("/shifts/{shift_id}/hide", status_code=status.HTTP_204_NO_CONTENT)
