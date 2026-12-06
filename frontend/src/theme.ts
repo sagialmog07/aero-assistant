@@ -1,4 +1,15 @@
-import { Badge, Card, Modal, Paper, createTheme } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Card,
+  Loader,
+  Modal,
+  Paper,
+  createTheme,
+} from "@mantine/core";
+
+import { AeroLoader } from "./brand/AeroLoader";
 
 /**
  * Visual tokens from the Stitch design system ("ShiftFlow"): warm orange on cream,
@@ -110,5 +121,12 @@ export const theme = createTheme({
     Modal: Modal.extend({ defaultProps: { radius: "lg" } }),
     // Status pills are fully rounded regardless of the radius scale.
     Badge: Badge.extend({ defaultProps: { radius: "9999px" } }),
+    // Every loading spinner is the logo with a line turning around it. Inside a button
+    // there is no room for the logo, so buttons keep the plain ring.
+    Loader: Loader.extend({
+      defaultProps: { loaders: { ...Loader.defaultLoaders, aero: AeroLoader }, type: "aero" },
+    }),
+    Button: Button.extend({ defaultProps: { loaderProps: { type: "oval" } } }),
+    ActionIcon: ActionIcon.extend({ defaultProps: { loaderProps: { type: "oval" } } }),
   },
 });

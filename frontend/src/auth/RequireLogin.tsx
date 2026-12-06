@@ -12,7 +12,7 @@ export function RequireLogin() {
   if (me.isPending) {
     return (
       <Center h="100vh">
-        <Loader aria-label="טוען" />
+        <Loader size={96} aria-label="טוען" />
       </Center>
     );
   }

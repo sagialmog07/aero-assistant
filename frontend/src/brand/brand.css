@@ -1,0 +1,46 @@
+/* The loading animation: the logo, with a line turning around it. */
+.aero-loader {
+  position: relative;
+  display: inline-block;
+  width: var(--loader-size);
+  height: var(--loader-size);
+  flex-shrink: 0;
+}
+
+.aero-loader__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: aero-loader-turn 1s linear infinite;
+}
+
+.aero-loader__mark {
+  position: absolute;
+  inset: 19%;
+  display: grid;
+  place-items: center;
+  animation: aero-loader-breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes aero-loader-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aero-loader-breathe {
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+/* Less motion asked for: the line still turns, slower, so loading stays visible. */
+@media (prefers-reduced-motion: reduce) {
+  .aero-loader__ring {
+    animation-duration: 2.4s;
+  }
+  .aero-loader__mark {
+    animation: none;
+  }
+}

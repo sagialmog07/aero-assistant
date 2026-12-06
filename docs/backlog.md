@@ -251,6 +251,13 @@ Done means:
 - [x] "My shifts" in the side menu for the current and next week: only the user's own published shifts, with their number and total hours, with their own places marked (tested)
 - [x] Each shift says whether it is an air or a ground sequence, chosen in the shift form and shown in the weekly views (tested)
 
+## 15b. The app's logo and motion
+
+- [x] The logo drawn from one set of numbers; app icons from it (D27)
+- [x] The login screen shows the logo turning in 3D, leaning toward the pointer; flat without WebGL or with reduced motion (tested)
+- [x] Every loading spinner is the logo with a line turning around it (tested)
+- [ ] Moving between screens: the old screen leaves toward the side menu and the new one comes out of it
+
 ## 16. Tools beyond 2C and 3B
 
 **Goal:** managers add the tools shifts fly with, instead of the two fixed platforms.

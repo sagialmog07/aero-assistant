@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { Outlet, NavLink as RouterLink, useLocation } from "react-router";
 
 import { isManager, useMe } from "../auth/session";
+import { LogoMark } from "../brand/Logo";
 import { useLogout } from "../auth/useLogout";
 import { NotificationBell } from "../notifications/NotificationBell";
 import { menuFor } from "./menu";
@@ -35,7 +36,10 @@ export function Shell() {
               size="sm"
               aria-label="תפריט"
             />
-            <Title order={4}>Aero-Assistant</Title>
+            <Group gap={8} wrap="nowrap">
+              <LogoMark size={30} />
+              <Title order={4}>Aero-Assistant</Title>
+            </Group>
           </Group>
           <Group gap="xs">
             <NotificationBell />

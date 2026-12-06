@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { api, unwrap } from "../api/client";
+import { SpinningLogo } from "../brand/SpinningLogo";
 import { ErrorNote } from "../layout/ErrorNote";
 import { AuthCard } from "./AuthCard";
 import { ME } from "./session";
@@ -31,7 +32,26 @@ export function LoginPage() {
   });
 
   return (
-    <AuthCard title="התחברות" icon={<IconLogin2 size={24} />}>
+    <AuthCard
+      title="התחברות"
+      icon={<IconLogin2 size={24} />}
+      hero={
+        <Stack align="center" gap={0}>
+          <SpinningLogo size="clamp(220px, 36vw, 520px)" />
+          <Text
+            dir="ltr"
+            fw={700}
+            c="#2f3b44"
+            style={{ fontSize: "clamp(26px, 3vw, 40px)", letterSpacing: "0.02em" }}
+          >
+            aero-assistant
+          </Text>
+          <Text c="dimmed" size="sm">
+            שיבוץ משמרות לצוות
+          </Text>
+        </Stack>
+      }
+    >
       <form onSubmit={form.onSubmit((values) => login.mutate(values))}>
         <Stack>
           <TextInput
