@@ -16,6 +16,7 @@ from app.api import (
     auth,
     availability,
     calendar,
+    drafts,
     employees,
     errors,
     notifications,
@@ -70,6 +71,7 @@ app.include_router(vehicles.managers_router)
 app.include_router(calendar.router)
 app.include_router(calendar.managers_router)
 app.include_router(scheduling.router)
+app.include_router(drafts.router)
 app.include_router(priorities.router)
 app.include_router(publication.router)
 app.include_router(publication.any_user_router)

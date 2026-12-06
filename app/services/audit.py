@@ -52,6 +52,7 @@ class Action(StrEnum):
     ROSTER_LEAD_SHARED = "roster_lead_shared"
     SHORTFALL_APPROVED = "shortfall_approved"
     SHORTFALL_APPROVAL_REMOVED = "shortfall_approval_removed"
+    DRAFT_APPLIED = "draft_applied"
     AGENT_CONNECTED = "agent_connected"
     AGENT_DISCONNECTED = "agent_disconnected"
 

@@ -61,7 +61,7 @@ class NewRunOut(RunOut):
     not_submitted: list[PersonOut]
 
 
-def _person(employee: Employee) -> PersonOut:
+def person_out(employee: Employee) -> PersonOut:
     return PersonOut(
         employee_id=employee.id, first_name=employee.first_name, last_name=employee.last_name
     )
@@ -70,7 +70,7 @@ def _person(employee: Employee) -> PersonOut:
 def _missing(database: Session, entries: list[dict[str, Any]]) -> list[MissingOut]:
     ids = {option for entry in entries for option in entry["options"]}
     people = {
-        person.id: _person(person)
+        person.id: person_out(person)
         for person in database.scalars(select(Employee).where(Employee.id.in_(ids)))
     }
     return [
@@ -183,7 +183,7 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
             for w in found.missing_drivers
         ],
         single_drivers=[
-            SingleDriverOut(shift_id=w.shift_id, license=w.license, person=_person(w.employee))
+            SingleDriverOut(shift_id=w.shift_id, license=w.license, person=person_out(w.employee))
             for w in found.single_drivers
         ],
         no_leads=[
@@ -191,13 +191,13 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
                 shift_id=w.shift_id,
                 slot_id=w.slot_id,
                 job_role=w.job_role,
-                options=[_person(employee) for employee in w.options],
+                options=[person_out(employee) for employee in w.options],
             )
             for w in found.no_leads
         ],
         short_breaks=[
             ShortRestOut(
-                person=_person(w.employee),
+                person=person_out(w.employee),
                 first_shift_id=w.first_shift_id,
                 second_shift_id=w.rest.other_shift_id,
                 minutes=int(w.rest.length.total_seconds() // 60),
@@ -214,7 +214,7 @@ def week_warnings(week_start: Day, login: ManagerLogin, database: DatabaseSessio
             for w in found.vehicles_twice
         ],
         not_sent=[
-            NotSentOut(shift_id=w.shift_id, person=_person(w.employee)) for w in found.not_sent
+            NotSentOut(shift_id=w.shift_id, person=person_out(w.employee)) for w in found.not_sent
         ],
     )
 
@@ -280,14 +280,14 @@ def _option(database: Session, option: roster_options.Option) -> OptionOut:
                 slot_id=p.slot.id,
                 job_role=p.slot.job_role,
                 position=p.slot.position,
-                person=_person(p.employee),
+                person=person_out(p.employee),
             )
             for p in option.placements
         ],
         missing=_missing(database, option.missing),
         below_contract=[
             BelowContractOut(
-                person=_person(s.employee), held=s.held, contract=s.contract, reason=s.reason
+                person=person_out(s.employee), held=s.held, contract=s.contract, reason=s.reason
             )
             for s in option.below_contract
         ],
@@ -316,7 +316,7 @@ def generate_options(week_start: Day, login: ManagerLogin, database: DatabaseSes
     result = OptionsOut(
         week_start=week_start,
         options=[_option(database, option) for option in found.options],
-        not_submitted=[_person(employee) for employee in found.not_submitted],
+        not_submitted=[person_out(employee) for employee in found.not_submitted],
     )
     return result  # never committed: generating saves nothing
 
@@ -344,7 +344,7 @@ def apply_option(
 def _new_run(database: Session, outcome: scheduling.RunOutcome) -> NewRunOut:
     result = NewRunOut(
         **_run_out(database, outcome.run).model_dump(),
-        not_submitted=[_person(employee) for employee in outcome.not_submitted],
+        not_submitted=[person_out(employee) for employee in outcome.not_submitted],
     )
     database.commit()
     return result
@@ -385,11 +385,11 @@ def _shortfall(found: shortfalls.Shortfall) -> ShortfallOut:
     approval = None
     if found.approval is not None:
         approval = ShortfallTickOut(
-            approved_by=_person(found.approval.by),
+            approved_by=person_out(found.approval.by),
             approved_at=found.approval.row.approved_at.astimezone(local_time.LOCAL_ZONE),
         )
     return ShortfallOut(
-        person=_person(found.employee),
+        person=person_out(found.employee),
         held=found.held,
         contract=found.contract,
         asked=found.asked,
