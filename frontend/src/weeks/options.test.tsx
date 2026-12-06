@@ -48,6 +48,11 @@ const option = (seed: number, name: string) => ({
   unmet_priority_ids: [],
   missing_drivers: [],
   preferred_days_met: 0,
+  explanation: [
+    { kind: "missing", count: 1, total: 2 },
+    { kind: "below_contract", count: 1, total: 0 },
+    { kind: "differs_from_first", count: seed - 1, total: 0 },
+  ],
 });
 
 const OPTIONS = { week_start: weekStart, options: [option(1, "אבי"), option(2, "בן")], not_submitted: [] };
@@ -89,6 +94,11 @@ describe("roster options", () => {
     expect(within(second).getByText("מנהל משמרת: בן לוי")).toHaveAttribute("data-differs");
     expect(within(second).getByText("מוביל טכני: חסר")).toBeInTheDocument();
     expect(within(second).getByText("נועה לוי (1/3)")).toBeInTheDocument();
+    expect(
+      within(second).getByText(
+        "עמדה אחת מתוך 2 נשארת חסרה. אדם אחד מתחת לחוזה. שיבוץ אחד שונה מאפשרות 1.",
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(within(second).getByRole("button", { name: "החל את אפשרות 2" }));
 
     expect(await screen.findByText("שובצו 1 עמדות")).toBeInTheDocument();

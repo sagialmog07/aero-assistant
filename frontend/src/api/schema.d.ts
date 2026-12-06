@@ -2704,6 +2704,23 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * FactKind
+         * @description One thing worth saying about an option. The screen words it in Hebrew.
+         * @enum {string}
+         */
+        FactKind: "all_filled" | "missing" | "missing_could_ask" | "out_of_time" | "all_at_contract" | "below_contract" | "all_priorities_met" | "priorities_met" | "missing_drivers" | "preferred_days" | "fewest_missing" | "fewest_below_contract" | "most_priorities" | "fewest_missing_drivers" | "most_preferred_days" | "same_measures" | "differs_from_first";
+        /**
+         * FactOut
+         * @description One sentence of an option's explanation; the screen words it.
+         */
+        FactOut: {
+            /** Count */
+            count: number;
+            kind: components["schemas"]["FactKind"];
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3104,6 +3121,8 @@ export interface components {
         OptionOut: {
             /** Below Contract */
             below_contract: components["schemas"]["BelowContractOut"][];
+            /** Explanation */
+            explanation: components["schemas"]["FactOut"][];
             /** Fingerprint */
             fingerprint: string;
             /** Missing */

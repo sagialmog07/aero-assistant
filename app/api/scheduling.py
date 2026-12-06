@@ -237,6 +237,14 @@ class BelowContractOut(BaseModel):
     reason: shortfalls.Reason
 
 
+class FactOut(BaseModel):
+    """One sentence of an option's explanation; the screen words it."""
+
+    kind: roster_options.FactKind
+    count: int
+    total: int
+
+
 class OptionOut(BaseModel):
     # Send both back to apply this option.
     seed: int
@@ -252,6 +260,7 @@ class OptionOut(BaseModel):
     missing_drivers: list[MissingDriversOut]
     # About the positions this option fills.
     preferred_days_met: int
+    explanation: list[FactOut]
 
 
 class OptionsOut(BaseModel):
@@ -299,6 +308,7 @@ def _option(database: Session, option: roster_options.Option) -> OptionOut:
             for w in option.missing_drivers
         ],
         preferred_days_met=option.preferred_days_met,
+        explanation=[FactOut(kind=f.kind, count=f.count, total=f.total) for f in option.facts],
     )
 
 

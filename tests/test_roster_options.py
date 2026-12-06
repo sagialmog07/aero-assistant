@@ -20,6 +20,7 @@ from app.models import (
 from app.scheduler.greedy import solve
 from app.services import constraints, priorities, roster_options, scheduling
 from app.services.permissions import NotAManagerError
+from app.services.roster_options import FactKind
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 
 
@@ -182,3 +183,53 @@ def test_the_fingerprint_ignores_the_order_of_rows(session: Session, boss: Emplo
     assert roster_options.fingerprint_of(turned, result) == roster_options.fingerprint_of(
         prepared.problem, result
     )
+
+
+def facts(option: roster_options.Option) -> dict[FactKind, tuple[int, int]]:
+    return {fact.kind: (fact.count, fact.total) for fact in option.facts}
+
+
+def test_an_option_explains_itself_from_what_was_measured(session: Session, boss: Employee) -> None:
+    avi, _ = leads(session, "avi", "ben")
+    shift = add_shift(session, boss)
+    priorities.add(
+        session, boss, WEEK, PriorityKind.PERSON_ON_SHIFT, employee_id=avi.id, shift_id=shift.id
+    )
+
+    [option] = generate(session, boss).options
+
+    assert facts(option) == {
+        FactKind.MISSING: (1, 2),  # nobody can be the technician
+        FactKind.BELOW_CONTRACT: (1, 0),
+        FactKind.ALL_PRIORITIES_MET: (1, 1),
+        FactKind.MISSING_DRIVERS: (1, 0),  # nobody placed may drive its vehicle
+    }
+
+
+def test_options_are_compared_in_their_explanations(session: Session, boss: Employee) -> None:
+    leads(session, "avi", "ben", "gal")
+    add_shift(session, boss)
+
+    first, second, third = generate(session, boss).options
+
+    # One position, three equal people: nothing sets them apart but who is chosen.
+    for option in (first, second, third):
+        assert FactKind.SAME_MEASURES in facts(option)
+    assert FactKind.DIFFERS_FROM_FIRST not in facts(first)
+    assert facts(second)[FactKind.DIFFERS_FROM_FIRST] == (1, 0)
+
+
+def test_only_a_strictly_better_measure_is_praised(session: Session, boss: Employee) -> None:
+    leads(session, "avi", "ben")
+    add_shift(session, boss)
+    base = generate(session, boss).options[0]
+    wished = replace(base, preferred_days_met=2)
+    plain = replace(base, preferred_days_met=1)
+
+    best, other = roster_options.explain([wished, plain])
+
+    assert FactKind.MOST_PREFERRED_DAYS in {fact.kind for fact in best}
+    assert not {fact.kind for fact in other} & {
+        FactKind.MOST_PREFERRED_DAYS,
+        FactKind.SAME_MEASURES,
+    }

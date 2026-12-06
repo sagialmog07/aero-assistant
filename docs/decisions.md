@@ -296,7 +296,7 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **Measured by trying:** each option is saved inside a nested transaction, read with the same checks the planning screen uses (below contract, priorities, missing drivers), and rolled back. No second implementation of those rules.
 - **Nothing is stored.** Applying sends back the seed and a fingerprint, a hash of everything the algorithm was given and of what it chose. The server runs the seed again and saves only if the fingerprint matches (`option_outdated` otherwise). A run cut off by the time limit may not repeat, and is then refused rather than saving something else.
 - **Applied, it is a run** like any other: recorded with its seed, logged, with the same notices.
-- **No AI** phrases the comparison: any explanation is made from facts (D10).
+- **No AI** phrases the comparison: any explanation is made from facts (D10). The server chooses the facts (`roster_options.explain`) and praises a measure only when the option is strictly better on it than some other; the screen words them in Hebrew, like error codes.
 - **Rules out:** options that each favour something else (it would change the agreed order of choice), and storing options on the server before a manager saves a draft.
 
 ## D21. A demonstration on staging only
