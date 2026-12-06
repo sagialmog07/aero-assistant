@@ -1,4 +1,4 @@
-import { formatDateTime } from "../lib/dates";
+import { formatClock, formatDateTime, formatDayShort } from "../lib/dates";
 import { formatWeekRange, weekSegment } from "../weeks/weekDates";
 
 export interface Described {
@@ -61,6 +61,9 @@ const KINDS: Record<string, (params: Params) => Described> = {
   }),
   shift_times_changed: (p) => ({
     text: `שעות המשמרת השתנו: ${shift(p)}, עד ${formatDateTime(text(p.end_at))}`,
+  }),
+  scramble_shift: (p) => ({
+    text: `קפצה משמרת הזנקה באתר ${text(p.location)}, ב${formatDayShort(text(p.report_at))}, ${formatClock(text(p.report_at))}–${formatClock(text(p.end_at))} (${text(p.tool_name)})`,
   }),
   roster_changed: (p) => ({ text: `השיבוץ השתנה במשמרת: ${shift(p)}` }),
 };

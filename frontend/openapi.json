@@ -732,6 +732,17 @@
             "title": "End At",
             "type": "string"
           },
+          "is_scramble": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Scramble"
+          },
           "landing_at": {
             "format": "date-time",
             "title": "Landing At",
@@ -1699,6 +1710,74 @@
         "title": "FactOut",
         "type": "object"
       },
+      "FreeForPositionOut": {
+        "properties": {
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/FreePersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "slot_id": {
+            "title": "Slot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot_id",
+          "job_role",
+          "position",
+          "people"
+        ],
+        "title": "FreeForPositionOut",
+        "type": "object"
+      },
+      "FreePersonOut": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "shifts_assigned": {
+            "title": "Shifts Assigned",
+            "type": "integer"
+          },
+          "shifts_wanted": {
+            "title": "Shifts Wanted",
+            "type": "integer"
+          },
+          "short_break": {
+            "title": "Short Break",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name",
+          "shifts_assigned",
+          "shifts_wanted",
+          "short_break"
+        ],
+        "title": "FreePersonOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2479,6 +2558,11 @@
               }
             ],
             "title": "End At"
+          },
+          "is_scramble": {
+            "default": false,
+            "title": "Is Scramble",
+            "type": "boolean"
           },
           "landing_at": {
             "anyOf": [
@@ -4179,6 +4263,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_scramble": {
+            "title": "Is Scramble",
+            "type": "boolean"
+          },
           "joint_mission_id": {
             "anyOf": [
               {
@@ -4295,6 +4383,7 @@
           "tool_name",
           "tool_color",
           "sequence_type",
+          "is_scramble",
           "site_id",
           "location",
           "project_number",
@@ -9688,6 +9777,69 @@
           }
         },
         "summary": "Cancel Shift",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/shifts/{shift_id}/free": {
+      "get": {
+        "description": "For a scramble shift: each empty position with who is free and qualified, best\nfirst, so the coordinator can ring them and then assign as usual. Nobody with a\nconstraint, an absence or an overlapping shift then is listed.",
+        "operationId": "free_for_shift_shifts__shift_id__free_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreeForPositionOut"
+                  },
+                  "title": "Response Free For Shift Shifts  Shift Id  Free Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Free For Shift",
         "tags": [
           "managers"
         ]

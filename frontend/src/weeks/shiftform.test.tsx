@@ -15,6 +15,7 @@ const SHIFT = {
   tool_name: "2C",
   tool_color: "#7c2d12",
   sequence_type: "air",
+  is_scramble: false,
   site_id: null,
   location: "תל נוף",
   report_at: `${weekStart}T11:00:00+02:00`,
@@ -78,6 +79,7 @@ describe("the shift form", () => {
         version: 4,
         tool_id: 1,
         sequence_type: "air",
+        is_scramble: false,
         site_id: 3,
         project_number: "",
         notes: "",
@@ -90,6 +92,55 @@ describe("the shift form", () => {
         landing_at: after(2),
         end_at: after(5),
       }),
+    );
+  });
+
+  it("turns a shift into a scramble shift and lists who is free to ring", async () => {
+    const scramble = { ...SHIFT, is_scramble: true, version: 5 };
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${weekStart}/shifts`]: { body: [SHIFT] },
+      "GET /shift-types": { body: [] },
+      "GET /sites": { body: [] },
+      "PUT /shifts/10": { body: { shifts: [scramble], to_ask: [] } },
+      "GET /shifts/10/free": {
+        body: [
+          {
+            slot_id: 1,
+            job_role: "operator",
+            position: 1,
+            people: [
+              { employee_id: 7, first_name: "אביה", last_name: "לוי", shifts_assigned: 1, shifts_wanted: 3, short_break: false },
+            ],
+          },
+        ],
+      },
+      "POST /shifts/10/positions/1/person": { body: {} },
+    });
+    openApp("/weeks/next/demand");
+
+    await userEvent.click(await screen.findByRole("button", { name: "ערוך" }));
+    const form = await screen.findByRole("dialog");
+    await userEvent.click(within(form).getByRole("switch", { name: /משמרת הזנקה/ }));
+    await userEvent.click(within(form).getByRole("button", { name: "שמור" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "PUT")?.body).toMatchObject({
+        is_scramble: true,
+      }),
+    );
+    const free = await screen.findByRole("dialog", { name: "מי פנוי להזנקה" });
+    expect(await within(free).findByText("אביה לוי")).toBeInTheDocument();
+    expect(within(free).getByText("1 מתוך 3 משמרות")).toBeInTheDocument();
+    await userEvent.click(within(free).getByRole("button", { name: "שבץ" }));
+    await waitFor(() =>
+      expect(sent).toContainEqual(
+        expect.objectContaining({
+          method: "POST",
+          path: "/shifts/10/positions/1/person",
+          body: expect.objectContaining({ employee_id: 7, confirm_short_break: false }),
+        }),
+      ),
     );
   });
 

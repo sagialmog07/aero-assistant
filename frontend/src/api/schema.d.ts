@@ -1051,6 +1051,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shifts/{shift_id}/free": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Free For Shift
+         * @description For a scramble shift: each empty position with who is free and qualified, best
+         *     first, so the coordinator can ring them and then assign as usual. Nobody with a
+         *     constraint, an absence or an overlapping shift then is listed.
+         */
+        get: operations["free_for_shift_shifts__shift_id__free_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shifts/{shift_id}/hide": {
         parameters: {
             query?: never;
@@ -2382,6 +2404,8 @@ export interface components {
              * Format: date-time
              */
             end_at: string;
+            /** Is Scramble */
+            is_scramble?: boolean | null;
             /**
              * Landing At
              * Format: date-time
@@ -2750,6 +2774,31 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** FreeForPositionOut */
+        FreeForPositionOut: {
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: components["schemas"]["FreePersonOut"][];
+            /** Position */
+            position: number;
+            /** Slot Id */
+            slot_id: number;
+        };
+        /** FreePersonOut */
+        FreePersonOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Shifts Assigned */
+            shifts_assigned: number;
+            /** Shifts Wanted */
+            shifts_wanted: number;
+            /** Short Break */
+            short_break: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3055,6 +3104,11 @@ export interface components {
         NewShift: {
             /** End At */
             end_at?: string | null;
+            /**
+             * Is Scramble
+             * @default false
+             */
+            is_scramble: boolean;
             /** Landing At */
             landing_at?: string | null;
             /** Location */
@@ -3654,6 +3708,8 @@ export interface components {
             end_at: string;
             /** Id */
             id: number;
+            /** Is Scramble */
+            is_scramble: boolean;
             /** Joint Mission Id */
             joint_mission_id: number | null;
             /**
@@ -6338,6 +6394,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    free_for_shift_shifts__shift_id__free_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeForPositionOut"][];
                 };
             };
             /** @description Validation Error */

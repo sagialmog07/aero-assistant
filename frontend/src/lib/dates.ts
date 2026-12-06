@@ -18,3 +18,17 @@ export function formatDateTime(value: string | Date): string {
   const moment = new Date(value);
   return `${date.format(moment)} ${time.format(moment)}`;
 }
+
+const dayAndMonth = new Intl.DateTimeFormat("he-IL", { timeZone: ZONE, day: "numeric", month: "numeric" });
+const weekday = new Intl.DateTimeFormat("he-IL", { timeZone: ZONE, weekday: "long" });
+
+/** "יום שלישי 16.12". */
+export function formatDayShort(value: string | Date): string {
+  const moment = new Date(value);
+  return `${weekday.format(moment)} ${dayAndMonth.format(moment)}`;
+}
+
+/** "13:00". */
+export function formatClock(value: string | Date): string {
+  return time.format(new Date(value));
+}

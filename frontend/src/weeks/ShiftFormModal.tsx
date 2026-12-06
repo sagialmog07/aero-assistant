@@ -6,6 +6,7 @@ import {
   NumberInput,
   Select,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -33,6 +34,7 @@ interface FormValues {
   shift_type_id: string | null;
   tool_id: string | null;
   sequence_type: string;
+  is_scramble: boolean;
   site_id: string | null;
   location: string;
   operators: number | string;
@@ -52,6 +54,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
       shift_type_id: null,
       tool_id: null,
       sequence_type: "air",
+      is_scramble: false,
       site_id: null,
       location: "",
       operators: 1,
@@ -69,6 +72,7 @@ function initialValues(shift: ShiftOut | null): FormValues {
     shift_type_id: shift.shift_type_id ? String(shift.shift_type_id) : null,
     tool_id: String(shift.tool_id),
     sequence_type: shift.sequence_type,
+    is_scramble: shift.is_scramble,
     site_id: shift.site_id ? String(shift.site_id) : null,
     location: shift.location,
     operators: shift.positions.filter((p) => p.job_role === "operator").length,
@@ -87,6 +91,8 @@ interface Props {
   weekStart: string;
   shift: ShiftOut | null;
   onClose: () => void;
+  /** A shift just became a scramble shift: the coordinator may ring who is free. */
+  onScramble?: (shift: ShiftOut) => void;
 }
 
 export function ShiftFormModal({ open, ...props }: Props & { open: boolean }) {
@@ -94,7 +100,7 @@ export function ShiftFormModal({ open, ...props }: Props & { open: boolean }) {
   return open ? <ShiftForm key={props.shift?.id ?? "new"} {...props} /> : null;
 }
 
-function ShiftForm({ weekStart, shift, onClose }: Props) {
+function ShiftForm({ weekStart, shift, onClose, onScramble }: Props) {
   const queryClient = useQueryClient();
 
   const shiftTypes = useQuery({
@@ -157,9 +163,10 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] });
       onClose();
+      if (created.is_scramble) onScramble?.(created);
     },
   });
 
@@ -184,9 +191,11 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
           },
         }),
       ),
-    onSuccess: () => {
+    onSuccess: (changed) => {
       queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] });
       onClose();
+      const saved = changed.shifts[0];
+      if (saved?.is_scramble && !shift?.is_scramble) onScramble?.(saved);
     },
   });
 
@@ -385,6 +394,12 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
             error={form.errors.vehicles as string | undefined}
           />
 
+          <Switch
+            label="משמרת הזנקה"
+            description="משמרת שלא תוכננה בשבועית. כל מי שמוסמך לכלי יקבל התראה מיד, גם מי שיש לו אילוץ"
+            {...form.getInputProps("is_scramble", { type: "checkbox" })}
+          />
+
           <TextInput
             label="מספר פרויקט"
             maxLength={20}
@@ -423,6 +438,7 @@ function ShiftForm({ weekStart, shift, onClose }: Props) {
 function detailsBody(values: FormValues) {
   return {
     sequence_type: values.sequence_type as "air" | "ground",
+    is_scramble: values.is_scramble,
     project_number: values.project_number,
     notes: values.notes,
   };

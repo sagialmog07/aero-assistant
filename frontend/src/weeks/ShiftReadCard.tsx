@@ -2,6 +2,7 @@ import { Badge, Card, Group, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
+import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { ShiftExtras } from "./ShiftExtras";
 import { formatTime, roleName } from "./shiftText";
@@ -35,6 +36,7 @@ export function ShiftReadCard({
           <Badge size="sm" variant="light">
             {shift.tool_name}
           </Badge>
+          <ScrambleBadge shift={shift} />
           <CancelBadge shift={shift} />
         </Group>
         <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>

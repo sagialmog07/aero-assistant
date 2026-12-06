@@ -3,6 +3,7 @@ import { IconUserMinus } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
+import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { formatTime, roleName, SEQUENCE, textOn } from "./shiftText";
 import { formatDuration } from "./siteTimes";
@@ -23,6 +24,8 @@ export interface ColumnActions {
   /** A manager's: cancel a shift, and take a cancelled one off the weekly plan. */
   onCancel?: (shift: ShiftOut) => void;
   onHide?: (shift: ShiftOut) => void;
+  /** A manager's: who is free for a scramble shift. */
+  onFree?: (shift: ShiftOut) => void;
   /** Marks this person's own places. */
   highlight?: number | null;
 }
@@ -109,7 +112,7 @@ function ShiftColumn({
   // The tool's color heads the column and frames it; a cancelled shift is framed in red.
   const color = shift.tool_color;
   const cancelled = shift.cancellation !== null;
-  const { onCancel, onHide } = actions;
+  const { onCancel, onHide, onFree } = actions;
 
   return (
     <Paper
@@ -131,6 +134,7 @@ function ShiftColumn({
         </Text>
       </Box>
       <Stack gap={4} p={6}>
+        <ScrambleBadge shift={shift} fullWidth />
         <CancelBadge shift={shift} fullWidth />
         {rows.map(({ role, count }) => {
           const people = crew(shift, role);
@@ -177,6 +181,11 @@ function ShiftColumn({
               {shift.notes}
             </Text>
           </Box>
+        )}
+        {shift.is_scramble && !cancelled && onFree && (
+          <Button size="compact-xs" variant="light" color="orange" onClick={() => onFree(shift)}>
+            מי פנוי
+          </Button>
         )}
         {cancelled && onHide && (
           <Button size="compact-xs" variant="light" color="red" onClick={() => onHide(shift)}>

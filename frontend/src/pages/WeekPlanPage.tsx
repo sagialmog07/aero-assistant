@@ -25,6 +25,8 @@ import { AssignModal } from "../weeks/AssignModal";
 import { CancelBadge, CancelledName, CancelShiftModal, HideShiftModal } from "../weeks/Cancellation";
 import { DraftsButton } from "../weeks/Drafts";
 import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
+import { ScrambleBadge } from "../weeks/ScrambleBadge";
+import { ScrambleFreeModal } from "../weeks/ScrambleFree";
 import { SequenceBadge } from "../weeks/SequenceBadge";
 import { PrioritiesPanel } from "../weeks/Priorities";
 import { PublicationVersionsButton } from "../weeks/PublicationVersions";
@@ -112,6 +114,7 @@ export function WeekPlanPage() {
 
   const [cancelTarget, setCancelTarget] = useState<ShiftOut | null>(null);
   const [hideTarget, setHideTarget] = useState<ShiftOut | null>(null);
+  const [freeTarget, setFreeTarget] = useState<ShiftOut | null>(null);
 
   const [removeTarget, setRemoveTarget] = useState<{
     shift: ShiftOut;
@@ -199,6 +202,7 @@ export function WeekPlanPage() {
           onRemove={past ? undefined : (shift, slot) => setRemoveTarget({ shift, slot })}
           onCancel={past ? undefined : setCancelTarget}
           onHide={setHideTarget}
+          onFree={past ? undefined : setFreeTarget}
         />
       )}
 
@@ -224,6 +228,7 @@ export function WeekPlanPage() {
                     onRemove={(slot) => setRemoveTarget({ shift, slot })}
                     onCancel={() => setCancelTarget(shift)}
                     onHide={() => setHideTarget(shift)}
+                    onFree={() => setFreeTarget(shift)}
                   />
                 ))}
               </Stack>
@@ -246,6 +251,12 @@ export function WeekPlanPage() {
         onClose={() => setCancelTarget(null)}
       />
       <HideShiftModal shift={hideTarget} weekStart={weekStart} onClose={() => setHideTarget(null)} />
+
+      <ScrambleFreeModal
+        shift={freeTarget}
+        weekStart={weekStart}
+        onClose={() => setFreeTarget(null)}
+      />
 
       {assignTarget && (
         <AssignModal
@@ -329,6 +340,7 @@ function ShiftPlanCard({
   onRemove,
   onCancel,
   onHide,
+  onFree,
 }: {
   shift: ShiftOut;
   readOnly: boolean;
@@ -336,6 +348,7 @@ function ShiftPlanCard({
   onRemove: (slot: PositionOut) => void;
   onCancel: () => void;
   onHide: () => void;
+  onFree: () => void;
 }) {
   const cancelled = shift.cancellation !== null;
   return (
@@ -353,6 +366,7 @@ function ShiftPlanCard({
             {shift.tool_name}
           </Badge>
           <SequenceBadge shift={shift} />
+          <ScrambleBadge shift={shift} />
           <CancelBadge shift={shift} />
           {!cancelled && <NoVehicleBadge shift={shift} />}
         </Group>
@@ -360,6 +374,11 @@ function ShiftPlanCard({
           <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
             {shift.location}
           </Text>
+          {shift.is_scramble && !cancelled && !readOnly && (
+            <Button size="compact-xs" variant="light" color="orange" onClick={onFree}>
+              מי פנוי
+            </Button>
+          )}
           {cancelled ? (
             <Button size="compact-xs" variant="light" color="red" onClick={onHide}>
               הורד מהשבועית
