@@ -1,0 +1,86 @@
+/*
+ * Moving between screens from the side menu: the screen you leave slides into the menu and
+ * shrinks, then the new one comes out of the menu and grows into place. Uses the browser's
+ * view transitions (`viewTransition` on the menu links); a browser without them, or a person
+ * who asked for less motion, just gets the new screen at once.
+ *
+ * The menu is on the right (the app is right-to-left), so "toward the menu" is to the right.
+ */
+:root {
+  --toward-menu: 55%;
+}
+:root[dir="ltr"] {
+  --toward-menu: -55%;
+}
+
+/* Only the screen moves: the menu and the header stay where they are. */
+.aero-screen {
+  view-transition-name: aero-screen;
+}
+.aero-menu {
+  view-transition-name: aero-menu;
+}
+.aero-header {
+  view-transition-name: aero-header;
+}
+
+/* Everything else in the page is the same before and after, so nothing fades. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* The menu is above the screen, so the screen goes under it and comes out from under it. */
+::view-transition-group(aero-menu) {
+  z-index: 10;
+}
+::view-transition-group(aero-header) {
+  z-index: 11;
+}
+
+/* The group keeps the new screen's size; the pictures inside are not stretched. */
+::view-transition-group(aero-screen) {
+  animation: none;
+  overflow: clip;
+}
+::view-transition-old(aero-screen),
+::view-transition-new(aero-screen) {
+  height: auto;
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(aero-screen) {
+  transform-origin: right center;
+  animation: aero-screen-leave 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
+}
+::view-transition-new(aero-screen) {
+  transform-origin: right center;
+  animation: aero-screen-enter 380ms cubic-bezier(0.1, 0.7, 0.2, 1) 180ms both;
+}
+:root[dir="ltr"]::view-transition-old(aero-screen),
+:root[dir="ltr"]::view-transition-new(aero-screen) {
+  transform-origin: left center;
+}
+
+@keyframes aero-screen-leave {
+  to {
+    transform: translateX(var(--toward-menu)) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes aero-screen-enter {
+  from {
+    transform: translateX(var(--toward-menu)) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

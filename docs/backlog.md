@@ -256,7 +256,7 @@ Done means:
 - [x] The logo drawn from one set of numbers; app icons from it (D27)
 - [x] The login screen shows the logo turning in 3D, leaning toward the pointer; flat without WebGL or with reduced motion (tested)
 - [x] Every loading spinner is the logo with a line turning around it (tested)
-- [ ] Moving between screens: the old screen leaves toward the side menu and the new one comes out of it
+- [x] Moving between screens: the old screen leaves toward the side menu and the new one comes out of it
 
 ## 16. Tools beyond 2C and 3B
 
