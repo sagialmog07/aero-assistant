@@ -51,6 +51,11 @@ ANY_USER: set[Route] = {
     ("POST", "/me/push/unsubscribe"),
     ("POST", "/me/notifications/read"),
     ("GET", "/weeks/{week_start}/public-shifts"),
+    ("GET", "/swaps"),
+    ("POST", "/swaps"),
+    ("DELETE", "/swaps/{request_id}"),
+    ("PUT", "/swaps/{request_id}/volunteer"),
+    ("DELETE", "/swaps/{request_id}/volunteer"),
     ("GET", "/agents"),
     ("POST", "/agents/requests/read"),
     ("POST", "/agents/requests/approve"),
@@ -117,6 +122,7 @@ def url_of(path: str) -> str:
         "tool",
         "agent",
         "draft",
+        "request",
     ]
     return path.format(week_start="2027-01-10", number=1, **{f"{name}_id": 1 for name in names})
 

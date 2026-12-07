@@ -40,10 +40,14 @@ from app.models.shift_type import ShiftType
 from app.models.shortfall import ContractShortfallApproval
 from app.models.site import MAX_SITE_MINUTES, Site
 from app.models.submission import WeekDeadline, WeeklySubmission
+from app.models.swap import SWAP_NOTE_LENGTH, SwapRequest, SwapVolunteer
 from app.models.tool import TOOL_NAME_LENGTH, Tool
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
 
 __all__ = [
+    "SWAP_NOTE_LENGTH",
+    "SwapRequest",
+    "SwapVolunteer",
     "DRAFT_NAME_LENGTH",
     "DRAFT_NOTE_LENGTH",
     "RosterDraft",

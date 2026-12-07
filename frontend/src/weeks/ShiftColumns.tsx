@@ -1,3 +1,4 @@
+import { SwapBadge } from "../swaps/SwapBadge";
 import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconUserMinus } from "@tabler/icons-react";
 
@@ -234,7 +235,7 @@ function PositionCell({
       ) : person ? (
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Text size="sm" fw={position.position === 1 ? 700 : 400}>
-            {person.first_name} {person.last_name}
+            {person.first_name} {person.last_name} <SwapBadge position={position} />
           </Text>
           {onRemove && (
             <Tooltip label="הסר מהמשמרת">

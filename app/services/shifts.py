@@ -30,7 +30,7 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import audit, scramble, sites, tools
+from app.services import audit, scramble, sites, swap_close, tools
 from app.services import vehicles as fleet
 from app.services.assignments import new_assignment
 from app.services.notifications import notify
@@ -296,6 +296,7 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
 
     shift.cancelled_at = local_time.now()
     shift.cancelled_by_id = manager.id
+    swap_close.expire_for_shift(session, shift.id)
     for assignment in on_shift:
         session.add(
             CancelledAssignment(

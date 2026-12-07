@@ -1,3 +1,4 @@
+import { SwapBadge } from "../swaps/SwapBadge";
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
@@ -71,7 +72,8 @@ function ShiftCell({ shift }: { shift: ShiftOut }) {
             <CancelledName shift={shift} position={position} size="xs" />
           ) : position.person ? (
             <Text size="xs" truncate>
-              {position.person.first_name} {position.person.last_name}
+              {position.person.first_name} {position.person.last_name}{" "}
+              <SwapBadge position={position} />
             </Text>
           ) : position.missing ? (
             <Badge size="xs" color="red" variant="light">

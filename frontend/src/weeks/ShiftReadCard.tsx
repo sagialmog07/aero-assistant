@@ -1,7 +1,10 @@
-import { Badge, Card, Group, Stack, Text } from "@mantine/core";
+import { Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
+
+import { useState } from "react";
 
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
+import { SwapBadge } from "../swaps/SwapBadge";
 import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { ShiftExtras } from "./ShiftExtras";
@@ -15,18 +18,25 @@ export function ShiftReadCard({
   shift,
   highlight,
   allTimes = false,
+  onSwap,
 }: {
   shift: ShiftOut;
   /** Marks this person's own place. */
   highlight?: number | null;
   /** Also takeoff and landing. */
   allTimes?: boolean;
+  /** Offers the person on their own future position to ask for a replacement. */
+  onSwap?: (shift: ShiftOut) => void;
 }) {
   return (
     <Card
       withBorder
       p="sm"
-      style={shift.cancellation ? { borderColor: "var(--mantine-color-red-6)" } : undefined}
+      style={
+        shift.cancellation
+          ? { borderColor: "var(--mantine-color-red-6)" }
+          : undefined
+      }
     >
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
@@ -46,8 +56,9 @@ export function ShiftReadCard({
 
       {allTimes && (
         <Text size="sm" mb="xs">
-          הגעה למשרד {formatTime(shift.report_at)} · המראה {formatTime(shift.takeoff_at)} · נחיתה{" "}
-          {formatTime(shift.landing_at)} · סיום {formatTime(shift.end_at)}
+          הגעה למשרד {formatTime(shift.report_at)} · המראה{" "}
+          {formatTime(shift.takeoff_at)} · נחיתה {formatTime(shift.landing_at)}{" "}
+          · סיום {formatTime(shift.end_at)}
         </Text>
       )}
 
@@ -57,9 +68,11 @@ export function ShiftReadCard({
             key={pos.slot_id}
             shift={shift}
             pos={pos}
+            onSwap={onSwap}
             own={
               highlight != null &&
-              (pos.person?.employee_id ?? cancelledWorker(shift, pos)?.employee_id) === highlight
+              (pos.person?.employee_id ??
+                cancelledWorker(shift, pos)?.employee_id) === highlight
             }
           />
         ))}
@@ -69,7 +82,24 @@ export function ShiftReadCard({
   );
 }
 
-function ReadPositionRow({ shift, pos, own }: { shift: ShiftOut; pos: PositionOut; own: boolean }) {
+function ReadPositionRow({
+  shift,
+  pos,
+  own,
+  onSwap,
+}: {
+  shift: ShiftOut;
+  pos: PositionOut;
+  own: boolean;
+  onSwap?: (shift: ShiftOut) => void;
+}) {
+  const [openedAt] = useState(() => Date.now());
+  const canAsk =
+    own &&
+    onSwap &&
+    !shift.cancellation &&
+    !pos.swap_requested &&
+    Date.parse(shift.report_at) > openedAt;
   return (
     <Group
       justify="space-between"
@@ -87,7 +117,8 @@ function ReadPositionRow({ shift, pos, own }: { shift: ShiftOut; pos: PositionOu
         <CancelledName shift={shift} position={pos} />
       ) : pos.person ? (
         <Text size="sm" fw={own ? 700 : 400} style={{ flex: 1 }}>
-          {pos.person.first_name} {pos.person.last_name}
+          {pos.person.first_name} {pos.person.last_name}{" "}
+          <SwapBadge position={pos} />
         </Text>
       ) : pos.missing ? (
         <Badge color="red" variant="light" style={{ flex: 1 }}>
@@ -97,6 +128,16 @@ function ReadPositionRow({ shift, pos, own }: { shift: ShiftOut; pos: PositionOu
         <Text size="sm" c="dimmed">
           —
         </Text>
+      )}
+      {canAsk && (
+        <Button
+          size="compact-xs"
+          variant="light"
+          color="dark"
+          onClick={() => onSwap(shift)}
+        >
+          בקשת חילוף
+        </Button>
       )}
     </Group>
   );

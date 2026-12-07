@@ -34,6 +34,7 @@ class Action(StrEnum):
     SHIFT_CANCELLED = "shift_cancelled"
     SHIFT_HIDDEN = "shift_hidden"
     SHORT_BREAK_APPROVED = "short_break_approved"
+    SWAP_APPROVED = "swap_approved"
     PERMISSION_CHANGED = "permission_changed"
     CERTIFICATIONS_CHANGED = "certifications_changed"
     VEHICLE_RETIRED = "vehicle_retired"

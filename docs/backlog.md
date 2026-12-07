@@ -69,6 +69,7 @@ Done means:
 - [x] Cancelling a shift with people on it keeps it, marked cancelled, and records for each worker how long before the report time it was cancelled (for compensation); the workers are freed for other shifts. A shift with nobody on it can be deleted (tested)
 - [x] A cancelled shift is marked in red on the week, the published roster and "my shifts": "ביטול 12", "ביטול 24" or "מבוטלת", decided by the server. A manager can take it off the weekly plan; it is kept for compensation (D25, tested)
 - [x] A scramble shift (D26): a manager marks it; everyone certified for the tool is told at once, constraints or not; the coordinator sees who is free per position and assigns (tested)
+- [x] Swap requests (D28): a worker asks to be replaced; everyone qualified for the position is told, qualified free people volunteer, a manager approves one; the badge shows on the roster (tested)
 - [x] Coordinator endpoints: manage shift types (tested)
 - [x] Coordinator endpoints: create a shift from a type or by hand, list a week's shifts with their positions ("חסר" for empty ones) and vehicles (tested)
 - [x] Editing a shift's times or platform rechecks its assigned people and, for a two-platform mission, that the report and end times still match (tested). A constraint or absence does not block the change: the manager gets the list of people to ask. A clash with another shift or a missing certification blocks it until that person is removed

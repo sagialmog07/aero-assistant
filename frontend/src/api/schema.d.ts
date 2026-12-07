@@ -1310,6 +1310,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Swaps
+         * @description Open requests on shifts that have not started. A manager sees all of them; anyone
+         *     else sees their own and the ones they could take.
+         */
+        get: operations["list_swaps_swaps_get"];
+        put?: never;
+        /**
+         * Ask For Swap
+         * @description Ask to be replaced on your own position of a published shift.
+         */
+        post: operations["ask_for_swap_swaps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/swaps/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw Swap
+         * @description The requester takes the request back.
+         */
+        delete: operations["withdraw_swap_swaps__request_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/swaps/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Swap
+         * @description Take the requester off the position and put the chosen volunteer on it, with the
+         *     same checks and confirmations as a manual assignment.
+         */
+        post: operations["approve_swap_swaps__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/swaps/{request_id}/volunteer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Volunteer For Swap */
+        put: operations["volunteer_for_swap_swaps__request_id__volunteer_put"];
+        post?: never;
+        /** Step Back From Swap */
+        delete: operations["step_back_from_swap_swaps__request_id__volunteer_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tools": {
         parameters: {
             query?: never;
@@ -2127,6 +2211,26 @@ export interface components {
             fingerprint: string;
             /** Seed */
             seed: number;
+        };
+        /** Approval */
+        Approval: {
+            /**
+             * Confirm Short Break
+             * @default false
+             */
+            confirm_short_break: boolean;
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Worker Agreed
+             * @default false
+             */
+            worker_agreed: boolean;
         };
         /**
          * ApprovalRequest
@@ -3139,6 +3243,15 @@ export interface components {
             /** Vehicles */
             vehicles: components["schemas"]["VehicleChoice"][];
         };
+        /** NewSwap */
+        NewSwap: {
+            /** Note */
+            note?: string | null;
+            /** Shift Id */
+            shift_id: number;
+            /** Suggested Employee Id */
+            suggested_employee_id?: number | null;
+        };
         /** NewVehicle */
         NewVehicle: {
             /** Km */
@@ -3361,6 +3474,8 @@ export interface components {
             position: number;
             /** Slot Id */
             slot_id: number;
+            /** Swap Requested */
+            swap_requested: boolean;
         };
         /** PreferenceOut */
         PreferenceOut: {
@@ -3943,6 +4058,52 @@ export interface components {
             endpoint: string;
             /** P256Dh */
             p256dh: string;
+        };
+        /** SwapOut */
+        SwapOut: {
+            /** Can Take */
+            can_take: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** I Volunteered */
+            i_volunteered: boolean;
+            /** Id */
+            id: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Location */
+            location: string;
+            /** Mine */
+            mine: boolean;
+            /** Note */
+            note: string | null;
+            /** Position */
+            position: number;
+            /**
+             * Report At
+             * Format: date-time
+             */
+            report_at: string;
+            requester: components["schemas"]["PersonOut"];
+            /** Shift Id */
+            shift_id: number;
+            /** Suggested Me */
+            suggested_me: boolean;
+            /** Tool Color */
+            tool_color: string;
+            /** Tool Name */
+            tool_name: string;
+            /** Volunteer Count */
+            volunteer_count: number;
+            /** Volunteers */
+            volunteers: components["schemas"]["PersonOut"][];
         };
         /** ToolCertificationChange */
         ToolCertificationChange: {
@@ -6921,6 +7082,200 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CandidatesOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_swaps_swaps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwapOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_for_swap_swaps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSwap"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SwapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_swap_swaps__request_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_swap_swaps__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    volunteer_for_swap_swaps__request_id__volunteer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    step_back_from_swap_swaps__request_id__volunteer_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
