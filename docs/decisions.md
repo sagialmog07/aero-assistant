@@ -379,6 +379,7 @@ Tracked in section 4 of `docs/spec.md`.
 - **three.js, on the login screen only.** It is a runtime dependency, loaded as its own chunk the first time the login screen opens (about 145 KB compressed), so the screens after login never download it. The service worker caches files only when used.
 - **Never an empty space:** without WebGL, or when the device asks for less motion, the flat logo stands in its place.
 - **Every loading spinner is the logo** with a line turning around it, set once in the Mantine theme. Buttons keep the plain ring, as there is no room for the logo.
+- **Moving between screens** uses the browser's View Transitions API (`viewTransition` on the menu links, styles in `brand/transition.css`). The screen, the menu and the header are separate layers, so only the screen moves: the old one shrinks toward the menu, the new one grows out of it. Browsers without the API, and people who ask for less motion, get an instant switch.
 
 ## D28. Swap requests
 
