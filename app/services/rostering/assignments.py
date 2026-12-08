@@ -7,7 +7,7 @@
   a break shorter than 12 hours before or after another shift (red under 6, yellow from
   6 to under 12).
 
-A shared lead on a two-tool mission is in `app/services/missions.py`.
+A shared lead on a two-tool mission is in `app/services/rostering/missions.py`.
 
 Functions flush but do not commit.
 """
@@ -35,8 +35,8 @@ from app.scheduler.rules import FULL_BREAK, Qualifications, qualifies
 from app.services import audit
 from app.services.people.permissions import require_manager
 from app.services.roster_notices import roster_changed
+from app.services.rostering.swap_close import expire_for_slots
 from app.services.submissions import week_entries
-from app.services.swap_close import expire_for_slots
 
 # Rest shorter than `FULL_BREAK` before or after a shift needs approval; under this, it is red.
 RED_BREAK = timedelta(hours=6)

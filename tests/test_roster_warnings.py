@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import DriverLicense, Employee, ShiftDemand, Vehicle, VehicleLicense
-from app.services import assignments, constraints, roster_warnings, shifts, submissions
+from app.services import constraints, roster_warnings, submissions
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead
 from tests.test_users_api import log_in, new_client, new_user

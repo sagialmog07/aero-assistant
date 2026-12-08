@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.models import MAX_SITE_MINUTES, Site
-from app.services import sites
+from app.services.rostering import sites
 
 router = APIRouter(tags=["managers"])
 

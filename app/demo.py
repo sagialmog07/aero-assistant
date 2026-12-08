@@ -32,14 +32,13 @@ from app.services import (
     constraints,
     publication,
     scheduling,
-    shifts,
     shortfalls,
-    sites,
     submissions,
     vehicles,
 )
 from app.services.people import accounts
 from app.services.people.certifications import Grant
+from app.services.rostering import shifts, sites
 
 MANAGER = "manager"
 # First name, last name, operator (else technician), lead, certified for 3B too.

@@ -23,7 +23,7 @@ from app.models import (
 )
 from app.services import audit, shortfalls
 from app.services.people.permissions import require_manager
-from app.services.shifts import week_shifts_public
+from app.services.rostering.shifts import week_shifts_public
 
 
 def publish_week(session: Session, manager: Employee, week_start: date) -> RosterPublication:

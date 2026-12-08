@@ -32,7 +32,7 @@ class Assignment(Base):
     the only kind of row the overlap rule skips. The database guarantees that it has
     the same person, times and role as the first, that both are position 1, and that
     the first is an ordinary assignment, so it is still checked for overlaps. That the
-    two shifts belong to one mission is checked in `app/services/missions.py`.
+    two shifts belong to one mission is checked in `app/services/rostering/missions.py`.
     """
 
     __tablename__ = "assignment"

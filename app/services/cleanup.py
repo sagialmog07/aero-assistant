@@ -37,7 +37,8 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import agent_access, drafts, jobs, swap_close
+from app.services import agent_access, drafts, jobs
+from app.services.rostering import swap_close
 
 JOB = "nightly_cleanup"
 # Quiet hour in Israel.

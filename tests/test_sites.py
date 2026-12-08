@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import AuditEntry, PermissionRole, Site
-from app.services import sites
+from app.services.rostering import sites
 from tests.factories import SHIFT_CAR_ID
 from tests.test_users_api import NEW_SHIFT, SITE, log_in, new_client, new_user
 

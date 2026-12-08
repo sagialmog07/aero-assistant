@@ -13,7 +13,7 @@ from app.api.inputs import Day, Limit
 from app.api.shifts import ShiftOut, _shifts_out
 from app.models import Assignment, JobRole, RosterPublication, ShiftDemand
 from app.services import publication, shortfalls
-from app.services.shifts import week_shifts_public
+from app.services.rostering.shifts import week_shifts_public
 from app.services.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])

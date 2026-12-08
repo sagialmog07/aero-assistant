@@ -17,7 +17,7 @@ from app.api.shifts import (
     _assignment_refusal,
 )
 from app.models import SWAP_NOTE_LENGTH, Employee, JobRole, RosterSlot, ShiftDemand, SwapRequest
-from app.services import swaps
+from app.services.rostering import swaps
 
 router = APIRouter(tags=["swaps"])
 managers_router = APIRouter(tags=["managers"])

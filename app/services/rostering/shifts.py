@@ -30,12 +30,13 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import audit, scramble, sites, swap_close, tools
+from app.services import audit, tools
 from app.services import vehicles as fleet
-from app.services.assignments import new_assignment
 from app.services.notifications import notify
 from app.services.people.permissions import require_manager
 from app.services.roster_notices import shift_values
+from app.services.rostering import scramble, sites, swap_close
+from app.services.rostering.assignments import new_assignment
 
 DEFAULT_VEHICLES = (VehicleLicense.REGULAR, VehicleLicense.C1)
 

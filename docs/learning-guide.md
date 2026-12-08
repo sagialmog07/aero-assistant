@@ -27,7 +27,7 @@ request (api) -> rule (services) -> table (models) -> database
 The swap request ("I cannot make my shift, can someone take it?") is small and uses most of the ideas. Open the files in this order:
 
 1. `app/models/swap.py`: two tables. Look for the partial unique index `uq_swap_request_one_open`: the database allows one open request per position, so two clicks cannot create two.
-2. `app/services/swaps.py`:
+2. `app/services/rostering/swaps.py`:
    - `ask`: the checks (your own position, published, not started), then it saves and tells the qualified people with `notifications.notify`.
    - `volunteer`: the server checks that the volunteer really qualifies, whatever the screen showed.
    - `approve`: a manager picks one volunteer. It locks the request row, takes the old person off and puts the new one on through `assignments.assign`, so every rule of a manual assignment applies again.

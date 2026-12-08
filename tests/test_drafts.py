@@ -22,18 +22,9 @@ from app.models import (
     ShiftDemand,
     Tool,
 )
-from app.services import (
-    assignments,
-    cleanup,
-    constraints,
-    drafts,
-    missions,
-    publication,
-    roster_options,
-    shifts,
-    shortfalls,
-)
+from app.services import cleanup, constraints, drafts, publication, roster_options, shortfalls
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import assignments, missions, shifts
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_roster_options import leads, seeds
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, roster

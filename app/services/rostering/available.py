@@ -21,8 +21,8 @@ from app import local_time
 from app.models import Employee, RosterSlot, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies, rested
-from app.services.assignments import CancelledShiftError, SlotTakenError
 from app.services.people.permissions import require_manager
+from app.services.rostering.assignments import CancelledShiftError, SlotTakenError
 from app.services.scheduling import (
     as_people,
     assignments_around,

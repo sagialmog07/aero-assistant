@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, ShiftDemand
-from app.services import calendar, constraints, shifts, submissions
+from app.services import calendar, constraints, submissions
 from app.services.limiting_employees import most_limiting
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import shifts
 from tests.test_availability_api import client_for
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 from tests.test_users_api import new_user

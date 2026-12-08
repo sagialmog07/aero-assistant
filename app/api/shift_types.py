@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.models import ShiftType, Tool
-from app.services import shift_types, tools
+from app.services import tools
+from app.services.rostering import shift_types
 
 router = APIRouter(tags=["managers"])
 

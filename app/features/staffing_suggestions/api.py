@@ -6,8 +6,8 @@ from pydantic import BaseModel
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.models import RosterSlot, ShiftDemand
-from app.services.assignments import CancelledShiftError, SlotTakenError
-from app.services.available import Candidate, find_candidates
+from app.services.rostering.assignments import CancelledShiftError, SlotTakenError
+from app.services.rostering.available import Candidate, find_candidates
 
 router = APIRouter(prefix="/staffing-suggestions", tags=["managers"])
 

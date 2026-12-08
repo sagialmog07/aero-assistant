@@ -23,10 +23,10 @@ from app.models import (
     UserAccount,
 )
 from app.services import audit
-from app.services.assignments import is_qualified
 from app.services.people import accounts, certifications
 from app.services.people.certifications import Grant
 from app.services.people.permissions import require_manager
+from app.services.rostering.assignments import is_qualified
 
 # What decides the positions a person may fill. A change to any of these is logged.
 CERTIFICATION_FIELDS = (

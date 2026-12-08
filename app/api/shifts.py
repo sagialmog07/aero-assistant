@@ -35,7 +35,9 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import (
+from app.services import tools
+from app.services import vehicles as fleet
+from app.services.rostering import (
     assignments,
     available,
     missions,
@@ -43,10 +45,8 @@ from app.services import (
     shifts,
     sites,
     swaps,
-    tools,
 )
-from app.services import vehicles as fleet
-from app.services.shifts import Cancellation
+from app.services.rostering.shifts import Cancellation
 
 router = APIRouter(tags=["managers"])
 

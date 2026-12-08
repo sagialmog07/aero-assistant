@@ -38,8 +38,12 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import scramble, sites, tools
-from app.services.assignments import (
+from app.services import tools
+from app.services.notifications import notify
+from app.services.people.permissions import require_manager
+from app.services.roster_notices import people_on, shift_values
+from app.services.rostering import scramble, sites
+from app.services.rostering.assignments import (
     CancelledShiftError,
     OverlapError,
     ShortBreak,
@@ -47,10 +51,7 @@ from app.services.assignments import (
     find_short_breaks,
     is_qualified,
 )
-from app.services.notifications import notify
-from app.services.people.permissions import require_manager
-from app.services.roster_notices import people_on, shift_values
-from app.services.shifts import InvalidShiftError, vehicle_rows
+from app.services.rostering.shifts import InvalidShiftError, vehicle_rows
 from app.services.vehicles import RetiredVehicleError, lock_for_use
 
 

@@ -16,7 +16,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.services.people.permissions import NotAManagerError
-from app.services.sites import RetiredSiteError
+from app.services.rostering.sites import RetiredSiteError
 from app.services.vehicles import RetiredVehicleError
 
 logger = logging.getLogger(__name__)

@@ -32,19 +32,17 @@ from app.models import (
     WeeklySubmission,
 )
 from app.services import (
-    assignments,
     calendar,
     cleanup,
     jobs,
-    missions,
     notifications,
     priorities,
     publication,
     scheduling,
-    shifts,
     submissions,
 )
 from app.services.people import sessions
+from app.services.rostering import assignments, missions, shifts
 from tests.approvals import approve_all
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import make_shift, slot_of

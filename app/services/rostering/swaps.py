@@ -35,10 +35,11 @@ from app.models import (
 )
 from app.models.swap import APPROVED, OPEN, WITHDRAWN
 from app.scheduler.rules import qualifies
-from app.services import assignments, audit
+from app.services import audit
 from app.services.notifications import manager_ids, notify
 from app.services.people.permissions import require_manager
 from app.services.roster_notices import shift_values
+from app.services.rostering import assignments
 from app.services.scheduling import may_be_suggested, schedulable_people
 
 # More open requests than this cannot be on upcoming shifts at once; the cap bounds the list.
