@@ -12,7 +12,7 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE, week_start_of, weeks_touched
 from app.models import Employee, PermissionRole, WeekDeadline, WeeklySubmission
 from app.services import constraints, submissions
-from app.services.permissions import NotAManagerError, NotOwnerError
+from app.services.people.permissions import NotAManagerError, NotOwnerError
 from app.services.weeks import DeadlinePassedError, WeekNotOpenError
 from tests.factories import make_employee
 

@@ -12,9 +12,9 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Absence, ApprovalStatus, CalendarEvent, Employee, PermissionRole
 from app.services import calendar, submissions
-from app.services.approvals import AlreadyDecidedError
 from app.services.open_days import OpenDays, open_days
-from app.services.permissions import NotAManagerError, NotOwnerError
+from app.services.people.approvals import AlreadyDecidedError
+from app.services.people.permissions import NotAManagerError, NotOwnerError
 from tests.factories import make_employee
 
 # "Now" is Monday 28 December 2026 (see the set_now fixture).

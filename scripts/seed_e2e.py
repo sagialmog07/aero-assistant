@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.db import get_engine
-from app.services import accounts
-from app.services.accounts import ManagerExistsError
+from app.services.people import accounts
+from app.services.people.accounts import ManagerExistsError
 
 
 def main() -> int:

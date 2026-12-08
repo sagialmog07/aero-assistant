@@ -9,10 +9,10 @@ from sqlalchemy.orm.exc import StaleDataError
 from app import cli
 from app.db import get_engine
 from app.models import DriverLicense, Employee, JobRole, PermissionRole, UserAccount
-from app.services import accounts
-from app.services.certifications import Grant
-from app.services.passwords import WeakPasswordError, verify_password
-from app.services.permissions import NotAManagerError
+from app.services.people import accounts
+from app.services.people.certifications import Grant
+from app.services.people.passwords import WeakPasswordError, verify_password
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, flies, make_employee
 
 PASSWORD = "Correct-horse"

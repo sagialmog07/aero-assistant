@@ -33,7 +33,7 @@ from app.services import (
     shifts,
     shortfalls,
 )
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_roster_options import leads, seeds
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, roster

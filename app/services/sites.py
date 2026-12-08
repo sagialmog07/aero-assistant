@@ -13,7 +13,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app import local_time
 from app.models import Employee, ShiftDemand, Site
 from app.services import audit
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 
 class RetiredSiteError(Exception):

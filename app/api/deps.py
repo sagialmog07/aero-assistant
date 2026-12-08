@@ -10,9 +10,9 @@ from app.api.errors import ApiError
 from app.config import get_settings
 from app.db import get_session
 from app.models import Employee, UserAccount, UserSession
-from app.services.passwords import is_too_old
-from app.services.permissions import NotAManagerError, require_manager
-from app.services.sessions import find_session, record_use
+from app.services.people.passwords import is_too_old
+from app.services.people.permissions import NotAManagerError, require_manager
+from app.services.people.sessions import find_session, record_use
 
 COOKIE_NAME = "aero_session"
 # Browsers keep a cookie for at most 400 days. Each request renews it.

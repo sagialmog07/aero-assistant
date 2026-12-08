@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Employee, SignupDay
 from app.services import audit
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 DAILY_LIMIT = 50
 EXTRA_STEP = 10

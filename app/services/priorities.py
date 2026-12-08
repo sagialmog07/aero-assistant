@@ -36,7 +36,7 @@ from app.scheduler.greedy import who_can_take
 from app.scheduler.problem import Period, Slot
 from app.scheduler.rules import certified, qualifies, rested
 from app.services import scheduling, tools
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.weeks import require_week_start
 
 # Enough for a busy week; more would be a list nobody reads.

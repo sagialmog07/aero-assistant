@@ -20,8 +20,9 @@ from app.models import (
     UserAccount,
     UserSession,
 )
-from app.services import accounts, assignments, audit, missions, sessions, submissions
-from app.services.permissions import NotAManagerError
+from app.services import assignments, audit, missions, submissions
+from app.services.people import accounts, sessions
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import EVERYTHING, REPORT, make_shift, slot_of
 from tests.test_users_api import PASSWORD, log_in, new_client, new_user

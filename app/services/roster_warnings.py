@@ -36,7 +36,7 @@ from app.scheduler.greedy import who_can_take
 from app.scheduler.rules import FULL_BREAK, can_drive, driver_shortage
 from app.services import scheduling
 from app.services.assignments import ShortBreak
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.submissions import submission_status
 from app.services.weeks import require_week_start
 

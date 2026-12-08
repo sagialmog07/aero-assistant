@@ -6,8 +6,8 @@ from app.db import get_engine
 from app.models import ApprovalStatus, Employee, PermissionRole, Vehicle, VehicleKmUpdate
 from app.models import VehicleLicense as License
 from app.services import vehicles
-from app.services.approvals import AlreadyDecidedError
-from app.services.permissions import NotAManagerError
+from app.services.people.approvals import AlreadyDecidedError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import make_employee
 
 

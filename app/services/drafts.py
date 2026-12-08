@@ -59,7 +59,7 @@ from app.services.assignments import (
     new_assignment,
     record_roster_change,
 )
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.roster_notices import rosters_changed
 from app.services.submissions import week_entries
 from app.services.weeks import require_week_start

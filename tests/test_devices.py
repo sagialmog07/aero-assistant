@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import UserAccount, UserSession
-from app.services import accounts, devices, sessions
+from app.services import devices
+from app.services.people import accounts, sessions
 from tests.test_users_api import PASSWORD, log_in, new_client, new_user
 
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)

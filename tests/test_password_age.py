@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import Employee, PermissionRole, UserAccount
-from app.services.passwords import is_too_old
+from app.services.people.passwords import is_too_old
 from tests.test_auth_api import (  # noqa: F401  (fixtures)
     PASSWORD,
     account,

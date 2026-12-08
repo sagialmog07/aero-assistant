@@ -35,7 +35,7 @@ from app.services import (
     shifts,
     vehicles,
 )
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user

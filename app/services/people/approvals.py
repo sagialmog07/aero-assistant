@@ -2,7 +2,7 @@
 
 from app import local_time
 from app.models import Absence, ApprovalStatus, Employee, VehicleKmUpdate
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 
 class AlreadyDecidedError(Exception):

@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Employee, UserAccount
 from app.services.limits.login_limit import clear_attempts, count_attempt
-from app.services.passwords import hash_password, verify_password
-from app.services.sessions import create_session
+from app.services.people.passwords import hash_password, verify_password
+from app.services.people.sessions import create_session
 
 
 class InvalidCredentialsError(Exception):

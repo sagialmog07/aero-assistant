@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from app import demo
 from app.config import get_settings
 from app.db import get_engine
-from app.services import accounts
-from app.services.passwords import WeakPasswordError
+from app.services.people import accounts
+from app.services.people.passwords import WeakPasswordError
 
 USAGE = (
     "usage: python -m app.cli create-manager | reset-manager-password | unblock | push-keys"
