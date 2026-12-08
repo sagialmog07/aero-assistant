@@ -178,11 +178,10 @@ Done means:
 
 ## 11. Concurrency and publish
 
-**Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5).
+**Goal:** safe concurrent use, and the publish step that controls what employees see (D4, D5). Running the scheduler as a background job with progress was dropped by the owner on 2026-12-08: a run is short, and showing a job's result would mean storing the options (D4, D20).
 
 Done means:
 - [x] Advisory lock around "run scheduler", so two runs cannot overlap (tested with two simultaneous runs)
-- [ ] The scheduler runs as a background job (slice 8) and the UI shows progress
 - [x] Manual roster edits are written to the audit log
 - [x] A manual assignment during a constraint or absence asks the manager to confirm
 - [x] "שלח פרסום" (publish) makes the roster visible to employees; before that, employees get nothing (tested)

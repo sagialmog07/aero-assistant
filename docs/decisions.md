@@ -47,7 +47,7 @@ Both run on the same input and are compared on: number of missing slots, how man
 - **Optimistic locking** with a `version` column on editable records; a stale write returns 409 Conflict and the UI asks the user to refresh.
 - **Database constraints** (unique, foreign key, exclusion) as the last line of defense.
 - **Advisory lock** around "run scheduler" so two runs cannot overlap.
-- The scheduler runs as a background job; the UI shows progress.
+- ~~The scheduler runs as a background job; the UI shows progress.~~ **Dropped by the owner on 2026-12-08:** the scheduler runs inside the request. The options share one run's time limit (10 seconds by default), and a job would have to store them until the screen asks, which D20 rules out.
 
 ## D5. Security baseline
 
@@ -84,7 +84,7 @@ Both run on the same input and are compared on: number of missing slots, how man
 
 **Decided:** 2026-11-29. D12 changes where the worker runs.
 
-- Timed and long work (deadline notices, the reminder 2 hours before a deadline, nightly cleanup, push notifications, scheduler runs) goes into a `job` table. A separate worker process takes jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers never take the same job.
+- Timed and long work (deadline notices, the reminder 2 hours before a deadline, nightly cleanup, push notifications; not scheduler runs, see D4) goes into a `job` table. A separate worker process takes jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, so two workers never take the same job.
 - Jobs survive a restart, and a failed job is retried a limited number of times.
 - **Why:** the app already depends on Postgres. A job written in the same transaction as the change that caused it is never lost or sent for a change that was rolled back. At this size (one department), Postgres handles the load easily.
 - **Rules out:** Redis or a separate message broker, and timers inside the web process, which are lost on restart and would run twice with two web processes.
