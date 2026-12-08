@@ -2,7 +2,7 @@
 
 A crew scheduling system for UAV operations: employees submit weekly constraints and preferences, the coordinator enters client demands, and the system builds a weekly roster that respects hard constraints (availability, certifications, mandatory roles) and tries to honor preferences.
 
-**Status:** the app works locally and is ready to go online as a demonstration with made-up data, on a free staging service (D21). A user can connect a personal agent over MCP that reads their shifts (D22). Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
+**Status:** the app works locally and is online as a demonstration with made-up data, on a free staging service (D21). A user can connect a personal agent over MCP that reads their shifts (D22). Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
 
 ## The scheduler against CP-SAT
 
@@ -86,6 +86,19 @@ uv run python -m app.cli unblock                  # for a blocked manager
 ```
 
 A blocked manager who also forgot the password needs both.
+
+## Deploy
+
+One Docker image serves the web app and the API at one address (D11), on Render, with a Neon database in the same region.
+
+- **First time:** create the Neon database and branches, then in Render choose **New > Blueprint** for this repository (`render.yaml`) and type the secrets into Render. The steps are in [`docs/runbook.md`](docs/runbook.md), "First deployment".
+- **After that:** merging to `main` deploys staging by itself once CI passes, and runs the migrations. Then check it:
+
+  ```
+  uv run python scripts/smoke.py https://<staging address>
+  ```
+
+- Rolling back, restoring, changing secrets and a locked-out manager are in the runbook too. There is no production service yet (D21).
 
 ## Planned stack
 

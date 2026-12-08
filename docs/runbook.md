@@ -45,12 +45,12 @@ For production (later), run `create-manager` the same way instead, never `demo-d
 
 ### 4. Check staging
 
-1. `https://<address>/api/health` and `/api/health/db` answer `{"status":"ok"}`.
-2. Log in as `manager`. `https://<address>/api/docs` answers "not found".
+1. `uv run python scripts/smoke.py https://<address>` passes: the app and the database answer, the security headers are there, the API description is closed and private requests need a login.
+2. Log in as `manager`.
 3. **The trusted proxy count.** From your phone, try to log in once with a wrong password. In Neon's SQL editor (same branch) run `SELECT * FROM address_attempt;`. The address must be your phone's public address (search "what is my IP" on it). If it is some other address, raise `TRUSTED_PROXY_HOPS` by one in `render.yaml` and repeat. Too low makes everyone share one limit; too high lets a client fake its address.
 4. On a phone, open the address and "Add to Home Screen".
 5. Go through the main screens as `manager` and as a worker: the published week, next week's planning with the three options, constraints, the calendar.
-6. Note how long the first page takes after staging slept, and a normal page after it; record both in `decisions.md` (backlog, slice 12).
+6. Note how long the first page takes after staging slept, and a normal page after it; record both in `decisions.md` (D29).
 
 ### 5. Phone notifications (when wanted)
 
@@ -75,14 +75,14 @@ To try it on your own computer the production way (the development server does n
 ## Releasing a new version
 
 1. Merge to `main`. When CI passes, **staging** deploys by itself and runs the migrations as it starts.
-2. Wake staging (the first load takes about a minute) and try what changed.
-3. Production (later): in Render, open the production service, **Manual Deploy > Deploy latest commit**. The release step (`python -m app.release`) runs first; if it fails, the old version keeps running.
+2. Run `uv run python scripts/smoke.py https://<staging address>` (it also wakes staging, which takes about a minute), then try what changed.
+3. Production (later), only after the smoke test passed on staging: in Render, open the production service, **Manual Deploy > Deploy latest commit**. The release step (`python -m app.release`) runs first; if it fails, the old version keeps running.
 
-**Migrations must work with the previous version too** (add before you remove), so that a release can be rolled back and so that the old version keeps working while the new one starts.
+**Migrations must work with the previous version too** (add before you remove), so that a release can be rolled back and so that the old version keeps working while the new one starts. `tests/test_migrations_compatible.py` refuses a migration that drops, renames or requires; to remove something, first release code that no longer uses it, then remove it in a later release.
 
 ## Rolling back
 
-In Render, open the service, find the last good deploy under **Events**, and choose **Rollback**. The database is not rolled back; that is why migrations stay compatible.
+In Render, open the service, find the last good deploy under **Events**, and choose **Rollback**. The database is not rolled back; that is why migrations stay compatible. Four migrations from before the app went online are not (listed in `tests/test_migrations_compatible.py`), so do not roll back to a version older than 2026-12-06.
 
 ## Restoring data
 
@@ -94,14 +94,32 @@ Neon can restore a branch to an earlier moment (**Backup & Restore**), but the f
 
 - **App role password:** put a new password in `DATABASE_URL` and deploy; the release step sets it.
 - **Owner password:** reset it in Neon, then update `MIGRATION_DATABASE_URL`.
-- Changing either does not log users out.
+- **Push keys:** make a new pair as in step 5 above; every phone then subscribes again.
+- Changing the database passwords does not log users out.
 
 ## Locked-out managers
 
-From your computer, with the branch's owner string as above, run `reset-manager-password` or `unblock` instead of `create-manager` (README, "When every manager is locked out").
+From your computer, with the branch's **owner** string. Each command asks which manager:
+
+```
+read -rs "URL?Owner connection string: " && DATABASE_URL="$URL" uv run python -m app.cli reset-manager-password; unset URL
+```
+
+For a blocked manager use `unblock` instead of `reset-manager-password`; one who also forgot the password needs both (README, "When every manager is locked out").
 
 ## Watching
 
 - Neon: the month's compute hours and storage. The free plan stops the database when its monthly hours are used up.
 - Render: the request log. Each line has a request id, which the app also returns in the `X-Request-ID` header.
 - Do not point a monitor at `/api/health/db` more than a few times a day: it keeps the database awake. `/api/health` is free to poll.
+
+## Waiting for the owner
+
+Only your Neon and Render accounts, or your login, can do these. Tick each one here and in `backlog.md` (slice 12) when done. Never paste a connection string or password into this file, an issue or a chat.
+
+- [ ] **Region.** In Neon, the project's region is Europe (Frankfurt). In Render, the service's region is Frankfurt.
+- [ ] **Database roles and connections** (staging). In Render's environment, `DATABASE_URL` has the user `aero_app`, a host containing `-pooler` and `sslmode=require`; `MIGRATION_DATABASE_URL` has the owner and a host without `-pooler`. The last deploy's log says "The app's role is ready."
+- [ ] **One restore.** In Neon, create a **new** branch from the `staging` branch as it was an hour ago, check in its SQL editor that `SELECT count(*) FROM employee;` answers, then delete the new branch. Do not restore over `staging`. Write the date in `decisions.md` (D29).
+- [ ] **Uptime monitor.** Watch `https://<address>/api/health` for the word `ok`, and `/api/health/db` no more than a few times a day. Checking `/api/health` more often than every 15 minutes also stops free staging from sleeping, which uses up free hours: check Render's limit first.
+- [ ] **Times after logging in.** Open the main screens as `manager` and as a worker (published week, next week's planning, constraints, calendar), then read the `ms` of those requests in Render's log and add them to `decisions.md` (D29).
+- [ ] **Trusted proxy count** (step 4.3 above), if not checked yet.

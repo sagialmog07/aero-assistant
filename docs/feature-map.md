@@ -40,6 +40,8 @@ A file name without a folder is in the folder of its column (`app/models`, `app/
 | Commands a person runs on the server | `app/cli.py` |
 | Made-up demonstration data | `app/demo.py` |
 | Schema changes | `migrations/versions/` |
+| Schema changes the previous version could not live with are refused | `tests/test_migrations_compatible.py` |
+| Checking a deployed site | `scripts/smoke.py`, `tests/test_smoke.py` |
 | The shared error format and Hebrew messages | `app/api/errors.py`, `frontend/src/api/messages.ts` |
 | The typed client for the server | `frontend/src/api/client.ts`, generated `frontend/src/api/schema.d.ts` |
 | The side menu and the frame after login | `frontend/src/layout/Shell.tsx`, `frontend/src/layout/menu.ts` |

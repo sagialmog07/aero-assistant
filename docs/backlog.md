@@ -197,22 +197,23 @@ Done means:
 **Goal:** the app runs in the cloud safely, can be watched and restored, and nothing secret is in git (D9).
 
 Done means:
-- [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch (staging only for now, D21)
+- [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch (staging only for now, D21). No production database yet; staging answers `/api/health/db`
 - [x] Made-up demonstration data, filled only into an empty database (tested)
-- [ ] Each release goes to staging first; the smoke test passes there before production
-- [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler
+- [ ] Each release goes to staging first; the smoke test passes there before production. Staging deploys from `main` after CI, and `scripts/smoke.py` is in the release steps; the "before production" half waits for production
+- [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler. Code done and tested (`app/release.py`, `tests/test_release.py`, no prepared statements for the pooler); the owner still checks staging's connection strings (runbook, "Waiting for the owner")
 - [x] Production config only through environment variables
-- [ ] App and API on one HTTPS address (API under `/api`), so no CORS is needed
+- [x] App and API on one HTTPS address (API under `/api`), so no CORS is needed (`app/serve.py`; on staging 2026-12-08 the page and `/api/health` answer at one address, plain http is redirected to https, and no CORS header is sent)
 - [x] Security headers: HSTS, CSP, `X-Content-Type-Options`, `frame-ancestors 'none'`, `Referrer-Policy`; API responses carry `Cache-Control: no-store` (tested)
 - [x] `/docs` and `/openapi.json` are turned off in production
 - [x] Limit sign-in and sign-up attempts by network address, reading the address only from the host's trusted proxy (many different usernames are not covered by the per-username lock)
-- [ ] Migrations run as part of the release step, and each one stays compatible with the previous app version so a release can be rolled back
-- [ ] Point-in-time restore is set up, and a restore has been tested once
-- [ ] Structured logs with a request ID and no secrets or constraint reasons; error tracking with personal data removed
-- [ ] The app and the database run in the same region, and the response times of the main screens are measured in the cloud, including the first request after a quiet period; what is found and done about it is recorded in `docs/decisions.md`
-- [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both
+- [ ] Migrations run as part of the release step, and each one stays compatible with the previous app version so a release can be rolled back. Release step done, and `tests/test_migrations_compatible.py` refuses new incompatible ones; four from before launch are not compatible (listed there)
+- [ ] Point-in-time restore is set up, and a restore has been tested once (owner: runbook, "Waiting for the owner")
+- [x] Structured logs with a request ID and no secrets or constraint reasons (`app/api/request_log.py`, `tests/test_production.py`; staging returns `X-Request-ID`)
+- [ ] Error tracking with personal data removed. Not built: no outside service for now, because data would leave the app (D13, D16); errors are in the logs by type and line
+- [ ] The app and the database run in the same region, and the response times of the main screens are measured in the cloud, including the first request after a quiet period; what is found and done about it is recorded in `docs/decisions.md`. Times without a login are in D29; the database's region and the screens after login wait for the owner
+- [ ] `/health` reports the app up; a second check reports whether the database is reachable; an uptime monitor watches both. Both checks done, tested and answering on staging; the monitor waits for the owner
 - [x] What Israeli privacy law and its data security rules require for an employee database is checked and recorded in `docs/decisions.md` (D16; the organization still has to confirm it)
-- [ ] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager
+- [x] README explains how to run locally and deploy, and a runbook covers rolling back, restoring, changing secrets and recovering a locked-out manager (`README.md`, `docs/runbook.md`)
 
 ## 13. Deepen how the scheduler chooses people
 
