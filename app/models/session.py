@@ -18,7 +18,7 @@ class UserSession(Base):
     # SHA-256 of the token. Someone who reads the database cannot log in with it.
     token_hash: Mapped[str] = mapped_column(unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Shown in "my devices". Updated at most once an hour (see `services.sessions`).
+    # Shown in "my devices". Updated at most once an hour (see `services.people.sessions`).
     last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # What the browser said about itself at login, cut to a safe length. Display only.
     user_agent: Mapped[str | None]

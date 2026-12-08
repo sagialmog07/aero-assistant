@@ -22,7 +22,7 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import shifts
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, TOOL_3B, make_employee
 
 # A night shift: it starts on one day and ends on the next.

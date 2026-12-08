@@ -10,7 +10,8 @@ from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, Certific
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
-from app.services import accounts, certifications, employees, tools
+from app.services import tools
+from app.services.people import accounts, certifications, employees
 
 router = APIRouter(tags=["profile"])
 managers_router = APIRouter(tags=["managers"])

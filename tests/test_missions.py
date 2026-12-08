@@ -19,7 +19,7 @@ from app.models import (
     Tool,
 )
 from app.services import assignments, constraints, missions, shifts
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, TOOL_3B, make_employee
 
 REPORT = datetime(2027, 1, 5, 8, 0, tzinfo=LOCAL_ZONE)

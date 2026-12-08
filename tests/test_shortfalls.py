@@ -28,7 +28,7 @@ from app.services import (
     shortfalls,
     submissions,
 )
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from app.services.shortfalls import Reason
 from tests.approvals import approve_all
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead

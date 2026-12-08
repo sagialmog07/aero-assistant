@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AuditEntry, Employee
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 
 class Action(StrEnum):

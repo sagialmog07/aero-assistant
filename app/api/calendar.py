@@ -24,7 +24,7 @@ from app.models import (
     PermissionRole,
 )
 from app.services import calendar
-from app.services.approvals import AlreadyDecidedError
+from app.services.people.approvals import AlreadyDecidedError
 
 router = APIRouter(tags=["calendar"])
 managers_router = APIRouter(tags=["managers"])

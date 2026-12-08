@@ -23,7 +23,7 @@ from app.services.assignments import (
     new_assignment,
     record_roster_change,
 )
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.roster_notices import roster_changed
 
 

@@ -15,7 +15,7 @@ app/
   worker.py      runs the job queue inside the web process (D12)
   release.py     the release step: migrations and the app's database role
   models/        tables, and the rules the database itself enforces
-  services/      business rules and permission checks, grouped by topic into folders as they are moved (`limits/` so far)
+  services/      business rules and permission checks, grouped by topic into folders as they are moved (`limits/` and `people/` so far)
   api/           HTTP: requests, responses, error codes, cookies
   agents/        MCP and OAuth, for a user's own agent (D22)
   features/      optional add-ons the app works without
@@ -46,7 +46,7 @@ Each layer may use the layers above it in this table, never the ones below:
 1. `api/protection.py` (middleware): refuses requests from another site, non-JSON bodies, and bodies that are too large.
 2. `api/deps.py` → `manager_login`: finds the session from the cookie, refuses a blocked or deactivated user and a temporary password, and checks for a general manager.
 3. `api/users.py` → `block_user`: loads the account (404 if missing) and calls the service.
-4. `services/accounts.py` → `block`: checks the permission again, locks the accounts in a fixed order, sets the block, ends the user's sessions, and writes an audit entry (`services/audit.py`).
+4. `services/people/accounts.py` → `block`: checks the permission again, locks the accounts in a fixed order, sets the block, ends the user's sessions, and writes an audit entry (`services/audit.py`).
 5. Back in `block_user`: maps the service's exceptions to error codes, **commits**, and returns the response.
 6. `api/errors.py`: shapes every error as `{"code": ...}`.
 
@@ -82,7 +82,7 @@ Rules:
 ## Adding a core feature
 
 1. **Table:** add a model in `app/models/<area>.py`, export it in `app/models/__init__.py`, run `uv run alembic revision --autogenerate -m "..."`, and **review the migration by hand**. Autogenerate misses CHECK constraints and exclusion-constraint changes.
-2. **Rules:** add functions in `app/services/<area>.py`, taking `session` and the acting employee first. Check permissions with `services/permissions.py`.
+2. **Rules:** add functions in `app/services/<area>.py`, taking `session` and the acting employee first. Check permissions with `services/people/permissions.py`.
 3. **Requests:** add a router in `app/api/<area>.py`, depending on `ReadyLogin` or `ManagerLogin`. Include it in `app/main.py`. Manager requests use the `managers` tag, and `tests/test_users_api.py` then requires a permission test for them.
 4. **Tests:** one test file per area, including permission and database-rule tests.
 5. **Docs** in the same PR: `spec.md` for behavior, `backlog.md` ticks, and `CLAUDE.md` for new commands or terms.

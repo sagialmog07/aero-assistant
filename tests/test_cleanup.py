@@ -41,10 +41,10 @@ from app.services import (
     priorities,
     publication,
     scheduling,
-    sessions,
     shifts,
     submissions,
 )
+from app.services.people import sessions
 from tests.approvals import approve_all
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import make_shift, slot_of

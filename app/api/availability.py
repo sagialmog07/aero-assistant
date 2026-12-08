@@ -30,7 +30,7 @@ from app.models import (
     PermissionRole,
 )
 from app.services import constraints, limiting_employees, needed_days, submissions
-from app.services.permissions import NotOwnerError, require_owner_or_manager
+from app.services.people.permissions import NotOwnerError, require_owner_or_manager
 from app.services.weeks import (
     DeadlinePassedError,
     NotAWeekStartError,

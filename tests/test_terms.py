@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import UserAccount
-from app.services.accounts import TERMS_VERSION
+from app.services.people.accounts import TERMS_VERSION
 from tests.test_limits import client, sign_up  # noqa: F401  (fixture)
 
 

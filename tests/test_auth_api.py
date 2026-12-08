@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import COOKIE_NAME
 from app.main import app
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount, UserSession
-from app.services import accounts
+from app.services.people import accounts
 from tests.factories import make_employee
 
 PASSWORD = "Correct-horse"

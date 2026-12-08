@@ -31,7 +31,7 @@ from app.models import Employee, RosterSlot, ShiftDemand
 from app.scheduler.greedy import solve
 from app.scheduler.problem import Problem, Result
 from app.services import priorities, roster_warnings, scheduling, shortfalls
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.submissions import submission_status
 from app.services.weeks import require_week_start
 

@@ -34,7 +34,7 @@ from app.scheduler.greedy import who_can_take
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies, rested
 from app.services import audit, scheduling
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.weeks import require_week_start
 
 

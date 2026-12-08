@@ -19,7 +19,7 @@ from app.models import (
 )
 from app.scheduler.greedy import solve
 from app.services import constraints, priorities, roster_options, scheduling
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from app.services.roster_options import FactKind
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 

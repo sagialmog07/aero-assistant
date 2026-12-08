@@ -32,7 +32,7 @@ from app.models import (
     UserAccount,
 )
 from app.services import audit
-from app.services.passwords import is_too_old
+from app.services.people.passwords import is_too_old
 
 # How long the person has to answer the approval screen.
 REQUEST_LIFETIME = timedelta(minutes=10)

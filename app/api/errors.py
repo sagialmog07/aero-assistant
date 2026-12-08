@@ -15,7 +15,7 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from app.services.sites import RetiredSiteError
 from app.services.vehicles import RetiredVehicleError
 

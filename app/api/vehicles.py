@@ -14,7 +14,7 @@ from app.api.errors import ApiError
 from app.api.inputs import AfterId, Limit
 from app.models import ApprovalStatus, Employee, Vehicle, VehicleKmUpdate, VehicleLicense
 from app.services import vehicles
-from app.services.approvals import AlreadyDecidedError
+from app.services.people.approvals import AlreadyDecidedError
 
 router = APIRouter(tags=["vehicles"])
 managers_router = APIRouter(tags=["managers"])

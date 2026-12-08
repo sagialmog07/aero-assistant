@@ -28,7 +28,6 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import (
-    accounts,
     calendar,
     constraints,
     publication,
@@ -39,7 +38,8 @@ from app.services import (
     submissions,
     vehicles,
 )
-from app.services.certifications import Grant
+from app.services.people import accounts
+from app.services.people.certifications import Grant
 
 MANAGER = "manager"
 # First name, last name, operator (else technician), lead, certified for 3B too.

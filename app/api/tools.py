@@ -9,7 +9,8 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.employees import still_assigned
 from app.api.errors import ApiError
 from app.models import TOOL_NAME_LENGTH, Employee, JobRole, Tool, UserAccount
-from app.services import accounts, certifications, employees, tools
+from app.services import tools
+from app.services.people import accounts, certifications, employees
 
 router = APIRouter(tags=["managers"])
 

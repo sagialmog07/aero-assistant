@@ -20,7 +20,7 @@ from app.models import Employee, PermissionRole, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies
 from app.services.open_days import OpenDays, open_days
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.scheduling import as_people, schedulable_people
 from app.services.submissions import week_entries_for
 from app.services.weeks import require_week_start

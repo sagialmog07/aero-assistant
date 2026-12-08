@@ -37,7 +37,7 @@ from app.models.swap import APPROVED, OPEN, WITHDRAWN
 from app.scheduler.rules import qualifies
 from app.services import assignments, audit
 from app.services.notifications import manager_ids, notify
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.roster_notices import shift_values
 from app.services.scheduling import may_be_suggested, schedulable_people
 

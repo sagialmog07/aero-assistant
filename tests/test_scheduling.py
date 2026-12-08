@@ -31,7 +31,7 @@ from app.services import (
     shifts,
     submissions,
 )
-from app.services.permissions import NotAManagerError
+from app.services.people.permissions import NotAManagerError
 from tests.factories import TOOL_2C, make_employee
 
 # The week of 10 January 2027, open to employees at the default "now" (28 December).

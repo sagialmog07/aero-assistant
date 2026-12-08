@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Employee, LoginAttempt
 from app.services import audit
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 MAX_ATTEMPTS = 5
 LOCK_TIME = timedelta(minutes=15)

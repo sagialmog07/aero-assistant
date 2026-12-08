@@ -37,7 +37,7 @@ def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     the app itself keeps the recommended settings.
     """
     cheap = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
-    monkeypatch.setattr("app.services.passwords._hasher", cheap)
+    monkeypatch.setattr("app.services.people.passwords._hasher", cheap)
 
 
 def check_safe_to_erase(url: str) -> None:

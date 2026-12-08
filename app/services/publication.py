@@ -22,7 +22,7 @@ from app.models import (
     ShiftDemand,
 )
 from app.services import audit, shortfalls
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.shifts import week_shifts_public
 
 

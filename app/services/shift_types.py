@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Employee, ShiftType, Tool
 from app.services import tools
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 
 
 class NameTakenError(Exception):

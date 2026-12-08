@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict
 
 from app.models import JobRole
-from app.services.certifications import Grant
+from app.services.people.certifications import Grant
 
 MAX_CERTIFICATIONS = 100
 

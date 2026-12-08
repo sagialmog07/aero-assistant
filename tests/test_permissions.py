@@ -7,7 +7,7 @@ a shift in the field. A person can be either, both or neither.
 import pytest
 
 from app.models import PermissionRole
-from app.services.permissions import NotAManagerError, require_manager
+from app.services.people.permissions import NotAManagerError, require_manager
 from tests.factories import make_employee
 
 

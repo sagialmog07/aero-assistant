@@ -12,8 +12,9 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import AfterId, Limit
 from app.models import DriverLicense, PermissionRole, UserAccount
-from app.services import accounts, assignments, certifications, tools
-from app.services.passwords import WeakPasswordError
+from app.services import assignments, tools
+from app.services.people import accounts, certifications
+from app.services.people.passwords import WeakPasswordError
 
 router = APIRouter(tags=["managers"])
 

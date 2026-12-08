@@ -33,7 +33,7 @@ from app.models import (
 )
 from app.scheduler.rules import FULL_BREAK, Qualifications, qualifies
 from app.services import audit
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.roster_notices import roster_changed
 from app.services.submissions import week_entries
 from app.services.swap_close import expire_for_slots

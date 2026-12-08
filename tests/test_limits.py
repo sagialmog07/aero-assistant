@@ -14,9 +14,9 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.main import app
 from app.models import Employee, LoginAttempt, PermissionRole, SignupDay, UserAccount
-from app.services import accounts
 from app.services.limits import login_limit, signup_limit
-from app.services.permissions import NotAManagerError
+from app.services.people import accounts
+from app.services.people.permissions import NotAManagerError
 from tests.factories import make_employee
 
 PASSWORD = "Correct-horse"

@@ -11,7 +11,7 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services import constraints
-from app.services.permissions import NotOwnerError
+from app.services.people.permissions import NotOwnerError
 from tests.factories import make_employee
 
 START = datetime(2027, 1, 3, 12, 0, tzinfo=LOCAL_ZONE)

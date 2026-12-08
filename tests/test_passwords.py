@@ -1,7 +1,7 @@
 import pytest
 from argon2 import PasswordHasher
 
-from app.services import passwords
+from app.services.people import passwords
 
 # Read when the file is loaded, before the fixture that makes hashing cheap for tests.
 APP_HASHER = passwords._hasher

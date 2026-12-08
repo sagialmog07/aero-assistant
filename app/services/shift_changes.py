@@ -48,7 +48,7 @@ from app.services.assignments import (
     is_qualified,
 )
 from app.services.notifications import notify
-from app.services.permissions import require_manager
+from app.services.people.permissions import require_manager
 from app.services.roster_notices import people_on, shift_values
 from app.services.shifts import InvalidShiftError, vehicle_rows
 from app.services.vehicles import RetiredVehicleError, lock_for_use

@@ -24,9 +24,9 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import audit
-from app.services.approvals import decide
 from app.services.notifications import manager_ids, notify
-from app.services.permissions import require_manager
+from app.services.people.approvals import decide
+from app.services.people.permissions import require_manager
 
 # The shape shared by approve_km and reject_km.
 Decision = Callable[[Session, Employee, VehicleKmUpdate], None]
