@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for coding agents working in this repository. Read this file first, then `docs/architecture.md` (where code goes), `docs/spec.md` and `docs/decisions.md`.
+Guidance for coding agents working in this repository. Read this file first, then `docs/architecture.md` (where code goes), `docs/spec.md` and `docs/decisions.md`. To find the files of a topic use `docs/feature-map.md`; each big folder has a `README.md` listing its files.
 
 ## Project
 
@@ -68,8 +68,9 @@ npm audit --audit-level=high               # known vulnerabilities
 11. **Limit every input.** Text fields have a maximum length, lists are paginated, and errors use the shared format with a stable code (D9). Never put constraint reasons or secrets in logs or notifications.
 12. **Log sensitive actions.** Approvals, permission changes, resets, blocks, deactivations and similar actions write a row to the security audit log in the same transaction.
 13. **Optional features stay removable.** An add-on the app can work without lives in `app/features/<name>/` with its own README, off-by-default setting, tables and migrations (see `docs/architecture.md`). Core code never imports it; `tests/test_architecture.py` enforces this and the other layer rules.
-14. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
-15. **Agents get no shortcuts (D22).** An MCP tool (`app/agents/tools.py`) reaches data only through `as_person` and a service, so it has exactly the person's permissions. Add a test for what it refuses. Publishing, deleting and permission changes never happen without the person's approval in the app.
+14. **Keep the code map honest.** A new file in `app/services`, `app/api`, `app/models`, `app/scheduler`, `frontend/src/pages` or `frontend/src/weeks` gets a line in that folder's `README.md`, and a new topic a row in `docs/feature-map.md`. `tests/test_docs_map.py` fails otherwise.
+15. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
+16. **Agents get no shortcuts (D22).** An MCP tool (`app/agents/tools.py`) reaches data only through `as_person` and a service, so it has exactly the person's permissions. Add a test for what it refuses. Publishing, deleting and permission changes never happen without the person's approval in the app.
 
 ## Domain glossary
 

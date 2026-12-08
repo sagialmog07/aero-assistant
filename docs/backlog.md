@@ -281,3 +281,15 @@ Done means:
 - [ ] Reading tools: for every user their own week and the published plan; for managers the planning screens (each tool tested for permissions)
 - [ ] Writing tools for a user's own week, marked in the audit log as done through an agent
 - [ ] A manager's actions; publishing, deleting and permissions wait for approval inside the app (tested)
+
+## 18. Reading the code
+
+**Goal:** a person who did not write the code can find their way in it and learn it (the owner must be able to explain every choice).
+
+Done means:
+- [x] `docs/learning-guide.md`: a path through the code, with one feature followed through every layer
+- [x] `docs/feature-map.md`: for each topic, its tables, rules, requests, screens and tests
+- [x] A `README.md` in the large folders listing every file with one line
+- [x] A test that fails when the map names a file that does not exist, or a folder README misses a file (`tests/test_docs_map.py`)
+- [ ] Group `app/services` and `app/api` by topic (shifts, people, swaps, and so on), one topic per PR, with the full tests after each
+- [ ] Group `frontend/src/pages` by who uses the screen (managers, mine, shared), one group per PR

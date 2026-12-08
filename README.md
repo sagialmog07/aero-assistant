@@ -48,6 +48,8 @@ The weeks are made up ([`comparison/weeks.py`](comparison/weeks.py)), so the num
 ## Docs
 
 - [`docs/spec.md`](docs/spec.md): product spec (Hebrew)
+- [`docs/learning-guide.md`](docs/learning-guide.md): where to start reading the code, and one feature followed through every layer
+- [`docs/feature-map.md`](docs/feature-map.md): the files of each topic, in reading order
 - [`docs/architecture.md`](docs/architecture.md): where code goes, and how to add or remove a feature
 - [`docs/decisions.md`](docs/decisions.md): technical decisions
 - [`docs/backlog.md`](docs/backlog.md): the project split into slices
