@@ -394,3 +394,20 @@ Tracked in section 4 of `docs/spec.md`.
 - **Suggesting a replacement** is in the API (`suggested_employee_id`, with its own message) but not on the screen yet: choosing a colleague by certification would show workers each other's qualifications. The note covers it for now.
 - **Rules out:** swapping without a manager, and swapping with people on a different shift (that is two requests).
 
+
+## D29. How fast staging answers
+
+**Measured:** 2026-12-08, from one computer, without logging in (backlog, slice 12). Each figure is the time to the full answer, over a new HTTPS connection.
+
+| Request | Warm |
+|---|---|
+| `/api/health` (the app alone) | 0.21 to 0.30 s |
+| `/api/health/db` (the app and one query) | 0.13 to 0.37 s |
+| The page | 0.17 to 0.20 s |
+| Its script (301 KB, compressed) and styles (44 KB) | 0.49 s and 0.27 s |
+| `/api/users` without a login | 0.24 s |
+
+- **After 17 quiet minutes:** the first `/api/health` took 0.21 s, so the web service had not gone to sleep, though the free plan sleeps after 15 (D21). We do not know what reached it in between. The first `/api/health/db` took 0.92 s and the next 0.13 s: most likely the database waking.
+- **Not measured:** a first request that wakes the web service (D21 expects about a minute), and the screens after login (`runbook.md`, "Waiting for the owner").
+- **The database is close:** in five pairs of requests in a row, the one with a query was at most 0.03 s slower than the one without. That fits both being in Frankfurt; the owner still confirms the database's region.
+- **Done about it:** nothing. A warm page is fast enough for a demonstration, and the slow first request is accepted (D21).

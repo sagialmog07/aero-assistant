@@ -41,6 +41,7 @@ uv run alembic revision --autogenerate -m "message"   # new migration; review it
 uv run python -m app.main > frontend/openapi.json      # after changing a request: then npm run api-types
 docker build -t aero-assistant .           # the production image (web app and API, D11)
 uv run python -m app.release              # the release step: migrations, the app's database role (docs/runbook.md)
+uv run python scripts/smoke.py <url>       # read-only check of a deployed site, after each release
 ```
 
 Frontend, in `frontend/` (Node 22.12 or later; `npm ci` installs from `package-lock.json`):
