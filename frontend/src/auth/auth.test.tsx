@@ -11,7 +11,7 @@ describe("logging in", () => {
 
     const { router } = openApp("/profile");
 
-    expect(await screen.findByRole("heading", { name: "התחברות" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Aero-Assistant" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/login");
   });
 

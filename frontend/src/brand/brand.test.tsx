@@ -19,7 +19,7 @@ describe("the logo", () => {
     const logo = await screen.findByRole("img", { name: "Aero-Assistant" });
     expect(logo.querySelector("svg path")).not.toBeNull();
     expect(logo.querySelector("canvas")).toBeNull();
-    expect(screen.getByText("aero-assistant")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Aero-Assistant" })).toBeInTheDocument();
   });
 
   it("is the loading animation, with a line turning around it", async () => {

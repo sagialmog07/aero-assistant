@@ -1,19 +1,27 @@
-import { Anchor, Button, PasswordInput, Stack, Text, TextInput } from "@mantine/core";
+import {
+  Anchor,
+  Button,
+  Center,
+  PasswordInput,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconLogin2 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { api, unwrap } from "../api/client";
 import { SpinningLogo } from "../brand/SpinningLogo";
 import { ErrorNote } from "../layout/ErrorNote";
-import { AuthCard } from "./AuthCard";
 import { ME } from "./session";
 
 export function LoginPage() {
   const navigate = useNavigate();
   // Set only by `RequireLogin`, to an address inside the app.
-  const returnTo = (useLocation().state as { returnTo?: string } | null)?.returnTo ?? "/";
+  const returnTo =
+    (useLocation().state as { returnTo?: string } | null)?.returnTo ?? "/";
   const queryClient = useQueryClient();
   const form = useForm({ initialValues: { username: "", password: "" } });
   const login = useMutation({
@@ -32,54 +40,52 @@ export function LoginPage() {
   });
 
   return (
-    <AuthCard
-      title="התחברות"
-      icon={<IconLogin2 size={24} />}
-      hero={
-        <Stack align="center" gap={0}>
-          <SpinningLogo size="clamp(220px, 36vw, 520px)" />
-          <Text
-            dir="ltr"
-            fw={700}
-            c="#2f3b44"
-            style={{ fontSize: "clamp(26px, 3vw, 40px)", letterSpacing: "0.02em" }}
-          >
-            aero-assistant
-          </Text>
-          <Text c="dimmed" size="sm">
-            שיבוץ משמרות לצוות
-          </Text>
-        </Stack>
-      }
-    >
-      <form onSubmit={form.onSubmit((values) => login.mutate(values))}>
-        <Stack>
-          <TextInput
-            label="שם משתמש"
-            autoComplete="username"
-            dir="ltr"
-            required
-            {...form.getInputProps("username")}
-          />
-          <PasswordInput
-            label="סיסמה"
-            autoComplete="current-password"
-            dir="ltr"
-            required
-            {...form.getInputProps("password")}
-          />
-          <ErrorNote error={login.error} />
-          <Button type="submit" loading={login.isPending}>
-            כניסה
-          </Button>
-        </Stack>
-      </form>
-      <Text size="sm" ta="center">
-        אין לכם חשבון?{" "}
-        <Anchor component={Link} to="/signup">
-          הרשמה
-        </Anchor>
-      </Text>
-    </AuthCard>
+    <Center mih="100vh" p="md" bg="#FFF4EB">
+      <Stack align="center" gap="lg" w="100%" maw={360}>
+        <SpinningLogo size="clamp(200px, 32vh, 340px)" />
+        <Title
+          order={1}
+          dir="ltr"
+          c="#2f3b44"
+          style={{
+            fontSize: "clamp(28px, 4vw, 40px)",
+            letterSpacing: "0.02em",
+          }}
+        >
+          Aero-Assistant
+        </Title>
+        <form
+          onSubmit={form.onSubmit((values) => login.mutate(values))}
+          style={{ width: "100%" }}
+        >
+          <Stack>
+            <TextInput
+              label="שם משתמש"
+              autoComplete="username"
+              dir="ltr"
+              required
+              {...form.getInputProps("username")}
+            />
+            <PasswordInput
+              label="סיסמה"
+              autoComplete="current-password"
+              dir="ltr"
+              required
+              {...form.getInputProps("password")}
+            />
+            <ErrorNote error={login.error} />
+            <Button type="submit" loading={login.isPending}>
+              כניסה
+            </Button>
+          </Stack>
+        </form>
+        <Text size="sm" ta="center">
+          אין לכם חשבון?{" "}
+          <Anchor component={Link} to="/signup">
+            הרשמה
+          </Anchor>
+        </Text>
+      </Stack>
+    </Center>
   );
 }
