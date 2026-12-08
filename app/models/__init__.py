@@ -2,10 +2,13 @@
 
 from app.models.account import UserAccount
 from app.models.agent import (
+    ACTION_ARGUMENTS_LENGTH,
+    ACTION_KIND_LENGTH,
     CLIENT_NAME_LENGTH,
     MAX_REDIRECTS,
     REDIRECT_LENGTH,
     STATE_LENGTH,
+    AgentAction,
     AgentClient,
     AgentGrant,
     AgentRequest,
@@ -55,6 +58,9 @@ __all__ = [
     "MAX_REDIRECTS",
     "REDIRECT_LENGTH",
     "STATE_LENGTH",
+    "ACTION_ARGUMENTS_LENGTH",
+    "ACTION_KIND_LENGTH",
+    "AgentAction",
     "AgentClient",
     "AgentGrant",
     "AgentRequest",

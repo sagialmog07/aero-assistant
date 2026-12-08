@@ -387,6 +387,22 @@ def _require_usable(session: Session, grant: AgentGrant) -> Employee:
     return employee
 
 
+def owner_of(session: Session, grant_id: int) -> tuple[AgentGrant, Employee]:
+    """A live connection and the person it acts for, locked until the transaction ends, so
+    that it cannot be disconnected while something is done in its name.
+    """
+    grant = session.get(AgentGrant, grant_id, with_for_update=True)
+    if grant is None:
+        raise NotAllowedError
+    return grant, _require_usable(session, grant)
+
+
+def address_of(session: Session, grant: AgentGrant) -> str:
+    """Where the connection's answers went when the person approved it."""
+    query = select(AgentRequest.redirect_uri).where(AgentRequest.grant_id == grant.id)
+    return host_of(session.scalar(query) or grant.client.redirect_uris[0])
+
+
 def use(session: Session, grant_id: int) -> Employee:
     """Count one request of an agent and return the person it acts for."""
     grant = session.get(AgentGrant, grant_id, with_for_update=True)

@@ -23,7 +23,7 @@ Each folder also has a `README.md` listing every file in it with one line.
 | **Calendar and absences** | `calendar.py` | `calendar.py` | `calendar.py` | `calendar/MonthView.tsx`, `pages/CalendarPage.tsx` | `tests/test_calendar.py`, `tests/test_calendar_api.py` |
 | **Vehicles and kilometers** | `vehicle.py` | `vehicles.py` | `vehicles.py` | `pages/VehiclesPage.tsx`, `weeks/VehicleRows.tsx` | `tests/test_vehicle.py`, `tests/test_vehicle_service.py`, `tests/test_vehicles_api.py` |
 | **Audit log and security** | `audit.py` | `audit.py`, `cleanup.py` | `audit.py`, `protection.py`, `security_headers.py`, `errors.py` | `pages/AuditLogPage.tsx`, `api/messages.ts` | `tests/test_audit.py`, `tests/test_protection.py`, `tests/test_hacker_checklist.py`, `tests/test_access.py` |
-| **A person's own agent** (D22) | `agent.py` | `agent_access.py` | `agents.py` | `auth/ConnectAgentPage.tsx`, `pages/ConnectedAgents.tsx` | `tests/test_agents.py` |
+| **A person's own agent** (D22) | `agent.py` | `agent_access.py`, `agent_actions.py`, `agent_action_kinds.py` | `agents.py`, `agent_actions.py` | `auth/ConnectAgentPage.tsx`, `pages/ConnectedAgents.tsx`, `pages/ApprovalsPage.tsx` | `tests/test_agents.py`, `tests/test_agent_actions.py` |
 | **Staffing suggestions** (optional, D10) | none | `app/features/staffing_suggestions/` | `app/features/staffing_suggestions/api.py` | none | `tests/features/staffing_suggestions/` |
 | **Shift report as a PDF** | none (stays on the device) | none | none | `pages/ShiftReportPage.tsx`, `reports/render.ts`, `reports/pdf.ts` | `frontend/src/reports/report.test.tsx` |
 

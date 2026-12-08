@@ -6,6 +6,7 @@ Start with `deps.py`, then `swaps.py` as an example of a router. To find the fil
 
 | File | What it is |
 |---|---|
+| `agent_actions.py` | What a person's agents asked to do: list, approve, reject (D22). The person's own only. |
 | `agents.py` | The approval screen for a new agent, and the list of connected ones (D22). Every user, for their own account only. The OAuth and MCP addresses themselves are in… |
 | `audit.py` | General managers read the security audit log. There is no request that changes it. |
 | `auth.py` | Sign-up, log in and out, "who am I", passwords and the two sign-in limits. |

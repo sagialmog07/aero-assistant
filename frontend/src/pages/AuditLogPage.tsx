@@ -75,6 +75,9 @@ const ACTION_LABEL: Record<string, string> = {
   draft_applied: "החלת טיוטת שיבוץ",
   agent_connected: "חיבור סוכן",
   agent_disconnected: "ניתוק סוכן",
+  agent_action_requested: "בקשת פעולה מסוכן",
+  agent_action_approved: "אישור פעולה של סוכן",
+  agent_action_rejected: "דחיית פעולה של סוכן",
 };
 
 function entryColor(action: string) {

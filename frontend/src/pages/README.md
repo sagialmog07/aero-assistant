@@ -6,6 +6,7 @@ Start with `HomePage.tsx`, then `MyShiftsPage.tsx`. Tests sit next to the screen
 
 | File | What it is |
 |---|---|
+| `ApprovalsPage.tsx` | What the user's agents asked to do: approve or reject (D22). |
 | `AuditLogPage.tsx` | The security audit log, with one Hebrew label for every action in `app/services/audit.py`. |
 | `CalendarPage.tsx` | The calendar: managers' events, absences and shifts, month by month. |
 | `CertificationBoxes.tsx` | A checkbox for each tool: may this person fly it in this job role. |

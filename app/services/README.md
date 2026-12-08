@@ -17,6 +17,8 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | File | What it is |
 |---|---|
 | `agent_access.py` | Permission for an agent to act for a person (D22): the data and rules behind OAuth. |
+| `agent_action_kinds.py` | What an agent may ask that needs approval: the words the person reads, and the service call it makes. |
+| `agent_actions.py` | Actions an agent asked for, waiting for its person's approval inside the app (D22). |
 | `audit.py` | The security audit log (D9). |
 | `calendar.py` | The calendar: general events from managers, and personal absences. |
 | `cleanup.py` | The nightly cleanup (spec: retention). Personal data and audit rows are kept two years, and a login unused for 400 days is removed. |

@@ -98,6 +98,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agent-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting Actions
+         * @description The caller's waiting actions, oldest first: never more than 20.
+         */
+        get: operations["waiting_actions_agent_actions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent-actions/{action_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Action */
+        post: operations["approve_action_agent_actions__action_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent-actions/{action_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Action */
+        post: operations["reject_action_agent_actions__action_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents": {
         parameters: {
             query?: never;
@@ -2211,26 +2265,6 @@ export interface components {
             fingerprint: string;
             /** Seed */
             seed: number;
-        };
-        /** Approval */
-        Approval: {
-            /**
-             * Confirm Short Break
-             * @default false
-             */
-            confirm_short_break: boolean;
-            /**
-             * Confirm Unavailable
-             * @default false
-             */
-            confirm_unavailable: boolean;
-            /** Employee Id */
-            employee_id: number;
-            /**
-             * Worker Agreed
-             * @default false
-             */
-            worker_agreed: boolean;
         };
         /**
          * ApprovalRequest
@@ -4358,6 +4392,31 @@ export interface components {
             /** Tool */
             tool: string;
         };
+        /** WaitingAction */
+        WaitingAction: {
+            /** Address */
+            address: string;
+            /** Agent */
+            agent: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Fingerprint */
+            fingerprint: string | null;
+            /** Id */
+            id: number;
+            /** Lines */
+            lines: string[];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Title */
+            title: string | null;
+        };
         /** WarningsOut */
         WarningsOut: {
             /** Missing Drivers */
@@ -4428,6 +4487,11 @@ export interface components {
              */
             week_start: string;
         };
+        /** Approval */
+        app__api__agent_actions__Approval: {
+            /** Fingerprint */
+            fingerprint: string;
+        };
         /**
          * AbsenceOut
          * @description An approved absence from the calendar. Changed only there.
@@ -4486,6 +4550,26 @@ export interface components {
             absences: components["schemas"]["app__api__calendar__AbsenceOut"][];
             /** Next After Id */
             next_after_id: number | null;
+        };
+        /** Approval */
+        app__api__swaps__Approval: {
+            /**
+             * Confirm Short Break
+             * @default false
+             */
+            confirm_short_break: boolean;
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Worker Agreed
+             * @default false
+             */
+            worker_agreed: boolean;
         };
         /** PendingPage */
         app__api__vehicles__PendingPage: {
@@ -4646,6 +4730,103 @@ export interface operations {
             header?: never;
             path: {
                 absence_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiting_actions_agent_actions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingAction"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_action_agent_actions__action_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__agent_actions__Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_action_agent_actions__action_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: number;
             };
             cookie?: {
                 aero_session?: string | null;
@@ -7204,7 +7385,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Approval"];
+                "application/json": components["schemas"]["app__api__swaps__Approval"];
             };
         };
         responses: {

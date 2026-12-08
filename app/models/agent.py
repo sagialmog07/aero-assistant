@@ -1,23 +1,29 @@
 """Agents people connect to act for them over MCP (D22).
 
 A client is a program that registered itself. A grant is one person's permission for one
-client. Requests and tokens are kept only as SHA-256 hashes, so reading the database does
+client. An action is something the agent asked to do that waits for the person. Requests and
+tokens are kept only as SHA-256 hashes, so reading the database does
 not let anyone act as a user.
 """
 
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.models.common import ApprovalStatus, text_enum
 
 CLIENT_NAME_LENGTH = 100
 REDIRECT_LENGTH = 500
 MAX_REDIRECTS = 5
 # What a client may send along and get back unchanged.
 STATE_LENGTH = 1000
+ACTION_KIND_LENGTH = 50
+# An action's arguments are a few ids and dates.
+ACTION_ARGUMENTS_LENGTH = 2000
 # A SHA-256 hash is 64 characters, so a raw secret cannot be stored by mistake.
 _HASH = "length({0}) = 64"
 
@@ -131,4 +137,49 @@ class AgentToken(Base):
         CheckConstraint("kind IN ('access', 'refresh')", name="kind"),
         CheckConstraint(_HASH.format("token_hash"), name="token_hash_length"),
         CheckConstraint("expires_at > created_at", name="expires_later"),
+    )
+
+
+class AgentAction(Base):
+    """Something an agent asked to do that happens only if its person approves it in the
+    app (D22). Rejected is the person saying no.
+
+    Only ids and dates are stored, never words from the agent: what the person reads is
+    built from the data as it is when they look.
+    """
+
+    __tablename__ = "agent_action"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    grant_id: Mapped[int] = mapped_column(
+        ForeignKey("agent_grant.id", ondelete="CASCADE"), index=True
+    )
+    grant: Mapped[AgentGrant] = relationship()
+    kind: Mapped[str]
+    arguments: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[ApprovalStatus] = mapped_column(text_enum(ApprovalStatus, "status"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(
+            f"trim(kind) <> '' AND char_length(kind) <= {ACTION_KIND_LENGTH}", name="kind_text"
+        ),
+        CheckConstraint(
+            f"char_length(arguments::text) <= {ACTION_ARGUMENTS_LENGTH}", name="arguments_length"
+        ),
+        CheckConstraint("expires_at > created_at", name="expires_later"),
+        CheckConstraint(
+            "(status = 'pending') = (decided_at IS NULL)", name="decided_when_not_pending"
+        ),
+        # An agent that asks again for what already waits adds nothing.
+        Index(
+            "uq_agent_action_waiting",
+            "grant_id",
+            "kind",
+            "arguments",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
     )

@@ -47,6 +47,8 @@ export const messages: Record<string, string> = {
   not_a_week_start: "שבוע מתחיל ביום ראשון",
   not_found: "לא נמצא",
   agent_request_gone: "בקשת החיבור כבר לא תקפה. התחילו את החיבור מחדש מתוך הסוכן",
+  agent_action_changed: "מה שהוצג השתנה בינתיים. בדקו שוב ואשרו אם עדיין מתאים",
+  agent_action_impossible: "אי אפשר לבצע את הפעולה הזו. אפשר לדחות אותה",
   not_published: "הסידור טרם פורסם",
   not_qualified: "העובד לא מוסמך לתפקיד זה",
   not_logged_in: "צריך להתחבר מחדש",

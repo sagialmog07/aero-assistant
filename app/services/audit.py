@@ -57,6 +57,9 @@ class Action(StrEnum):
     DRAFT_APPLIED = "draft_applied"
     AGENT_CONNECTED = "agent_connected"
     AGENT_DISCONNECTED = "agent_disconnected"
+    AGENT_ACTION_REQUESTED = "agent_action_requested"
+    AGENT_ACTION_APPROVED = "agent_action_approved"
+    AGENT_ACTION_REJECTED = "agent_action_rejected"
 
 
 class Subject(StrEnum):
@@ -71,6 +74,7 @@ class Subject(StrEnum):
     SITE = "site"
     TOOL = "tool"
     ROSTER = "roster"
+    AGENT_ACTION = "agent_action"
 
 
 def record(
