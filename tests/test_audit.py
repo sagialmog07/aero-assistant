@@ -25,17 +25,9 @@ from app.models import (
     UserSession,
     VehicleLicense,
 )
-from app.services import (
-    accounts,
-    audit,
-    auth,
-    calendar,
-    login_limit,
-    signup_limit,
-    submissions,
-    vehicles,
-)
+from app.services import accounts, audit, auth, calendar, submissions, vehicles
 from app.services.certifications import Grant
+from app.services.limits import login_limit, signup_limit
 from app.services.permissions import NotAManagerError
 from tests.factories import TOOL_2C
 from tests.test_users_api import APPROVAL, PASSWORD, log_in, new_client, new_user

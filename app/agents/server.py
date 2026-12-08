@@ -25,7 +25,7 @@ from app.agents import tools
 from app.agents.provider import Provider
 from app.api.client_address import client_address
 from app.db import get_engine
-from app.services import address_limit
+from app.services.limits import address_limit
 
 MCP_PATH = "/mcp"
 _METADATA_PATH = "/.well-known/oauth-authorization-server"

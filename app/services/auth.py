@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Employee, UserAccount
-from app.services.login_limit import clear_attempts, count_attempt
+from app.services.limits.login_limit import clear_attempts, count_attempt
 from app.services.passwords import hash_password, verify_password
 from app.services.sessions import create_session
 
