@@ -24,15 +24,8 @@ from app.api.deps import (
 )
 from app.api.errors import ApiError
 from app.models import PermissionRole
-from app.services import (
-    accounts,
-    address_limit,
-    auth,
-    devices,
-    login_limit,
-    sessions,
-    signup_limit,
-)
+from app.services import accounts, auth, devices, sessions
+from app.services.limits import address_limit, login_limit, signup_limit
 from app.services.passwords import WeakPasswordError
 
 router = APIRouter(prefix="/auth", tags=["auth"])

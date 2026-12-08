@@ -21,7 +21,7 @@ from app.local_time import LOCAL_ZONE
 from app.main import app
 from app.models import AddressAttempt
 from app.serve import create_app
-from app.services import address_limit
+from app.services.limits import address_limit
 
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)
 SetNow = Callable[[datetime], None]

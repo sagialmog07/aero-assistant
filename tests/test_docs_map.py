@@ -13,6 +13,7 @@ COLUMN_FOLDERS = ["app/models", "app/services", "app/api", "frontend/src", "test
 
 LISTED_FOLDERS = [
     "app/services",
+    "app/services/limits",
     "app/api",
     "app/models",
     "app/scheduler",
@@ -58,6 +59,9 @@ def test_every_file_is_in_its_folder_readme() -> None:
         folder = ROOT / name
         readme = (folder / "README.md").read_text()
         listed = {t for t in _ticks(readme)}
+        for sub in sorted(p for p in folder.iterdir() if p.is_dir() and p.name != "__pycache__"):
+            if f"{sub.name}/" not in listed:
+                problems.append(f"{name}/{sub.name}/ is not in {name}/README.md")
         for file in sorted(folder.iterdir()):
             if not file.is_file() or file.suffix not in {".py", ".ts", ".tsx"}:
                 continue
