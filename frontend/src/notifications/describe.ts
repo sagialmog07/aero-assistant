@@ -84,6 +84,7 @@ const KINDS: Record<string, (params: Params) => Described> = {
         : `החילוף אושר: מישהו/י יחליף אתכם במשמרת ${shift(p)}`,
   }),
   swap_declined: (p) => ({ text: `החילוף במשמרת ${shift(p)} אושר עם מתנדב/ת אחר/ת` }),
+  agent_action_waiting: () => ({ text: "סוכן מחכה לאישור שלכם", to: "/approvals" }),
   roster_changed: (p) => ({ text: `השיבוץ השתנה במשמרת: ${shift(p)}` }),
 };
 

@@ -70,7 +70,7 @@ def publish_week(session: Session, manager: Employee, week_start: date) -> Roste
             published_at=now,
             published_by_id=manager.id,
             schedule_run_id=run_id,
-            roster=_copy_of(session, week_start),
+            roster=week_copy(session, week_start),
         )
     )
     audit.record(
@@ -85,9 +85,9 @@ def publish_week(session: Session, manager: Employee, week_start: date) -> Roste
     return publication
 
 
-def _copy_of(session: Session, week_start: date) -> list[dict[str, Any]]:
-    """The week's shifts, who is on each position and which positions are empty. People are
-    kept by id: they are deactivated and never deleted.
+def week_copy(session: Session, week_start: date) -> list[dict[str, Any]]:
+    """The week as a publish would record it now: its shifts, who is on each position and
+    which positions are empty. People are kept by id: they are deactivated and never deleted.
     """
     shifts: list[ShiftDemand] = week_shifts_public(session, week_start)
     query = select(Assignment).where(Assignment.shift_demand_id.in_([s.id for s in shifts]))

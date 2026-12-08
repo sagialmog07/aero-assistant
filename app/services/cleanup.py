@@ -17,6 +17,7 @@ from sqlalchemy.sql.dml import Delete
 from app import local_time
 from app.models import (
     Absence,
+    AgentAction,
     AgentGrant,
     AgentRequest,
     AgentToken,
@@ -37,7 +38,7 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import agent_access, drafts, jobs
+from app.services import agent_access, agent_actions, drafts, jobs
 from app.services.rostering import swap_close
 
 JOB = "nightly_cleanup"
@@ -113,6 +114,10 @@ def remove_old_data(session: Session) -> dict[str, int]:
             delete(AuditEntry).where(AuditEntry.at < func.now() - text("interval '2 years'")),
         ),
         ("sessions", delete(UserSession).where(UserSession.last_used_at < now - UNUSED_SESSION)),
+        (
+            "agent actions",
+            delete(AgentAction).where(AgentAction.expires_at <= now - agent_actions.KEPT),
+        ),
         ("agent tokens", delete(AgentToken).where(AgentToken.expires_at <= now)),
         (
             "unanswered agent requests",

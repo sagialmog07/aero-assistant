@@ -5,7 +5,7 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | File | What it is |
 |---|---|
 | `account.py` | `UserAccount`: login details. Pending until a general manager approves it, which creates the employee. |
-| `agent.py` | Agents people connect to act for them over MCP (D22). |
+| `agent.py` | Agents people connect to act for them over MCP (D22), and `AgentAction`: what one asked that waits for approval. |
 | `assignment.py` | `Assignment`: a person on a roster slot. The database rejects two overlapping assignments for one person. |
 | `audit.py` | `AuditEntry`: the security audit log. Rows are only added. |
 | `availability.py` | What an employee tells the system about their week: constraints and preferences. |

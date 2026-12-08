@@ -12,9 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app import local_time
 from app.main import app
-from app.models import Employee, PermissionRole, UserAccount
-from app.services import agent_access
+from app.models import AgentAction, ApprovalStatus, Employee, PermissionRole, UserAccount
+from app.services import agent_access, agent_actions
 from tests.test_users_api import MANAGER_REQUESTS, log_in, new_client, new_user
 
 Route = tuple[str, str]
@@ -60,11 +61,14 @@ ANY_USER: set[Route] = {
     ("POST", "/agents/requests/read"),
     ("POST", "/agents/requests/approve"),
     ("POST", "/agents/requests/deny"),
+    ("GET", "/agent-actions"),
 }
 # The record's owner and general managers. Anyone else gets "not found".
 OWNER_OR_MANAGER: set[Route] = {
     ("POST", "/auth/devices/{device_id}/logout"),  # the owner only
     ("POST", "/agents/{agent_id}/disconnect"),  # the owner only
+    ("POST", "/agent-actions/{action_id}/approve"),  # the owner only
+    ("POST", "/agent-actions/{action_id}/reject"),  # the owner only
     ("GET", "/employees/{employee_id}/weeks/{week_start}"),
     ("PUT", "/employees/{employee_id}/weeks/{week_start}/desired-shifts"),
     ("POST", "/constraints"),
@@ -121,6 +125,7 @@ def url_of(path: str) -> str:
         "site",
         "tool",
         "agent",
+        "action",
         "draft",
         "request",
     ]
@@ -222,6 +227,22 @@ def connected_agent(session: Session, account: UserAccount) -> int:
     return request.grant_id
 
 
+def waiting_action(session: Session, account: UserAccount, grant_id: int) -> int:
+    """A row as if this worker's agent had asked for something."""
+    now = local_time.now()
+    action = AgentAction(
+        grant_id=grant_id,
+        kind="publish_week",
+        arguments={"week_start": WEEK},
+        status=ApprovalStatus.PENDING,
+        created_at=now,
+        expires_at=now + agent_actions.LIFETIME,
+    )
+    session.add(action)
+    session.commit()
+    return action.id
+
+
 def test_a_worker_cannot_reach_another_workers_records(
     dana: tuple[TestClient, UserAccount],
     noa: tuple[TestClient, UserAccount],
@@ -234,6 +255,7 @@ def test_a_worker_cannot_reach_another_workers_records(
     absence = owner.post("/absences", json=CONSTRAINT).json()
     [device] = owner.get("/auth/devices").json()
     agent_id = connected_agent(session, account)
+    waiting = waiting_action(session, account, agent_id)
     before = owner.get(f"/me/weeks/{WEEK}").json()
     person = account.employee_id
     theirs = {"employee_id": person}
@@ -241,6 +263,8 @@ def test_a_worker_cannot_reach_another_workers_records(
     attempts: list[tuple[str, str, dict[str, Any] | None]] = [
         ("POST", f"/auth/devices/{device['id']}/logout", None),
         ("POST", f"/agents/{agent_id}/disconnect", {}),
+        ("POST", f"/agent-actions/{waiting}/approve", {"fingerprint": "0" * 64}),
+        ("POST", f"/agent-actions/{waiting}/reject", {}),
         ("GET", f"/employees/{person}/weeks/{WEEK}", None),
         ("PUT", f"/employees/{person}/weeks/{WEEK}/desired-shifts", {"count": 1, "version": None}),
         ("POST", "/constraints", CONSTRAINT | theirs),

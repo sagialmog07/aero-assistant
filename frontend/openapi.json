@@ -91,35 +91,6 @@
         "title": "ApplyOption",
         "type": "object"
       },
-      "Approval": {
-        "additionalProperties": false,
-        "properties": {
-          "confirm_short_break": {
-            "default": false,
-            "title": "Confirm Short Break",
-            "type": "boolean"
-          },
-          "confirm_unavailable": {
-            "default": false,
-            "title": "Confirm Unavailable",
-            "type": "boolean"
-          },
-          "employee_id": {
-            "title": "Employee Id",
-            "type": "integer"
-          },
-          "worker_agreed": {
-            "default": false,
-            "title": "Worker Agreed",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "employee_id"
-        ],
-        "title": "Approval",
-        "type": "object"
-      },
       "ApprovalRequest": {
         "description": "What the manager fills in. The fields of `accounts.EmployeeDetails`.",
         "properties": {
@@ -5851,6 +5822,73 @@
         "title": "VersionShift",
         "type": "object"
       },
+      "WaitingAction": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "address",
+          "title",
+          "lines",
+          "fingerprint",
+          "requested_at",
+          "expires_at"
+        ],
+        "title": "WaitingAction",
+        "type": "object"
+      },
       "WarningsOut": {
         "properties": {
           "missing_drivers": {
@@ -6082,6 +6120,21 @@
         "title": "WeekStatusOut",
         "type": "object"
       },
+      "app__api__agent_actions__Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint"
+        ],
+        "title": "Approval",
+        "type": "object"
+      },
       "app__api__availability__AbsenceOut": {
         "description": "An approved absence from the calendar. Changed only there.",
         "properties": {
@@ -6206,6 +6259,35 @@
           "next_after_id"
         ],
         "title": "PendingPage",
+        "type": "object"
+      },
+      "app__api__swaps__Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_short_break": {
+            "default": false,
+            "title": "Confirm Short Break",
+            "type": "boolean"
+          },
+          "confirm_unavailable": {
+            "default": false,
+            "title": "Confirm Unavailable",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "worker_agreed": {
+            "default": false,
+            "title": "Worker Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "Approval",
         "type": "object"
       },
       "app__api__vehicles__PendingPage": {
@@ -6561,6 +6643,172 @@
         "summary": "Reject Absence",
         "tags": [
           "managers"
+        ]
+      }
+    },
+    "/agent-actions": {
+      "get": {
+        "description": "The caller's waiting actions, oldest first: never more than 20.",
+        "operationId": "waiting_actions_agent_actions_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingAction"
+                  },
+                  "title": "Response Waiting Actions Agent Actions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Waiting Actions",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-actions/{action_id}/approve": {
+      "post": {
+        "operationId": "approve_action_agent_actions__action_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "title": "Action Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__agent_actions__Approval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Action",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-actions/{action_id}/reject": {
+      "post": {
+        "operationId": "reject_action_agent_actions__action_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "title": "Action Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Action",
+        "tags": [
+          "agents"
         ]
       }
     },
@@ -11178,7 +11426,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Approval"
+                "$ref": "#/components/schemas/app__api__swaps__Approval"
               }
             }
           },
