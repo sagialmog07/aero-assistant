@@ -1,0 +1,49 @@
+# Feature map
+
+Where the code of each topic lives. Find your topic, then open the files in the order shown: table, rules, request, screen, test. Every path below is checked by `tests/test_docs_map.py`, so a renamed file cannot leave a stale row. For the reasons behind a topic see `decisions.md` (the D numbers), for its behavior `spec.md`.
+
+Each folder also has a `README.md` listing every file in it with one line.
+
+| Topic | Tables (`app/models`) | Rules (`app/services`) | Requests (`app/api`) | Screens (`frontend/src`) | Tests |
+|---|---|---|---|---|---|
+| **Sign-up, login, passwords** | `account.py`, `session.py`, `limits.py` | `accounts.py`, `auth.py`, `passwords.py`, `sessions.py`, `login_limit.py`, `signup_limit.py`, `address_limit.py` | `auth.py`, `deps.py`, `users.py` | `auth/LoginPage.tsx`, `auth/SignupPage.tsx`, `pages/SignupsPage.tsx` | `tests/test_accounts.py`, `tests/test_auth_api.py`, `tests/test_passwords.py` |
+| **Employees and permissions** | `employee.py` | `employees.py`, `permissions.py`, `approvals.py` | `employees.py` | `pages/UsersPage.tsx`, `pages/ProfilePage.tsx` | `tests/test_employee.py`, `tests/test_permissions.py`, `tests/test_employees_api.py` |
+| **Tools and certifications** | `tool.py`, `employee.py` | `tools.py`, `certifications.py` | `tools.py`, `certifications.py` | `pages/ToolsPage.tsx`, `pages/CertificationBoxes.tsx` | `tests/test_tools.py`, `tests/test_tool_certifications.py` |
+| **Weekly constraints and preferences** | `availability.py`, `submission.py` | `constraints.py`, `submissions.py`, `weeks.py`, `open_days.py`, `needed_days.py`, `limiting_employees.py`, `deadline_notices.py` | `availability.py` | `pages/MyWeekPage.tsx`, `pages/WeekConstraintsPage.tsx`, `weeks/ConstraintFormModal.tsx` | `tests/test_constraints.py`, `tests/test_submissions.py`, `tests/test_availability_api.py` |
+| **Shifts and demand** | `shift.py`, `shift_type.py`, `site.py` | `shifts.py`, `shift_changes.py`, `shift_types.py`, `sites.py`, `missions.py` | `shifts.py`, `shift_types.py`, `sites.py` | `pages/WeekDemandPage.tsx`, `weeks/ShiftFormModal.tsx`, `pages/ShiftTypesPage.tsx`, `pages/SitesPage.tsx` | `tests/test_shift.py`, `tests/test_shifts_api.py`, `tests/test_shift_changes_api.py` |
+| **Scheduling (the algorithm)** | `schedule.py`, `priority.py` | `scheduling.py`, `priorities.py`, `roster_options.py`, `shortfalls.py` | `scheduling.py`, `priorities.py` | `weeks/RunScheduler.tsx`, `weeks/OptionCard.tsx`, `weeks/Priorities.tsx` | `tests/test_scheduler_engine.py`, `tests/test_scheduling.py`, `tests/test_cpsat.py` |
+| **Manual assignment** | `assignment.py` | `assignments.py`, `available.py` | `shifts.py` | `weeks/AssignModal.tsx`, `weeks/Candidates.tsx` | `tests/test_assignment.py`, `tests/test_assignment_api.py` |
+| **Drafts** | `draft.py` | `drafts.py` | `drafts.py` | `weeks/Drafts.tsx`, `weeks/DraftCard.tsx` | `tests/test_drafts.py`, `tests/test_drafts_api.py` |
+| **Warnings on a roster** | none | `roster_warnings.py` | `scheduling.py` | `weeks/WarningsPanel.tsx` | `tests/test_roster_warnings.py` |
+| **Publication** | `publication.py` | `publication.py`, `roster_notices.py` | `publication.py` | `pages/PublishedRosterPage.tsx`, `weeks/PublicationVersions.tsx`, `pages/MyShiftsPage.tsx` | `tests/test_publication_api.py`, `tests/test_publication_versions.py` |
+| **Cancelling a shift** (D25) | `shift.py` | `shifts.py` | `shifts.py` | `weeks/Cancellation.tsx`, `weeks/cancelText.ts` | `tests/test_shifts_api.py` |
+| **Scramble shift** (D26) | `shift.py` | `scramble.py`, `available.py` | `shifts.py` | `weeks/ScrambleBadge.tsx`, `weeks/ScrambleFree.tsx` | `tests/test_scramble.py` |
+| **Swap request** (D28) | `swap.py` | `swaps.py`, `swap_close.py` | `swaps.py` | `pages/SwapsPage.tsx`, `swaps/AskSwapModal.tsx`, `swaps/SwapBadge.tsx` | `tests/test_swaps.py`, `frontend/src/pages/swaps.test.tsx` |
+| **Notifications and phone push** | `jobs.py`, `push.py` | `notifications.py`, `push.py`, `jobs.py`, `reminders.py`, `devices.py` | `notifications.py`, `push.py` | `notifications/NotificationBell.tsx`, `notifications/describe.ts`, `pages/NotificationsPage.tsx` | `tests/test_jobs.py`, `tests/test_push.py`, `tests/test_notices.py` |
+| **Calendar and absences** | `calendar.py` | `calendar.py` | `calendar.py` | `calendar/MonthView.tsx`, `pages/CalendarPage.tsx` | `tests/test_calendar.py`, `tests/test_calendar_api.py` |
+| **Vehicles and kilometers** | `vehicle.py` | `vehicles.py` | `vehicles.py` | `pages/VehiclesPage.tsx`, `weeks/VehicleRows.tsx` | `tests/test_vehicle.py`, `tests/test_vehicle_service.py`, `tests/test_vehicles_api.py` |
+| **Audit log and security** | `audit.py` | `audit.py`, `cleanup.py` | `audit.py`, `protection.py`, `security_headers.py`, `errors.py` | `pages/AuditLogPage.tsx`, `api/messages.ts` | `tests/test_audit.py`, `tests/test_protection.py`, `tests/test_hacker_checklist.py`, `tests/test_access.py` |
+| **A person's own agent** (D22) | `agent.py` | `agent_access.py` | `agents.py` | `auth/ConnectAgentPage.tsx`, `pages/ConnectedAgents.tsx` | `tests/test_agents.py` |
+| **Staffing suggestions** (optional, D10) | none | `app/features/staffing_suggestions/` | `app/features/staffing_suggestions/api.py` | none | `tests/features/staffing_suggestions/` |
+| **Shift report as a PDF** | none (stays on the device) | none | none | `pages/ShiftReportPage.tsx`, `reports/render.ts`, `reports/pdf.ts` | `frontend/src/reports/report.test.tsx` |
+
+A file name without a folder is in the folder of its column (`app/models`, `app/services`, `app/api`, `frontend/src`, `tests`). A path that starts with `app/`, `tests/` or `frontend/` is complete.
+
+## Where things that are not a topic live
+
+| What | Where |
+|---|---|
+| Building the app, connecting every part | `app/main.py`, `app/serve.py` |
+| Settings from the environment | `app/config.py` |
+| Database engine and constraint naming | `app/db.py` |
+| "Now" and the Israeli week | `app/local_time.py` |
+| Commands a person runs on the server | `app/cli.py` |
+| Made-up demonstration data | `app/demo.py` |
+| Schema changes | `migrations/versions/` |
+| The shared error format and Hebrew messages | `app/api/errors.py`, `frontend/src/api/messages.ts` |
+| The typed client for the server | `frontend/src/api/client.ts`, generated `frontend/src/api/schema.d.ts` |
+| The side menu and the frame after login | `frontend/src/layout/Shell.tsx`, `frontend/src/layout/menu.ts` |
+| Routes | `frontend/src/routes.tsx` |
+| Test helpers: rendering the app, a fake server | `frontend/src/test/render.tsx` |
+| End-to-end tests in a real browser | `frontend/e2e/` |
+| Brand: logo, loading animation, screen transition | `frontend/src/brand/` |
