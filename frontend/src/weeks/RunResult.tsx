@@ -26,7 +26,7 @@ export function RunResult({
         </Badge>
         {result.timed_out && (
           <Badge color="orange" size="lg">
-            הופסק בזמן
+            לא הוכח שזה המקסימום
           </Badge>
         )}
       </Group>

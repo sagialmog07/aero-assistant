@@ -136,4 +136,8 @@ class Result:
     missing: tuple[Missing, ...] = ()
     # Assignments on a day the person preferred.
     preferred_days_honored: int = 0
+    # The roster may not fill as much as the rules allow: say so to the manager.
     timed_out: bool = False
+    # The clock, not the amount of work, ended something, so running the same input again
+    # may give another roster.
+    cut_by_clock: bool = False

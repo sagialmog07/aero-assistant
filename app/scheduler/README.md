@@ -1,9 +1,12 @@
 # Scheduler
 
-The scheduling algorithm on plain data: dataclasses in, dataclasses out. It imports nothing else from `app`, so it is tested without a database and the CP-SAT comparison (`comparison/`) can share its input. The order is: the hardest position first (greedy), then a repair step that fills what is still missing (D2).
+The scheduling algorithm on plain data: dataclasses in, dataclasses out. It imports nothing else from `app`, so it is tested without a database.
+
+The app uses `exact.py` (D30): it fills as many positions as possible, then as many lead positions, then shares shifts evenly near what people asked for, and only then looks at wishes. The greedy runs first, as its starting point and fallback. Start with `rules.py`, then `exact.py`.
 
 | File | What it is |
 |---|---|
+| `exact.py` | The weekly roster solved exactly with OR-Tools CP-SAT: what the app uses (D30). |
 | `greedy.py` | Greedy scheduling with a priority queue: the hardest position first (D2). |
 | `priorities.py` | The coordinator's weekly priorities, as step 2 of the order of choice (D17, D18). |
 | `problem.py` | What the scheduler is given and what it returns. Plain values only. |

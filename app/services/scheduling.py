@@ -50,7 +50,7 @@ from app.models import (
     ScheduleRun,
     ShiftDemand,
 )
-from app.scheduler.greedy import solve
+from app.scheduler.exact import solve
 from app.scheduler.problem import Period, Person, Priority, Problem, Result, Slot
 from app.scheduler.rules import FULL_BREAK, certified
 from app.services import audit
@@ -144,7 +144,7 @@ def save_run(session: Session, manager: Employee, prepared: Prepared, result: Re
     run = ScheduleRun(
         week_start=week_start,
         seed=seed,
-        algorithm=Algorithm.GREEDY,
+        algorithm=Algorithm.EXACT,
         run_by_id=manager.id,
         ran_at=local_time.now(),
         filled_count=len(result.assignments),

@@ -3,7 +3,8 @@
     "schemas": {
       "Algorithm": {
         "enum": [
-          "greedy"
+          "greedy",
+          "exact"
         ],
         "title": "Algorithm",
         "type": "string"

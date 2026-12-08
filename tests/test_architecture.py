@@ -114,8 +114,10 @@ def test_each_listed_feature_installs_itself(monkeypatch: pytest.MonkeyPatch) ->
     assert installed == [app]
 
 
-def test_the_app_never_needs_the_comparison_solver() -> None:
-    """OR-Tools is a development dependency and is not in the production image (D12)."""
+def test_only_the_exact_scheduler_uses_the_solver_library() -> None:
+    """OR-Tools is large, so one module owns it (D30); the app never needs `comparison`."""
     for path in APP.rglob("*.py"):
         text = path.read_text()
-        assert not re.search(r"^\s*(from|import)\s+(ortools|comparison)\b", text, re.M), path
+        assert not re.search(r"^\s*(from|import)\s+comparison\b", text, re.M), path
+        if path != APP / "scheduler" / "exact.py":
+            assert not re.search(r"^\s*(from|import)\s+ortools\b", text, re.M), path

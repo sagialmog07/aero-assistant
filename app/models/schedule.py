@@ -11,7 +11,8 @@ from app.models.common import text_enum
 
 
 class Algorithm(StrEnum):
-    GREEDY = "greedy"
+    GREEDY = "greedy"  # runs from before D30
+    EXACT = "exact"
 
 
 class ScheduleRun(Base):

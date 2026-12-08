@@ -411,3 +411,17 @@ Tracked in section 4 of `docs/spec.md`.
 - **Not measured:** a first request that wakes the web service (D21 expects about a minute), and the screens after login (`runbook.md`, "Waiting for the owner").
 - **The database is close:** in five pairs of requests in a row, the one with a query was at most 0.03 s slower than the one without. That fits both being in Frankfurt; the owner still confirms the database's region.
 - **Done about it:** nothing. A warm page is fast enough for a demonstration, and the slow first request is accepted (D21).
+
+## D30. The roster is solved exactly: positions first, then leads, then what people asked for
+
+**Decided:** 2026-12-08, by the owner. Replaces D2's choice of the greedy for the app and D17's order of choice.
+
+- **The requirement:** every run fills the most positions the hard rules allow. Falling short on preferences is acceptable; falling short on positions is not.
+- **Why the greedy could not:** it never takes a choice back, and its repair never empties a filled position. In a week of four shifts it filled two where three fit (`tests/test_scheduler_exact.py`). On made-up weeks the best of three options left positions empty that could have been filled in 3% of ordinary weeks, 19% of short ones and 35% of large ones; trying 200 seeds recovered few of them.
+- **So:** OR-Tools CP-SAT solves the week in stages (`app/scheduler/exact.py`). The problem is NP-hard in general, so an exact solver is the way to a guarantee. Finding the maximum was proven on every week measured, in under 0.6 s even at twice the department's size.
+- **The order:** positions; lead positions; everyone evenly near the number of shifts they asked for (least sum of squared shortfalls); vehicles with a driver; weekly priorities; contracts; preferred days; second drivers; a seeded draw. Fairness replaces D17's sharing by contract: the contract is now a later wish.
+- **Honest when unsure:** if the first two stages are not proven in time, the run is marked and the screen says the maximum was not proven.
+- **The time limit is 60 seconds** (was 10). A developer's Mac needs a few seconds for a large week. In the production image limited like free staging (512 MB, a tenth of a CPU), a large week proved its positions in under 10 seconds but needed about a minute for the wishes. There, fewer than three options may be offered, and applying one that the clock cut may ask to compute again. A smaller budget for wishes was rejected: missing drivers rose from 1.1 to 6.1 a week.
+- **Repeatable:** one worker, a fixed seed, and limits counted in the solver's work units, so applying an option gives the roster that was shown.
+- **Cost:** OR-Tools joins the production dependencies. Importing it takes about 70 MB, and a large week peaked around 200 MB on a developer's Mac; free staging has 512 MB, of which the scheduler peaked at 104 MB in a limited container. To be measured on staging itself.
+- **Kept:** the greedy, as the solver's starting roster and the answer if the solver finds nothing; its helpers also answer "who could take this position".
