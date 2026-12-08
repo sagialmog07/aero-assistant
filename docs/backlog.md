@@ -291,6 +291,6 @@ Done means:
 - [x] `docs/feature-map.md`: for each topic, its tables, rules, requests, screens and tests
 - [x] A `README.md` in the large folders listing every file with one line
 - [x] A test that fails when the map names a file that does not exist, or a folder README misses a file (`tests/test_docs_map.py`)
-- [ ] Group `app/services` by topic, one topic per PR, with the full tests after each (done: `limits/`, `people/`; next: shifts, planning, notifications)
+- [ ] Group `app/services` by topic, one topic per PR, with the full tests after each (done: `limits/`, `people/`, `rostering/`; next: planning, notifications)
 - [ ] Group `app/api` the same way, once the services are done
 - [ ] Group `frontend/src/pages` by who uses the screen (managers, mine, shared), one group per PR

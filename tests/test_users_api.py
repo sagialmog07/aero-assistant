@@ -14,8 +14,8 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.main import app
 from app.models import Employee, PermissionRole, Tool, UserAccount, UserSession
-from app.services import assignments, shifts
 from app.services.people import accounts
+from app.services.rostering import assignments, shifts
 from tests.factories import SHIFT_CAR_ID, TOOL_2C, certifications, flies, make_employee
 
 PASSWORD = "Correct-horse"

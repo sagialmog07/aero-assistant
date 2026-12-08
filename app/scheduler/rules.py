@@ -1,5 +1,5 @@
 """The hard rules about one person and one position, shared by the scheduler and by a
-manager's manual assignment (`app/services/assignments.py`), so the two cannot disagree.
+manager's manual assignment (`app/services/rostering/assignments.py`), so the two cannot disagree.
 """
 
 from collections.abc import Sequence

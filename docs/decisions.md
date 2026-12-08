@@ -367,7 +367,7 @@ Tracked in section 4 of `docs/spec.md`.
 
 - **A flag on the shift, with the same rules as any shift.** `is_scramble` only decides who is told and shows a badge. Assignment, constraints and publication work as before.
 - **Told at once, to those who fit:** everyone who could fill a position nobody holds (certified for the tool in that job role, lead flag for the lead position), constraints or not (the person may still be able to come). Not those who fit no empty position, the departed, general managers or the creator. Nothing for a shift that has started. A shift that becomes a scramble tells once; saving it again tells nobody.
-- **The list of who is free is a core service** (`app/services/available.py`), moved out of the staffing add-on, so the add-on calls the core and not the other way round (D10, D12). It reads the people once for a whole shift.
+- **The list of who is free is a core service** (`app/services/rostering/available.py`), moved out of the staffing add-on, so the add-on calls the core and not the other way round (D10, D12). It reads the people once for a whole shift.
 - **No phone numbers in the app.** The coordinator rings from her own phone, then assigns here. Storing numbers would be a separate decision.
 - **Rules out:** assigning automatically, and telling people by who is *free* (that would hide the shift from those who could rearrange their day).
 

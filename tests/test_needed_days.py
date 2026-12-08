@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, JobRole, PermissionRole
-from app.services import calendar, constraints, shifts, submissions
+from app.services import calendar, constraints, submissions
 from app.services.needed_days import Level, NeededDay, needed_days
+from app.services.rostering import shifts
 from app.services.weeks import DeadlinePassedError, WeekNotOpenError
 from tests.test_availability_api import client_for
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead

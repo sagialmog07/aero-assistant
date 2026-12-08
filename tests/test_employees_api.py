@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, RosterSlot, ShiftDemand, Tool, UserAccount
-from app.services import assignments, shift_changes
 from app.services.people import accounts, certifications, employees
 from app.services.people.certifications import Grant
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import assignments, shift_changes
 from tests.factories import FLAGS, TOOL_3B, changed_profile, holds
 from tests.test_users_api import NEW_SHIFT, PASSWORD, log_in, new_client, new_user
 

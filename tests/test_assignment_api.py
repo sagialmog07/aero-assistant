@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Assignment, AuditEntry, Employee, PermissionRole, RosterSlot
-from app.services import assignments, audit, calendar, constraints
+from app.services import audit, calendar, constraints
+from app.services.rostering import assignments
 from tests.factories import TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user

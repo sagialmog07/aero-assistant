@@ -52,15 +52,15 @@ from app.services import (
     scheduling,
     shortfalls,
 )
-from app.services.assignments import (
+from app.services.people.permissions import require_manager
+from app.services.roster_notices import rosters_changed
+from app.services.rostering.assignments import (
     ShortBreak,
     find_conflicts,
     is_qualified,
     new_assignment,
     record_roster_change,
 )
-from app.services.people.permissions import require_manager
-from app.services.roster_notices import rosters_changed
 from app.services.submissions import week_entries
 from app.services.weeks import require_week_start
 
@@ -523,7 +523,7 @@ def _may_share(
     person: Employee,
 ) -> bool:
     """Whether the lead of the other shift of the mission will still be this person, on a
-    mission that still joins the two (`services/missions.py`).
+    mission that still joins the two (`services/rostering/missions.py`).
     """
     if first_slot_id not in slots:
         return False

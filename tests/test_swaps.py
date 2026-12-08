@@ -486,7 +486,7 @@ def test_taking_the_asker_off_by_hand_closes_the_request(
 def test_a_shift_that_has_started_closes_the_request_and_the_nightly_run_records_it(
     session: Session, office: TestClient, crew: Crew, set_now: Callable[[datetime], None]
 ) -> None:
-    from app.services import swap_close
+    from app.services.rostering import swap_close
 
     request_id(crew)
     set_now(REPORT + timedelta(minutes=1))

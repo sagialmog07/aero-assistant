@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, Tool, UserAccount, Vehicle
-from app.services import shifts, vehicles
+from app.services import vehicles
+from app.services.rostering import shifts
 from tests.factories import TOOL_2C
 from tests.test_users_api import NEW_SHIFT, NEW_VEHICLE, log_in, new_client, new_user
 

@@ -19,8 +19,9 @@ from app.models import (
     ShiftDemand,
     Tool,
 )
-from app.services import assignments, calendar, constraints, shifts
+from app.services import calendar, constraints
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_2C, make_employee
 
 # A night shift in the week of 3 January, which starts on Tuesday at 22:00.

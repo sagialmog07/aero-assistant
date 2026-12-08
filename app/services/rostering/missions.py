@@ -17,14 +17,14 @@ from app.models import (
     ShiftDemand,
 )
 from app.services import audit
-from app.services.assignments import (
+from app.services.people.permissions import require_manager
+from app.services.roster_notices import roster_changed
+from app.services.rostering.assignments import (
     SlotTakenError,
     check_person,
     new_assignment,
     record_roster_change,
 )
-from app.services.people.permissions import require_manager
-from app.services.roster_notices import roster_changed
 
 
 class InvalidMissionError(Exception):

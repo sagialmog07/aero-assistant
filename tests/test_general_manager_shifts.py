@@ -18,7 +18,6 @@ from app.models import (
     WeeklySubmission,
 )
 from app.services import (
-    assignments,
     constraints,
     priorities,
     roster_warnings,
@@ -26,6 +25,7 @@ from app.services import (
     shortfalls,
     submissions,
 )
+from app.services.rostering import assignments
 from tests.factories import TOOL_2C
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 

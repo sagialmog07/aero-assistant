@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Assignment, DriverLicense, Employee, PermissionRole, UserAccount
 from app.services import audit
-from app.services.assignments import remove_future_assignments
 from app.services.limits.login_limit import clear_attempts, count_attempt, forget_attempts
 from app.services.limits.signup_limit import take_place
 from app.services.notifications import manager_ids, notify
@@ -22,6 +21,7 @@ from app.services.people.certifications import Grant
 from app.services.people.passwords import WeakPasswordError, hash_password, verify_password
 from app.services.people.permissions import require_manager
 from app.services.people.sessions import revoke_all
+from app.services.rostering.assignments import remove_future_assignments
 
 # The terms of use shown at sign-up (frontend/src/auth/terms.ts). Change both together.
 TERMS_VERSION = "2026-12-03"

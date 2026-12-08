@@ -10,16 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, Notification, PermissionRole, ShiftDemand, VehicleLicense
-from app.services import (
-    assignments,
-    calendar,
-    publication,
-    scheduling,
-    shift_changes,
-    shifts,
-    vehicles,
-)
+from app.services import calendar, publication, scheduling, vehicles
 from app.services.people import accounts
+from app.services.rostering import assignments, shift_changes, shifts
 from tests.approvals import approve_all
 from tests.factories import TOOL_2C
 from tests.test_missions import make_shift, slot_of

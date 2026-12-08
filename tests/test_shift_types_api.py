@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, ShiftDemand, ShiftType, Tool
-from app.services import shift_types, shifts
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import shift_types, shifts
 from tests.factories import TOOL_3B
 from tests.test_users_api import SHIFT_TYPE, log_in, new_client, new_user
 

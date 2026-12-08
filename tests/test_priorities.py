@@ -20,9 +20,10 @@ from app.models import (
     SchedulePriority,
     ShiftDemand,
 )
-from app.services import assignments, constraints, priorities, scheduling, shifts, submissions
+from app.services import constraints, priorities, scheduling, submissions
 from app.services.people.permissions import NotAManagerError
 from app.services.priorities import PriorityReason as Reason
+from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead, roster
 from tests.test_users_api import log_in, new_client, new_user

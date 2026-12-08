@@ -19,16 +19,9 @@ from app.models import (
     RosterPublication,
     ShiftDemand,
 )
-from app.services import (
-    assignments,
-    cleanup,
-    constraints,
-    publication,
-    shifts,
-    shortfalls,
-    submissions,
-)
+from app.services import cleanup, constraints, publication, shortfalls, submissions
 from app.services.people.permissions import NotAManagerError
+from app.services.rostering import assignments, shifts
 from app.services.shortfalls import Reason
 from tests.approvals import approve_all
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead
