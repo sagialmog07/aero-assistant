@@ -28,7 +28,7 @@ from enum import StrEnum
 from sqlalchemy.orm import Session
 
 from app.models import Employee, RosterSlot, ShiftDemand
-from app.scheduler.greedy import solve
+from app.scheduler.exact import solve
 from app.scheduler.problem import Problem, Result
 from app.services import priorities, roster_warnings, scheduling, shortfalls
 from app.services.people.permissions import require_manager
@@ -136,7 +136,7 @@ def generate(
                 break
             problem = replace(problem, seed=new_seed(), time_limit_seconds=left)
         result = solve(problem)
-        if result.timed_out and found:
+        if result.cut_by_clock and found:
             break  # cut short by what was left, so applying it might not repeat it
         same = _who_is_where(prepared, result)
         if same in seen:

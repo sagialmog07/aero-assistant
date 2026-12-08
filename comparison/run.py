@@ -13,16 +13,15 @@ from functools import partial
 from importlib.metadata import version
 from statistics import mean
 
-from app.scheduler import greedy
+from app.scheduler import exact, greedy
 from app.scheduler.problem import Problem, Result
-from comparison import cpsat
 from comparison.measures import Measures, measure
 from comparison.weeks import SIZES, Size, week
 
 SOLVERS: tuple[tuple[str, Callable[[Problem], Result]], ...] = (
     ("Greedy alone", partial(greedy.solve, repair=False)),
-    ("Greedy and repair (the app)", greedy.solve),
-    ("CP-SAT", cpsat.solve),
+    ("Greedy and repair", greedy.solve),
+    ("CP-SAT (the app)", exact.solve),
 )
 
 
@@ -79,7 +78,7 @@ def main(arguments: list[str] | None = None) -> None:
     print(
         f"Averages per week over {options.weeks} made-up weeks of each size; "
         f"limit {options.time_limit:g} s a week; CP-SAT {version('ortools')} with "
-        f"{cpsat.WORKERS} workers; {platform.system()} {platform.machine()}.\n"
+        f"{exact.WORKERS} worker; {platform.system()} {platform.machine()}.\n"
     )
     for size in SIZES:
         print(table(size, options.weeks, options.time_limit), end="\n\n", flush=True)

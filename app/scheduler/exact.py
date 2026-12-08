@@ -1,28 +1,36 @@
-"""The same scheduling problem, solved by OR-Tools CP-SAT.
+"""The weekly roster, solved exactly with OR-Tools CP-SAT (D30).
 
-It takes the greedy's input (`app/scheduler/problem.py`) and returns the greedy's output,
-so both can be measured the same way.
+It takes the scheduler's input (`problem.py`) and returns its output.
 
 **The model.** One yes/no variable for each (position, person) pair that could ever be
 chosen. The hard rules are constraints on them: at most one person on a position, nobody
 above the number of shifts they asked for, and never two positions without full rest
 between them. What never changes (qualified, busy, rest around shifts already held)
-decides which variables exist at all, with the same functions the greedy uses (`rules.py`).
+decides which variables exist at all, with the same functions as everywhere (`rules.py`).
 `tests/scheduler_check.py` checks the results independently.
 
-**The soft rules** are solved one stage at a time, in the order of D17: first fill as many
-positions as possible; then, keeping that, the fewest missing drivers; and so on. Each
-stage fixes its result before the next one, so a lower rule can never cost a higher one.
+**The order (D30)** is solved one stage at a time, and each stage fixes its result before
+the next, so a lower rule can never cost a higher one:
 
-**Where it differs from the greedy.** The greedy applies D17's order to one choice at a
-time. Here each rule is optimized over the whole week, which is what an optimizer is for.
-Ties are left to the solver rather than drawn.
+1. as many positions filled as possible;
+2. of those rosters, as many shift manager and technical lead positions as possible;
+3. then everyone as close as possible, and evenly, to the number of shifts they asked for;
+4. then vehicles with a driver, the weekly priorities, contracts, preferred days and
+   second drivers, and last a seeded draw between whatever is still equal.
 
-With several workers the search is not repeatable, even with the same seed. That is fine
-for a comparison; the app itself must be repeatable, and uses the greedy.
+**What is guaranteed.** Stages 1 and 2 are proven best, or the result says it was cut
+short (`timed_out`) and the screen must not present it as the best. The later stages are
+wishes: each gets a fixed amount of work and keeps the best it found.
+
+**Repeatable.** One worker, a fixed seed, and limits counted in the solver's own units of
+work instead of seconds, so the same input and seed give the same roster. The clock is only
+a safety net, and a run it stopped is marked `cut_by_clock`.
+
+The greedy (`greedy.py`) runs first: it is the solver's starting point, and the answer if
+the solver finds nothing in time.
 """
 
-import math
+import random
 import time
 from collections import defaultdict
 from collections.abc import Callable
@@ -31,6 +39,7 @@ from itertools import combinations
 
 from ortools.sat.python import cp_model
 
+from app.scheduler import greedy
 from app.scheduler.problem import (
     CERTIFIED_ON_SHIFT,
     NOT_DAYS_IN_A_ROW,
@@ -44,10 +53,12 @@ from app.scheduler.problem import (
 )
 from app.scheduler.rules import can_drive, certified, fits, rested
 
-WORKERS = 8
-# Every stage gets at least this long, so that a tiny remainder of the limit still lets
-# the solver confirm the roster it already has.
-_LEAST_SECONDS = 0.05
+# One worker: several search in an order that differs between runs.
+WORKERS = 1
+# The work each wish stage may do, in CP-SAT's deterministic units (roughly seconds).
+_WISH_WORK = 0.5
+# The same for the two stages that must be proven. Far above what a real week needs.
+_PROOF_WORK = 20.0
 
 
 class _Model:
@@ -89,6 +100,38 @@ class _Model:
 
     def filled(self) -> tuple[cp_model.LinearExprT, bool]:
         return sum(self.x.values()), True
+
+    def leads(self) -> tuple[cp_model.LinearExprT, bool]:
+        """Shift manager and technical lead positions filled."""
+        lead = {slot.id for slot in self.slots if slot.is_lead}
+        return sum(var for (slot_id, _), var in self.x.items() if slot_id in lead), True
+
+    def near_asked(self) -> tuple[cp_model.LinearExprT, bool]:
+        """Everyone close to the number of shifts they asked for, and evenly.
+
+        It minimizes the sum of the squares of what each person is short, so two people
+        short by one shift each (1 + 1) beat one person short by two (4). Written as a
+        gain per shift: with `short` still missing, one more shift lowers the square by
+        `2 * short - 1`, so the gains fall and the solver takes them in order.
+        """
+        gains = []
+        for person_id, chosen in self.of_person.items():
+            person = self.people[person_id]
+            short = person.cap - person.already
+            steps = []
+            for taken in range(min(short, len(chosen))):
+                step = self.model.new_bool_var(f"asked{person_id}_{taken}")
+                steps.append(step)
+                gains.append((2 * (short - taken) - 1) * step)
+            self.model.add(sum(steps) == sum(var for _, var in chosen))
+            for lower, higher in zip(steps, steps[1:], strict=False):
+                self.model.add(lower >= higher)
+        return sum(gains), True
+
+    def seeded_draw(self) -> tuple[cp_model.LinearExprT, bool]:
+        """Between rosters equal in everything, a random choice that the seed repeats."""
+        rng = random.Random(self.problem.seed)
+        return sum(rng.randrange(100) * var for _, var in sorted(self.x.items())), True
 
     def covered_vehicles(self) -> tuple[cp_model.LinearExprT, bool]:
         """Vehicles that have a driver, one person each (`rules.driver_shortage`)."""
@@ -204,50 +247,37 @@ class _Model:
                 counted.append(drivers)
         return sum(counted), True
 
-    def shares(self) -> tuple[cp_model.LinearExprT, bool]:
-        """Fairness (D17 steps 3 and 6): each further shift costs the holder's load before
-        it, `(held - contract) / contract`, so the next one is cheapest for whoever has
-        the smallest share. The costs rise, so the solver takes them in order.
-        """
-        contracts = [max(p.contract, 1) for p in self.people.values()]
-        scale = math.lcm(*contracts) if contracts else 1
-        costs = []
-        for person_id, chosen in self.of_person.items():
-            person = self.people[person_id]
-            steps = []
-            for held in range(person.already, min(person.cap, person.already + len(chosen))):
-                step = self.model.new_bool_var(f"step{person_id}_{held}")
-                steps.append(step)
-                costs.append((held - person.contract) * (scale // max(person.contract, 1)) * step)
-            self.model.add(sum(steps) == sum(var for _, var in chosen))
-            for lower, higher in zip(steps, steps[1:], strict=False):
-                self.model.add(lower >= higher)
-        return sum(costs), False
-
 
 def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Result:
-    """Fill as many positions as possible, then follow D17, within the time limit.
+    """Fill as many positions as possible, then follow D30, within the time limit.
 
-    `timed_out` means the limit ended the search before every stage was proven best. The
-    roster returned is still within the hard rules.
+    `timed_out` means the roster may not be the best on positions or leads; `cut_by_clock`
+    that the clock ended some stage. The roster is within the hard rules either way.
     """
     deadline = clock() + problem.time_limit_seconds
+    start = greedy.solve(problem, clock)
+    placed = dict(start.assignments)
     built = _Model(problem)
+    if not built.x:
+        return _result(problem, {}, False)
     stages = (
         built.filled,
+        built.leads,
+        built.near_asked,
         built.covered_vehicles,
         built.priorities,
         built.toward_contracts,
         built.preferred_days,
         built.second_drivers,
-        built.shares,
+        built.seeded_draw,
     )
-    placed: dict[int, int] = {}
-    timed_out = False
-    for stage in stages:
+    timed_out = cut_by_clock = False
+    for number, stage in enumerate(stages):
+        proof = number < 2
         remaining = deadline - clock()
         if remaining <= 0:
-            timed_out = True
+            timed_out = timed_out or proof
+            cut_by_clock = True
             break
         expression, more_is_better = stage()
         if isinstance(expression, int):
@@ -256,29 +286,35 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
             built.model.maximize(expression)
         else:
             built.model.minimize(expression)
+        built.model.clear_hints()  # type: ignore[no-untyped-call]
+        for (slot_id, person), var in built.x.items():
+            built.model.add_hint(var, placed.get(slot_id) == person)
+        work = _PROOF_WORK if proof else _WISH_WORK
         solver = cp_model.CpSolver()
-        solver.parameters.max_time_in_seconds = max(remaining, _LEAST_SECONDS)
+        solver.parameters.max_deterministic_time = work
+        solver.parameters.max_time_in_seconds = remaining
         solver.parameters.num_workers = WORKERS
         solver.parameters.random_seed = problem.seed % 2**31
         status = solver.solve(built.model)
+        if status != cp_model.OPTIMAL:
+            timed_out = timed_out or proof
+            by_clock = solver.response_proto.deterministic_time < work * 0.99
+            cut_by_clock = cut_by_clock or by_clock
         if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-            timed_out = True  # the model always has a solution: an empty roster
-            break
-        timed_out = status != cp_model.OPTIMAL
+            if proof:
+                break
+            continue  # a wish found nothing in its work: keep the roster so far
         placed = {
             slot_id: person for (slot_id, person), var in built.x.items() if solver.value(var)
         }
         reached = int(solver.value(expression))
         built.model.add(expression >= reached if more_is_better else expression <= reached)
-        built.model.clear_hints()  # type: ignore[no-untyped-call]
-        for key, var in built.x.items():
-            built.model.add_hint(var, placed.get(key[0]) == key[1])
-        if timed_out:
-            break
-    return _result(problem, placed, timed_out)
+    return _result(problem, placed, timed_out, cut_by_clock)
 
 
-def _result(problem: Problem, placed: dict[int, int], timed_out: bool) -> Result:
+def _result(
+    problem: Problem, placed: dict[int, int], timed_out: bool, cut_by_clock: bool = False
+) -> Result:
     slots = {slot.id: slot for slot in problem.slots}
     people = {person.id: person for person in problem.people}
     held = {person.id: list(person.booked) for person in problem.people}
@@ -306,4 +342,5 @@ def _result(problem: Problem, placed: dict[int, int], timed_out: bool) -> Result
             for slot_id, person_id in placed.items()
         ),
         timed_out=timed_out,
+        cut_by_clock=cut_by_clock,
     )

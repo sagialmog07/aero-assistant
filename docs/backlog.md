@@ -294,3 +294,11 @@ Done means:
 - [ ] Group `app/services` by topic, one topic per PR, with the full tests after each (done: `limits/`, `people/`, `rostering/`; next: planning, notifications)
 - [ ] Group `app/api` the same way, once the services are done
 - [ ] Group `frontend/src/pages` by who uses the screen (managers, mine, shared), one group per PR
+
+## 19. A roster that fills the most positions (D30)
+
+Done means:
+- [x] Every run fills the most positions the hard rules allow, then the most lead positions, proven (tested against trying every roster)
+- [x] Then shifts are shared evenly near what each person asked for, then the other wishes (tested)
+- [x] The same seed gives the same roster; a run that could not prove the maximum says so (tested)
+- [ ] Time and memory of "compute options" measured on staging

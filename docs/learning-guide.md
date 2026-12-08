@@ -48,7 +48,7 @@ Then ask yourself the questions an interviewer would:
 |---|---|---|
 | The database enforces the rules too | `app/models/assignment.py` | An exclusion constraint rejects two overlapping assignments, even if the code has a bug |
 | Stale writes and concurrency | `docs/architecture.md` "Stale writes", `tests/test_stale_writes.py` | A `version` column makes the second of two edits fail with 409 instead of silently winning |
-| Hard against soft rules in the scheduler | `app/scheduler/rules.py`, `app/scheduler/greedy.py`, `decisions.md` D2 | Hard rules are never broken: a position that cannot be filled stays empty and is shown as missing |
+| Hard against soft rules in the scheduler | `app/scheduler/rules.py`, `app/scheduler/exact.py`, `decisions.md` D30 | Hard rules are never broken: a position that cannot be filled stays empty and is shown as missing |
 
 ## 5. Habits of this repository
 

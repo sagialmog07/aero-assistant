@@ -25,6 +25,7 @@ dependencies = [
     { name = "argon2-cffi" },
     { name = "fastapi" },
     { name = "mcp" },
+    { name = "ortools" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "pywebpush" },
@@ -37,7 +38,6 @@ dev = [
     { name = "httpx2" },
     { name = "hypothesis" },
     { name = "mypy" },
-    { name = "ortools" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -48,6 +48,7 @@ requires-dist = [
     { name = "argon2-cffi", specifier = ">=25.1.0" },
     { name = "fastapi" },
     { name = "mcp", specifier = ">=2.3,<3" },
+    { name = "ortools", specifier = ">=9.15.6755" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "pydantic-settings" },
     { name = "pywebpush", specifier = ">=2.5.0" },
@@ -60,7 +61,6 @@ dev = [
     { name = "httpx2", specifier = ">=2.18.0" },
     { name = "hypothesis", specifier = ">=6.170.26" },
     { name = "mypy" },
-    { name = "ortools", specifier = ">=9.15.6755" },
     { name = "pytest" },
     { name = "ruff" },
 ]

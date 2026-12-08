@@ -42,7 +42,7 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
-from app.scheduler.greedy import solve
+from app.scheduler.exact import solve
 from app.scheduler.rules import FULL_BREAK
 from app.services import (
     audit,

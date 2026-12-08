@@ -13,6 +13,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "pywebpush>=2.5.0",
     "mcp>=2.3,<3",
+    "ortools>=9.15.6755",
 ]
 
 [dependency-groups]
@@ -22,7 +23,6 @@ dev = [
     "mypy",
     "hypothesis>=6.170.26",
     "httpx2>=2.18.0",
-    "ortools>=9.15.6755",
 ]
 
 [tool.ruff]

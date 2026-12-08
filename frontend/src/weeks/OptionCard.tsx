@@ -46,7 +46,7 @@ export function OptionCard({
       <Stack gap="xs">
         <Group justify="space-between">
           <Text fw={700}>אפשרות {number}</Text>
-          {option.timed_out && <Badge color="orange">הופסק בזמן</Badge>}
+          {option.timed_out && <Badge color="orange">לא הוכח שזה המקסימום</Badge>}
         </Group>
 
         {/* At the top: the list below is long. */}

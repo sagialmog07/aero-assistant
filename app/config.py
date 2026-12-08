@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     # How many proxies in front of the app add to X-Forwarded-For. 0 ignores the header.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # After this long, a scheduler run stops and leaves the remaining positions missing.
-    scheduler_time_limit_seconds: float = Field(default=10, gt=0, le=60)
+    scheduler_time_limit_seconds: float = Field(default=60, gt=0, le=60)
 
     @field_validator("database_url", "migration_database_url", "test_database_url")
     @classmethod

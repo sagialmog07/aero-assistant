@@ -1,5 +1,4 @@
-"""Comparing the app's scheduler with OR-Tools CP-SAT (D2).
+"""Comparing the app's exact scheduler with the greedy it replaced (D2, D30).
 
-For a developer's machine only: OR-Tools is a development dependency and none of this is
-in the production image (D12). The app never imports this package.
+For a developer's machine only: none of this is in the production image.
 """

@@ -14,7 +14,7 @@ The UI is Hebrew, right-to-left. Code, identifiers, comments and commit messages
 
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2
 - Database: PostgreSQL in the cloud (Neon); a local Postgres via Docker Compose for development and tests
-- Scheduling: own greedy heuristic with a priority queue (heap), plus an OR-Tools CP-SAT solver for comparison
+- Scheduling: OR-Tools CP-SAT, solved in stages (D30); our own greedy with a priority queue is its starting point and fallback
 - Frontend: React + TypeScript + Mantine in `frontend/`, Hebrew RTL, shipped as a PWA
 - Tests: pytest (backend); Vitest and Testing Library (frontend)
 
@@ -29,7 +29,7 @@ docker compose up -d db                    # local Postgres
 uv run pytest                              # backend tests (needs the db container running)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy app tests comparison
-uv run python -m comparison.run            # greedy against CP-SAT: the table in README (D24)
+uv run python -m comparison.run            # exact solver against greedy: the table in README (D24)
 uv export --locked --all-groups --no-emit-project -o /tmp/requirements.txt && uvx pip-audit@2.10.1 --require-hashes --disable-pip -r /tmp/requirements.txt   # known vulnerabilities
 uv run uvicorn app.main:app --reload       # run the API (http://localhost:8000/health)
 uv run alembic upgrade head                # apply migrations to DATABASE_URL
@@ -97,6 +97,6 @@ npm audit --audit-level=high               # known vulnerabilities
 - Hard: no assignment during a constraint or an approved absence; the person fits the slot's role and certification; shift manager and technical lead slots are filled only by people flagged for them; every shift has exactly one of each; no overlapping shifts for one person. The only exception: a manager may approve one shared lead for the two shifts of a two-tool mission.
 - Warnings that do not block assignment (see `docs/spec.md`): drivers, too few leads, short breaks between shifts, one vehicle on two overlapping shifts.
 - A manager's manual assignment is also blocked for role, certification, lead flag and overlap; a constraint or approved absence only warns and can be confirmed.
-- Soft: desired shift count and contract type; preferred days. Preference conflicts are resolved randomly with a stored seed.
+- Order of a run (D30): the most positions filled (always, proven), then the most lead positions, then everyone evenly close to the number of shifts they asked for. Only then: vehicles with a driver, weekly priorities, contracts, preferred days, second drivers, and a draw with a stored seed.
 - When a slot cannot be filled, leave it empty and mark it missing. Never violate a hard rule to fill a slot.
-- An automatic run keeps existing assignments, never exceeds a person's requested number and never leaves less than 12 hours of rest. It stops after `SCHEDULER_TIME_LIMIT_SECONDS` (default 10).
+- An automatic run keeps existing assignments, never exceeds a person's requested number and never leaves less than 12 hours of rest. It stops after `SCHEDULER_TIME_LIMIT_SECONDS` (default 60; a normal computer needs a few seconds).
