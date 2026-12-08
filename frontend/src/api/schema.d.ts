@@ -2226,7 +2226,7 @@ export interface components {
          * Algorithm
          * @enum {string}
          */
-        Algorithm: "greedy";
+        Algorithm: "greedy" | "exact";
         /** Answer */
         Answer: {
             /** Redirect To */
