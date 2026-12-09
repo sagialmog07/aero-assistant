@@ -72,7 +72,7 @@ Rules:
 - **Names:** English in code, Hebrew in user-facing text. Error codes are short `snake_case` (`not_a_manager`); the frontend turns them into Hebrew.
 - **Every module starts with a docstring** saying what it is for. Comments explain *why*, not *what*.
 - **Permission checks run twice:** in `api/deps.py` (who may call) and in the service (so commands and jobs are checked too).
-- **Time:** always `local_time.now()`, never `datetime.now()`, so tests can fix the clock.
+- **Time:** always `local_time.now()`, never `datetime.now()`, so tests can fix the clock. Times read from the database arrive in UTC (`app/db.py`), so subtracting them gives real durations across a clock change; convert to Israel time only to name a day or show a time.
 - **Database rules first:** if the database can enforce a rule (unique, CHECK, exclusion), it does. The code checks too, so it can give a clear error.
 - **Sensitive actions** write to the audit log in the same transaction (`services/audit.py`).
 - **Text and lists** have limits: maximum lengths, pagination. A list that keeps growing takes `limit` and a cursor (`Limit` and `AfterId` in `api/inputs.py`). These come back whole, because something else bounds them: a week's shifts, view, status and warnings; a calendar range (62 days); shift types; a user's devices (100); agent actions waiting for approval (20). What one worker can create is capped (constraints per week, waiting absence requests). `tests/test_access.py` fails on a request field without a maximum.

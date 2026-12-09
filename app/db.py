@@ -1,7 +1,11 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from functools import lru_cache
+from typing import Any
 
-from sqlalchemy import Engine, MetaData, create_engine
+from psycopg.abc import Buffer
+from psycopg.types.datetime import TimestamptzBinaryLoader, TimestamptzLoader
+from sqlalchemy import Engine, MetaData, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.config import get_settings
@@ -21,6 +25,29 @@ class Base(DeclarativeBase):
     """Base class for all models. Alembic compares its metadata with the real database."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class _UtcText(TimestamptzLoader):
+    def load(self, data: Buffer) -> datetime:
+        return super().load(data).astimezone(UTC)
+
+
+class _UtcBinary(TimestamptzBinaryLoader):
+    def load(self, data: Buffer) -> datetime:
+        return super().load(data).astimezone(UTC)
+
+
+@event.listens_for(Engine, "connect")
+def _read_times_as_utc(connection: Any, _record: object) -> None:
+    """Every time read from the database arrives in UTC.
+
+    Otherwise it arrives in the server's own zone, and Python subtracts two times of one
+    named zone by the wall clock: across a clock change that is wrong by an hour, and the
+    12-hour rest rule with it. Done in the driver, not with `SET TIME ZONE`, which a
+    connection pooler would not keep.
+    """
+    connection.adapters.register_loader("timestamptz", _UtcText)
+    connection.adapters.register_loader("timestamptz", _UtcBinary)
 
 
 @lru_cache
