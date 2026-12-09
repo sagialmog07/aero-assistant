@@ -70,6 +70,10 @@ class CannotTakeError(Exception):
     """Not qualified for the position, or already busy at that time."""
 
 
+class SharedLeadError(Exception):
+    """The requester also leads the other shift of a mission from this same assignment."""
+
+
 class NotAVolunteerError(Exception):
     """The person the manager chose did not volunteer."""
 
@@ -352,6 +356,10 @@ def approve(
         request.closed_at = local_time.now()
         session.flush()
         raise SwapClosedError
+    # Taking a lead off also takes their shared copy off the mission's other shift, and the
+    # replacement would get only this one. The manager removes the copy first, knowingly.
+    if session.scalar(select(Assignment.id).where(Assignment.shared_with_id == current.id)):
+        raise SharedLeadError
     others = [v.id for v in volunteers_of(session, request) if v.id != chosen.id]
     # A nested transaction: if the replacement is refused, the requester stays.
     with session.begin_nested():
