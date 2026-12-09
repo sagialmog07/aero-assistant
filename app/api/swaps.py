@@ -113,6 +113,7 @@ _REFUSALS: dict[type[Exception], tuple[int, str]] = {
     swaps.SwapClosedError: (status.HTTP_409_CONFLICT, "swap_closed"),
     swaps.CannotTakeError: (status.HTTP_409_CONFLICT, "swap_cannot_take"),
     swaps.NotAVolunteerError: (status.HTTP_409_CONFLICT, "swap_not_a_volunteer"),
+    swaps.SharedLeadError: (status.HTTP_409_CONFLICT, "remove_shared_lead_first"),
 }
 # An id that does not exist, or is somebody else's, is "not found".
 _CAUGHT: tuple[type[Exception], ...] = (*_REFUSALS, LookupError)
