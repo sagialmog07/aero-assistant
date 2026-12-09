@@ -298,7 +298,7 @@ Done means:
 ## 19. A roster that fills the most positions (D30)
 
 Done means:
-- [x] Every run fills the most positions the hard rules allow, then the most lead positions, proven (tested against trying every roster)
+- [x] Every run fills the most positions the hard rules allow, then the most shifts with a shift manager, technical lead and drivers, proven (tested against trying every roster)
 - [x] Then shifts are shared evenly near what each person asked for, then the other wishes (tested)
 - [x] The same seed gives the same roster; a run that could not prove the maximum says so (tested)
 - [ ] Time and memory of "compute options" measured on staging

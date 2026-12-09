@@ -6,7 +6,7 @@ A crew scheduling system for UAV operations: employees submit weekly constraints
 
 ## The scheduler against CP-SAT
 
-The app solves each week exactly with [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver) ([`app/scheduler/exact.py`](app/scheduler/exact.py), D30): the most positions filled, then the most lead positions, then shifts shared evenly near what people asked for. It replaced our own greedy algorithm with a repair step, and the same input is solved by both to show what that bought. One piece of code measures both ([`comparison/measures.py`](comparison/measures.py)), and tests check that neither breaks a hard rule.
+The app solves each week exactly with [OR-Tools CP-SAT](https://developers.google.com/optimization/cp/cp_solver) ([`app/scheduler/exact.py`](app/scheduler/exact.py), D30): the most positions filled, then the most shifts with a shift manager, technical lead and drivers, then shifts shared evenly near what people asked for. It replaced our own greedy algorithm with a repair step, and the same input is solved by both to show what that bought. One piece of code measures both ([`comparison/measures.py`](comparison/measures.py)), and tests check that neither breaks a hard rule.
 
 Averages per week over 50 made-up weeks of each size; limit 10 s a week; CP-SAT 9.15.6755 with 1 worker; Darwin arm64.
 
@@ -15,32 +15,32 @@ Averages per week over 50 made-up weeks of each size; limit 10 s a week; CP-SAT 
 | Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
 |---|---|---|---|---|---|---|---|
 | Greedy alone | 5.62 | 1.50 | 2.94 | 16.12 | 4.06 | 0.6 ms (0.9 ms) | 0 of 50 |
-| Greedy and repair | 5.48 | 1.50 | 2.92 | 15.98 | 4.10 | 0.8 ms (1.2 ms) | 0 of 50 |
-| CP-SAT (the app) | 5.40 | 1.14 | 3.16 | 15.82 | 4.84 | 89.2 ms (231.9 ms) | 0 of 50 |
+| Greedy and repair | 5.48 | 1.50 | 2.92 | 15.98 | 4.10 | 0.8 ms (1.1 ms) | 0 of 50 |
+| CP-SAT (the app) | 5.40 | 1.04 | 3.10 | 15.82 | 4.80 | 51.2 ms (96.7 ms) | 0 of 50 |
 
 **Short of people**: 12 people, 48 positions, 4 weekly priorities.
 
 | Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
 |---|---|---|---|---|---|---|---|
-| Greedy alone | 20.08 | 4.32 | 2.02 | 8.78 | 3.70 | 0.7 ms (0.9 ms) | 0 of 50 |
+| Greedy alone | 20.08 | 4.32 | 2.02 | 8.78 | 3.70 | 0.7 ms (1.0 ms) | 0 of 50 |
 | Greedy and repair | 19.94 | 4.32 | 2.00 | 8.64 | 3.70 | 0.9 ms (1.2 ms) | 0 of 50 |
-| CP-SAT (the app) | 19.66 | 2.64 | 2.52 | 8.34 | 4.52 | 60.0 ms (108.1 ms) | 0 of 50 |
+| CP-SAT (the app) | 19.66 | 2.70 | 2.50 | 8.40 | 4.38 | 51.4 ms (80.9 ms) | 0 of 50 |
 
 **Large department**: 45 people, 140 positions, 10 weekly priorities.
 
 | Solver | Missing positions | Missing drivers | Priorities met | Shifts short of contracts | Preferred days | Run time, mean (longest) | Cut off by the limit |
 |---|---|---|---|---|---|---|---|
-| Greedy alone | 17.04 | 3.70 | 6.18 | 17.34 | 20.46 | 6.5 ms (8.1 ms) | 0 of 50 |
-| Greedy and repair | 15.54 | 3.70 | 5.92 | 16.54 | 20.56 | 8.6 ms (10.2 ms) | 0 of 50 |
-| CP-SAT (the app) | 14.84 | 1.10 | 7.50 | 15.04 | 28.26 | 1.9 s (3.4 s) | 0 of 50 |
+| Greedy alone | 17.04 | 3.70 | 6.18 | 17.34 | 20.46 | 6.6 ms (8.2 ms) | 0 of 50 |
+| Greedy and repair | 15.54 | 3.70 | 5.92 | 16.54 | 20.56 | 9.0 ms (10.4 ms) | 0 of 50 |
+| CP-SAT (the app) | 14.84 | 0.98 | 7.40 | 15.06 | 28.06 | 1.7 s (2.8 s) | 0 of 50 |
 
 Fewer is better for missing positions, missing drivers and shifts short of contracts; more is better for priorities met and preferred days.
 
 What it shows:
 
 - **Positions, the main goal:** the app now leaves the fewest empty positions any legal roster could. The greedy left 0.08 to 0.70 more per week on average, and the gap is not spread evenly: in some weeks it lost two or three positions.
-- **Wishes too:** the exact solver has fewer missing drivers and more preferred days, although both now come after sharing shifts evenly.
-- **The price is time and a large dependency:** the greedy takes milliseconds; the exact solver takes up to a few seconds on a large week.
+- **Drivers and wishes too:** the exact solver leaves far fewer vehicles without a driver, and meets more preferred days.
+- **The price is time and a large dependency:** the greedy takes milliseconds; the exact solver takes a few seconds on a large week.
 - **Repeatable:** one worker and work limits instead of clock limits give the same roster for the same seed.
 
 The weeks are made up ([`comparison/weeks.py`](comparison/weeks.py)), so the numbers compare the two solvers and say nothing about a real department. Run it with `uv run python -m comparison.run`.
