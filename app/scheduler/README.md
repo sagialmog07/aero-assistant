@@ -2,7 +2,7 @@
 
 The scheduling algorithm on plain data: dataclasses in, dataclasses out. It imports nothing else from `app`, so it is tested without a database.
 
-The app uses `exact.py` (D30): it fills as many positions as possible, then as many lead positions, then shares shifts evenly near what people asked for, and only then looks at wishes. The greedy runs first, as its starting point and fallback. Start with `rules.py`, then `exact.py`.
+The app uses `exact.py` (D30): it fills as many positions as possible, then as many shifts with their shift manager, technical lead and drivers, then shares shifts evenly near what people asked for, and only then looks at wishes. The greedy runs first, as its starting point and fallback. Start with `rules.py`, then `exact.py`.
 
 | File | What it is |
 |---|---|

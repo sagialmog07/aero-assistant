@@ -20,6 +20,7 @@ from app.scheduler.problem import (
     Result,
     Slot,
 )
+from app.scheduler.rules import driver_shortage
 from comparison import run
 from comparison.measures import measure
 from comparison.weeks import SIZES, week
@@ -156,13 +157,46 @@ def test_it_fills_the_week_that_traps_the_greedy() -> None:
 
 
 def test_a_lead_position_is_filled_before_another() -> None:
-    # One person and two shifts at the same time, so only one position can be filled. A
-    # driver is wanted on the other one, which is a lower rule than a lead.
-    driving = driven(1, "c1")[0]  # slot 0, an ordinary position with a vehicle
+    # One person and two shifts at the same time, so only one position can be filled.
     lead = slot(2, position=1)
-    person = operator(10, is_shift_manager=True, license="c1")
+    other = replace(slot(1), period=lead.period)
+    wish = Priority(PERSON_ON_SHIFT, person_id=10, shift_id=1)
 
-    assert solved([replace(driving, period=lead.period), lead], person) == {2: 10}
+    assert solved([other, lead], operator(10, is_shift_manager=True), priorities=(wish,)) == {2: 10}
+
+
+def test_a_driver_comes_before_what_was_asked() -> None:
+    # The one without a licence is further from what they asked for, and still waits.
+    people = (operator(10, cap=1, license="c1"), operator(11, cap=4, license="none"))
+
+    assert solved(driven(1, "c1"), *people) == {0: 10}
+
+
+def test_a_complete_shift_comes_before_two_half_ready_ones() -> None:
+    # One lead and one driver for two shifts. Together they make one shift ready to go;
+    slots = [
+        replace(slot(number, start, start + 8, shift=shift, position=position), vehicles=("c1",))
+        for number, start, shift, position in (
+            (1, 8, 1, 1),
+            (2, 8, 1, 2),
+            (3, 32, 2, 1),
+            (4, 32, 2, 2),
+        )
+    ]
+    people = (
+        operator(10, cap=1, is_shift_manager=True),
+        operator(12, cap=1, license="c1"),
+        operator(13, cap=1),
+    )
+    apart = (
+        Priority(PERSON_ON_SHIFT, person_id=10, shift_id=1),
+        Priority(PERSON_ON_SHIFT, person_id=12, shift_id=2),
+    )
+
+    chosen = solved(slots, *people, priorities=apart)
+
+    shift_of = {person: (1 if slot_id <= 2 else 2) for slot_id, person in chosen.items()}
+    assert shift_of[10] == shift_of[12]
 
 
 def test_what_is_short_is_shared_evenly() -> None:
@@ -178,21 +212,27 @@ def test_the_one_further_from_what_they_asked_gets_the_shift() -> None:
     assert solved([slot(1)], operator(10, cap=2), operator(11, cap=5)) == {1: 11}
 
 
-def test_what_was_asked_comes_before_a_driver() -> None:
-    people = (operator(10, cap=1, license="c1"), operator(11, cap=4, license="none"))
+def _tiers(problem: Problem, chosen: dict[int, int]) -> tuple[int, int, int]:
+    """(positions filled, complete shifts, essentials), worked out apart from the solver."""
+    people = {person.id: person for person in problem.people}
+    complete = essentials = 0
+    for shift in {s.shift_id for s in problem.slots}:
+        slots = [s for s in problem.slots if s.shift_id == shift]
+        licenses = [people[chosen[s.id]].license for s in slots if s.id in chosen]
+        leads = [s.id in chosen for s in slots if s.is_lead]
+        short = sum(driver_shortage(slots[0].vehicles, licenses))
+        complete += all(leads) and not short
+        essentials += sum(leads) + len(slots[0].vehicles) - short
+    return len(chosen), complete, essentials
 
-    assert solved(driven(1, "c1"), *people) == {0: 11}
 
-
-def _best_by_trying_everything(problem: Problem) -> tuple[int, int]:
-    """(positions filled, leads filled), from every possible roster."""
-    best = (0, 0)
+def _best_by_trying_everything(problem: Problem) -> tuple[int, int, int]:
+    best = (0, 0, 0)
 
     def go(index: int, chosen: dict[int, int]) -> None:
         nonlocal best
         if index == len(problem.slots):
-            leads = sum(s.is_lead and s.id in chosen for s in problem.slots)
-            best = max(best, (len(chosen), leads))
+            best = max(best, _tiers(problem, chosen))
             return
         go(index + 1, chosen)
         for person in problem.people:
@@ -207,31 +247,36 @@ def _best_by_trying_everything(problem: Problem) -> tuple[int, int]:
 
 @st.composite
 def tight(draw: st.DrawFn) -> Problem:
-    """Small weeks where shifts crowd each other, so that one choice blocks others."""
-    starts = draw(st.lists(st.sampled_from((60, 72, 84, 96)), min_size=2, max_size=5))
-    slots = tuple(
-        slot(number, start, start + 8, position=draw(st.sampled_from((1, 2))))
-        for number, start in enumerate(starts)
-    )
+    """Small weeks where shifts crowd each other and share crews and vehicles, so that one
+    choice blocks others.
+    """
+    shifts = draw(st.lists(st.sampled_from((60, 72, 84, 96)), min_size=1, max_size=3))
+    slots: list[Slot] = []
+    for shift, start in enumerate(shifts):
+        vehicles = draw(st.sampled_from(((), ("c1",), ("regular",), ("c1", "regular"))))
+        for position in draw(st.sampled_from(((1,), (2,), (1, 2), (2, 3)))):
+            new = slot(len(slots), start, start + 8, shift=shift, position=position)
+            slots.append(replace(new, vehicles=vehicles))
     people = tuple(
         operator(
             10 + number,
             cap=draw(st.integers(0, 3)),
             is_shift_manager=draw(st.booleans()),
+            license=draw(st.sampled_from(("c1", "regular", "none"))),
             busy=tuple(s.period for s in slots if draw(st.booleans()) and draw(st.booleans())),
         )
         for number in range(draw(st.integers(1, 3)))
     )
-    return Problem(slots=slots, people=people, seed=draw(st.integers(0, 100)))
+    return Problem(slots=tuple(slots), people=people, seed=draw(st.integers(0, 100)))
 
 
-@settings(max_examples=300, deadline=None)
-@given(tight())
-def test_no_roster_fills_more_positions_or_leads(problem: Problem) -> None:
+@settings(max_examples=150, deadline=None)
+@given(tight().filter(lambda p: len(p.slots) <= 5))
+def test_no_roster_does_better_on_positions_or_essentials(problem: Problem) -> None:
     result = solve(problem)
 
-    leads = sum(s.is_lead and s.id in result.assignments for s in problem.slots)
-    assert (len(result.assignments), leads) == _best_by_trying_everything(problem)
+    assert violations(problem, result) == []
+    assert _tiers(problem, result.assignments) == _best_by_trying_everything(problem)
     assert not result.timed_out
 
 

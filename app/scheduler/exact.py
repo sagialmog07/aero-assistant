@@ -13,12 +13,14 @@ decides which variables exist at all, with the same functions as everywhere (`ru
 the next, so a lower rule can never cost a higher one:
 
 1. as many positions filled as possible;
-2. of those rosters, as many shift manager and technical lead positions as possible;
-3. then everyone as close as possible, and evenly, to the number of shifts they asked for;
-4. then vehicles with a driver, the weekly priorities, contracts, preferred days and
-   second drivers, and last a seeded draw between whatever is still equal.
+2. of those rosters, as many shifts as possible with their essentials: the shift manager,
+   the technical lead and a driver for each vehicle;
+3. then as many of those essentials as possible on the other shifts;
+4. then everyone as close as possible, and evenly, to the number of shifts they asked for;
+5. then the weekly priorities, contracts, preferred days and second drivers, and last a
+   seeded draw between whatever is still equal.
 
-**What is guaranteed.** Stages 1 and 2 are proven best, or the result says it was cut
+**What is guaranteed.** Stages 1 to 3 are proven best, or the result says it was cut
 short (`timed_out`) and the screen must not present it as the best. The later stages are
 wishes: each gets a fixed amount of work and keeps the best it found.
 
@@ -35,7 +37,6 @@ import time
 from collections import defaultdict
 from collections.abc import Callable
 from datetime import date, timedelta
-from itertools import combinations
 
 from ortools.sat.python import cp_model
 
@@ -51,13 +52,15 @@ from app.scheduler.problem import (
     Result,
     Slot,
 )
-from app.scheduler.rules import can_drive, certified, fits, rested
+from app.scheduler.rules import FULL_BREAK, can_drive, certified, fits, rested
 
 # One worker: several search in an order that differs between runs.
 WORKERS = 1
 # The work each wish stage may do, in CP-SAT's deterministic units (roughly seconds).
 _WISH_WORK = 0.5
-# The same for the two stages that must be proven. Far above what a real week needs.
+# The stages that must be proven: positions, complete shifts and their essentials.
+PROVEN_STAGES = 3
+# The work each of them may do. Far above what a real week needs.
 _PROOF_WORK = 20.0
 
 
@@ -91,20 +94,99 @@ class _Model:
         for person_id, chosen in self.of_person.items():
             person = self.people[person_id]
             self.model.add(sum(var for _, var in chosen) <= person.cap - person.already)
-            # Includes two positions of one shift, which overlap.
-            for (first, a), (second, b) in combinations(chosen, 2):
-                if not rested(first.period, second.period):
-                    self.model.add_at_most_one([a, b])
+            # Everyone's positions that clash at one moment, as one rule each: a position
+            # blocks its person from its start until full rest after its end. One rule
+            # for the whole group tells the solver far more than a rule for each pair,
+            # and so lets it prove the best answer quickly. Two positions of one shift
+            # overlap, so they are in a group too.
+            for first, _ in chosen:
+                start = first.period.start
+                clash = [
+                    var
+                    for slot, var in chosen
+                    if slot.period.start <= start < slot.period.end + FULL_BREAK
+                ]
+                if len(clash) > 1:
+                    self.model.add_at_most_one(clash)
+        self._same_positions()
+
+    def _same_positions(self) -> None:
+        """ "Technician 2" and "technician 3" of one shift are the same job. Without this the
+        solver tries every way of swapping them before it can say nothing better exists.
+        """
+        alike: defaultdict[tuple[int, str], list[Slot]] = defaultdict(list)
+        for slot in self.slots:
+            if not slot.is_lead:
+                alike[slot.shift_id, slot.role].append(slot)
+        for slots in alike.values():
+            for first, second in zip(slots, slots[1:], strict=False):
+                # The first is filled before the second, by the person with the lower id.
+                a = [(p, self.x[first.id, p]) for p in self.people if (first.id, p) in self.x]
+                b = [(p, self.x[second.id, p]) for p in self.people if (second.id, p) in self.x]
+                self.model.add(sum(v for _, v in a) >= sum(v for _, v in b))
+                # id(first) <= id(second), switched off when the second is empty.
+                beyond = max(self.people, default=0) + 1
+                variables = [v for _, v in a] + [v for _, v in b]
+                weights = [p for p, _ in a] + [beyond - p for p, _ in b]
+                self.model.add(cp_model.LinearExpr.weighted_sum(variables, weights) <= beyond)
 
     # The soft rules. Each returns an expression and whether more of it is better.
 
     def filled(self) -> tuple[cp_model.LinearExprT, bool]:
         return sum(self.x.values()), True
 
-    def leads(self) -> tuple[cp_model.LinearExprT, bool]:
-        """Shift manager and technical lead positions filled."""
+    def complete_shifts(self) -> tuple[cp_model.LinearExprT, bool]:
+        """Shifts that have what they need to go out: every lead position held and a
+        driver for each vehicle.
+        """
+        ready = []
+        for shift_id, slots in self._shifts().items():
+            complete = self.model.new_bool_var(f"complete{shift_id}")
+            for slot in slots:
+                if slot.is_lead:
+                    # A lead position that is not here is held already.
+                    self.model.add(complete <= sum(self.of_slot.get(slot.id, [])))
+            vehicles = slots[0].vehicles
+            if vehicles:
+                self.model.add(self._driven(shift_id, slots[0]) >= len(vehicles) * complete)
+            ready.append(complete)
+        return sum(ready), True
+
+    def essentials(self) -> tuple[cp_model.LinearExprT, bool]:
+        """Lead positions filled and vehicles with a driver, added up, so that a shift that
+        cannot be complete still gets as much of what it needs as possible.
+        """
         lead = {slot.id for slot in self.slots if slot.is_lead}
-        return sum(var for (slot_id, _), var in self.x.items() if slot_id in lead), True
+        # One list and one sum: filled lead positions, then each shift's driven vehicles.
+        counted: list[cp_model.LinearExprT] = [
+            var for (slot_id, _), var in self.x.items() if slot_id in lead
+        ]
+        counted += [
+            self._driven(shift_id, slots[0])
+            for shift_id, slots in self._shifts().items()
+            if slots[0].vehicles
+        ]
+        return sum(counted), True
+
+    def _shifts(self) -> dict[int, list[Slot]]:
+        found: dict[int, list[Slot]] = {}
+        for slot in self.slots:
+            found.setdefault(slot.shift_id, []).append(slot)
+        return found
+
+    def _driven(self, shift_id: int, shift: Slot) -> cp_model.LinearExprT:
+        """Vehicles of one shift that have a driver, one person each (`rules.driver_shortage`)."""
+        c1_needed, regular_needed = (shift.vehicles.count(kind) for kind in ("c1", "regular"))
+        c1, licensed = (
+            shift.crew_licenses.count(kind)
+            + sum(var for person, var in self.of_shift[shift_id] if can_drive(person.license, kind))
+            for kind in ("c1", "regular")
+        )
+        by_c1 = self.model.new_int_var(0, c1_needed, f"c1_{shift_id}")
+        by_any = self.model.new_int_var(0, regular_needed, f"regular_{shift_id}")
+        self.model.add(by_c1 <= c1)
+        self.model.add(by_c1 + by_any <= licensed)
+        return by_c1 + by_any
 
     def near_asked(self) -> tuple[cp_model.LinearExprT, bool]:
         """Everyone close to the number of shifts they asked for, and evenly.
@@ -132,29 +214,6 @@ class _Model:
         """Between rosters equal in everything, a random choice that the seed repeats."""
         rng = random.Random(self.problem.seed)
         return sum(rng.randrange(100) * var for _, var in sorted(self.x.items())), True
-
-    def covered_vehicles(self) -> tuple[cp_model.LinearExprT, bool]:
-        """Vehicles that have a driver, one person each (`rules.driver_shortage`)."""
-        covered = []
-        for shift in {slot.shift_id: slot for slot in self.slots}.values():
-            c1_needed, regular_needed = (shift.vehicles.count(kind) for kind in ("c1", "regular"))
-            if not shift.vehicles:
-                continue
-            c1, licensed = (
-                shift.crew_licenses.count(kind)
-                + sum(
-                    var
-                    for person, var in self.of_shift[shift.shift_id]
-                    if can_drive(person.license, kind)
-                )
-                for kind in ("c1", "regular")
-            )
-            by_c1 = self.model.new_int_var(0, c1_needed, f"c1_{shift.shift_id}")
-            by_any = self.model.new_int_var(0, regular_needed, f"regular_{shift.shift_id}")
-            self.model.add(by_c1 <= c1)
-            self.model.add(by_c1 + by_any <= licensed)
-            covered += [by_c1, by_any]
-        return sum(covered), True
 
     def priorities(self) -> tuple[cp_model.LinearExprT, bool]:
         """Priorities met minus broken, as `app/scheduler/priorities.py` counts them."""
@@ -251,7 +310,7 @@ class _Model:
 def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Result:
     """Fill as many positions as possible, then follow D30, within the time limit.
 
-    `timed_out` means the roster may not be the best on positions or leads; `cut_by_clock`
+    `timed_out` means the roster may not be the best on positions or essentials; `cut_by_clock`
     that the clock ended some stage. The roster is within the hard rules either way.
     """
     deadline = clock() + problem.time_limit_seconds
@@ -262,9 +321,9 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
         return _result(problem, {}, False)
     stages = (
         built.filled,
-        built.leads,
+        built.complete_shifts,
+        built.essentials,
         built.near_asked,
-        built.covered_vehicles,
         built.priorities,
         built.toward_contracts,
         built.preferred_days,
@@ -273,7 +332,7 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
     )
     timed_out = cut_by_clock = False
     for number, stage in enumerate(stages):
-        proof = number < 2
+        proof = number < PROVEN_STAGES
         remaining = deadline - clock()
         if remaining <= 0:
             timed_out = timed_out or proof
@@ -294,6 +353,9 @@ def solve(problem: Problem, clock: Callable[[], float] = time.monotonic) -> Resu
         solver.parameters.max_deterministic_time = work
         solver.parameters.max_time_in_seconds = remaining
         solver.parameters.num_workers = WORKERS
+        # Reason about whole rules at once. Without it a large week's complete shifts were
+        # often left unproven.
+        solver.parameters.linearization_level = 2
         solver.parameters.random_seed = problem.seed % 2**31
         status = solver.solve(built.model)
         if status != cp_model.OPTIMAL:
