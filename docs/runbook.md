@@ -2,6 +2,8 @@
 
 How to put Aero-Assistant in the cloud and look after it. The choices behind it are in `decisions.md` (D11 to D14, D21). For now only **staging** exists, a demonstration with made-up data (D21); the production steps stay below for when an organization takes the app into use. Secrets are typed into Neon, Render or your own terminal, never into a file in this repository or a chat.
 
+**Real use on Google Cloud** (D16): the steps are in [`deploy-google-cloud.md`](deploy-google-cloud.md).
+
 ## Names used here
 
 | Name | What it is |

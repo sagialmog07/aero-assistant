@@ -434,3 +434,13 @@ Tracked in section 4 of `docs/spec.md`.
 - **Why our own:** the free database restores only a few hours back, and a copy outside the database's provider also survives losing the account. The scripted part is short, and `tests/test_backup.py` restores a real copy on every CI run.
 - **A symmetric key**, so the computer that makes copies can also read them. Accepted for its simplicity; a public-key scheme would be the next step if copies are made on a shared server.
 - **Not decided:** where copies are kept, what runs the script daily, and for how long (30 copies suggested).
+
+## D32. Google Cloud layout: a service, a release job and two identities
+
+**Decided:** 2026-12-10. Carries out D16's choice of Google Cloud in Tel Aviv; nothing is created yet. Steps in `deploy-google-cloud.md`.
+
+- The same image runs as a Cloud Run service with one instance always on and CPU always allocated, because the job worker runs inside it (D12), and as a Cloud Run job for `python -m app.release`.
+- The service and the job have separate identities, and only the job can read the database owner's password.
+- The app reaches Cloud SQL through Cloud Run's built-in socket, so the database needs no open network address of its own for the app.
+- **Open:** the price (likely over the $30 of D12), whether a no-guarantee shared machine is acceptable, where request logs are kept, and a rehearsal with made-up data.
+
