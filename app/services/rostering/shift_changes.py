@@ -39,9 +39,9 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import tools
-from app.services.notifications import notify
+from app.services.messaging.notifications import notify
+from app.services.messaging.roster_notices import people_on, shift_values
 from app.services.people.permissions import require_manager
-from app.services.roster_notices import people_on, shift_values
 from app.services.rostering import scramble, sites
 from app.services.rostering.assignments import (
     CancelledShiftError,

@@ -15,7 +15,7 @@ from app.models import Assignment, DriverLicense, Employee, PermissionRole, User
 from app.services import audit
 from app.services.limits.login_limit import clear_attempts, count_attempt, forget_attempts
 from app.services.limits.signup_limit import take_place
-from app.services.notifications import manager_ids, notify
+from app.services.messaging.notifications import manager_ids, notify
 from app.services.people import certifications
 from app.services.people.certifications import Grant
 from app.services.people.passwords import WeakPasswordError, hash_password, verify_password

@@ -24,7 +24,7 @@ from app.models import (
     VehicleLicense,
 )
 from app.services import audit
-from app.services.notifications import manager_ids, notify
+from app.services.messaging.notifications import manager_ids, notify
 from app.services.people.approvals import decide
 from app.services.people.permissions import require_manager
 

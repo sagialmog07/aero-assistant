@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Absence, ApprovalStatus, CalendarEvent, Employee, PermissionRole
 from app.services import audit
-from app.services.notifications import manager_ids, notify
+from app.services.messaging.notifications import manager_ids, notify
 from app.services.people.approvals import decide
 from app.services.people.permissions import require_manager, require_owner_or_manager
 

@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Assignment, Employee, ShiftDemand
 from app.scheduler.rules import qualifies
-from app.services.notifications import notify
-from app.services.roster_notices import shift_values
+from app.services.messaging.notifications import notify
+from app.services.messaging.roster_notices import shift_values
 from app.services.scheduling import may_be_suggested, schedulable_people
 
 

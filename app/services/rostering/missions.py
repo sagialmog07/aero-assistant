@@ -17,8 +17,8 @@ from app.models import (
     ShiftDemand,
 )
 from app.services import audit
+from app.services.messaging.roster_notices import roster_changed
 from app.services.people.permissions import require_manager
-from app.services.roster_notices import roster_changed
 from app.services.rostering.assignments import (
     SlotTakenError,
     check_person,

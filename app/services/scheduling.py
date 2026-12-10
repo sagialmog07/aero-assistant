@@ -54,8 +54,8 @@ from app.scheduler.exact import solve
 from app.scheduler.problem import Period, Person, Priority, Problem, Result, Slot
 from app.scheduler.rules import FULL_BREAK, certified
 from app.services import audit
+from app.services.messaging.roster_notices import rosters_changed
 from app.services.people.permissions import require_manager
-from app.services.roster_notices import rosters_changed
 from app.services.rostering.assignments import new_assignment
 from app.services.submissions import contract_of, submission_status, week_entries_for
 from app.services.weeks import require_week_start

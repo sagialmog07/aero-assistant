@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from app import local_time
 from app.api.deps import DatabaseSession, ReadyLogin
 from app.api.inputs import AfterId, Limit
-from app.services import notifications
+from app.services.messaging import notifications
 
 router = APIRouter(tags=["notifications"])
 

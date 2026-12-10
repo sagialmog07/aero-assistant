@@ -31,16 +31,8 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import (
-    calendar,
-    cleanup,
-    jobs,
-    notifications,
-    priorities,
-    publication,
-    scheduling,
-    submissions,
-)
+from app.services import calendar, cleanup, jobs, priorities, publication, scheduling, submissions
+from app.services.messaging import notifications
 from app.services.people import sessions
 from app.services.rostering import assignments, missions, shifts
 from tests.approvals import approve_all
