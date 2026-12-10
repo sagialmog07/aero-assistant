@@ -10,7 +10,7 @@ from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, Limit
-from app.api.shifts import ShiftOut, _shifts_out
+from app.api.shifts import ShiftOut, shifts_out
 from app.models import Assignment, JobRole, RosterPublication, ShiftDemand
 from app.services.planning import publication, shortfalls
 from app.services.planning.weeks import NotAWeekStartError
@@ -252,4 +252,4 @@ def list_public_shifts(
         rows = week_shifts_public(database, week_start)
     except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
-    return _shifts_out(database, rows)
+    return shifts_out(database, rows)

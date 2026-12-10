@@ -12,9 +12,9 @@ from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import EmptyIsNone
 from app.api.shifts import (
-    _ASSIGNMENT_REFUSALS,
+    ASSIGNMENT_REFUSALS,
     PersonOut,
-    _assignment_refusal,
+    assignment_refusal,
 )
 from app.models import SWAP_NOTE_LENGTH, Employee, JobRole, RosterSlot, ShiftDemand, SwapRequest
 from app.services.rostering import swaps
@@ -204,8 +204,8 @@ def approve_swap(
             confirm_short_break=body.confirm_short_break,
             worker_agreed=body.worker_agreed,
         )
-    except _ASSIGNMENT_REFUSALS as error:
-        raise _assignment_refusal(error) from None
+    except ASSIGNMENT_REFUSALS as error:
+        raise assignment_refusal(error) from None
     except _CAUGHT as error:
         raise _refusal(error) from None
     database.commit()

@@ -19,6 +19,7 @@ LISTED_FOLDERS = [
     "app/services/rostering",
     "app/services/people",
     "app/api",
+    "app/api/shifts",
     "app/models",
     "app/scheduler",
     "frontend/src/pages",
