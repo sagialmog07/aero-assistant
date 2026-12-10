@@ -18,7 +18,6 @@ OPEN = "open"
 APPROVED = "approved"
 WITHDRAWN = "withdrawn"
 EXPIRED = "expired"
-SWAP_STATUSES = (OPEN, APPROVED, WITHDRAWN, EXPIRED)
 
 
 class SwapRequest(Base):

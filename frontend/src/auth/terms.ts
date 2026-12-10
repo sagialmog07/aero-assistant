@@ -1,7 +1,7 @@
 /**
  * The terms of use agreed to at sign-up. A draft: the organization that takes the app into
  * use must have its own lawyer approve them. Changing the text means changing
- * TERMS_VERSION in app/services/accounts.py too, which records what each user agreed to.
+ * TERMS_VERSION in app/services/people/accounts.py too, which records what each user agreed to.
  */
 export const TERMS: { title: string; text: string }[] = [
   {
