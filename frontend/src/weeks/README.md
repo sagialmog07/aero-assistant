@@ -6,17 +6,21 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 
 | File | What it is |
 |---|---|
+| `AbsenceList.tsx` | The approved absences of a week. |
 | `AssignModal.tsx` | Two-step modal: pick a person, then confirm if there are warnings. |
 | `Cancellation.tsx` | A red tag on a cancelled shift; nothing on one that is held. |
 | `Candidates.tsx` | Who could fill a missing position, from the rules alone. |
 | `ConstraintFormModal.tsx` | Form for adding or changing a constraint, for an employee or for a manager acting on one. |
+| `ConstraintList.tsx` | The week's constraints with their add, edit and delete dialogs, for one's own week and for a manager's view of an employee. |
 | `DraftCard.tsx` | One saved roster as it would be if applied now: how it compares, what it changes, and what has to be confirmed first. |
 | `Drafts.tsx` | The week's saved drafts: save the roster, compare up to three, apply one, delete. |
+| `EntryFormFooter.tsx` | The error, cancel and save at the end of the constraint and preference forms. |
 | `LimitingEmployees.tsx` | The few people whose constraints block the most positions: where the week is tight. |
 | `NeededDays.tsx` | How hard each day of the week is to staff. |
-| `NoVehicleBadge.tsx` | Red when a shift has no vehicle, or a place for one that was never chosen. |
 | `NotSubmitted.tsx` | Who has not sent their constraints for the week, and what that means for the roster. |
+| `NoVehicleBadge.tsx` | Red when a shift has no vehicle, or a place for one that was never chosen. |
 | `OptionCard.tsx` | One possible roster: how it compares, and whom it would place. |
+| `PreferenceBadges.tsx` | The preferred days of a week, each removable where the viewer may. |
 | `PreferenceFormModal.tsx` | Form for a preferred day. |
 | `Priorities.tsx` | The coordinator's weekly priorities: the list and the form. |
 | `PublicationVersions.tsx` | Every time the week was published, and the roster each time showed. |
@@ -38,6 +42,7 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `WeekViewSwitch.tsx` | The switch between the list and the columns. |
 | `cancelText.ts` | The server decides the label from how long before the report time it was cancelled. |
 | `draftQuery.ts` | The query key and loader for a week's saved drafts. |
+| `entryText.ts` | Day names and moments, in Hebrew, for constraints, preferences and absences. |
 | `explanationText.ts` | An option's explanation in Hebrew. |
 | `optionShifts.ts` | The shifts an option says something about, by time. |
 | `priorityQuery.ts` | The query key for a week's priorities, under the week's "shifts" key so a roster change refreshes them. |
