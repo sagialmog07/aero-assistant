@@ -11,7 +11,7 @@ from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import EmptyIsNone
-from app.api.shifts import (
+from app.api.rostering.shifts import (
     ASSIGNMENT_REFUSALS,
     PersonOut,
     assignment_refusal,
@@ -57,7 +57,7 @@ class SwapOut(BaseModel):
     volunteers: list[PersonOut]
 
 
-class Approval(BaseModel):
+class SwapApproval(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     employee_id: int
@@ -189,7 +189,7 @@ def step_back_from_swap(request_id: int, login: ReadyLogin, database: DatabaseSe
 
 @managers_router.post("/swaps/{request_id}/approve", status_code=status.HTTP_204_NO_CONTENT)
 def approve_swap(
-    request_id: int, body: Approval, login: ManagerLogin, database: DatabaseSession
+    request_id: int, body: SwapApproval, login: ManagerLogin, database: DatabaseSession
 ) -> Response:
     """Take the requester off the position and put the chosen volunteer on it, with the
     same checks and confirmations as a manual assignment.

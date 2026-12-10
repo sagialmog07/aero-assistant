@@ -11,8 +11,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import features
-from app.api import auth, errors, shifts
+from app.api import errors
+from app.api.people import auth
 from app.api.protection import RequestProtection
+from app.api.rostering import shifts
 from app.features.staffing_suggestions import install
 from app.models import Employee, EmployeeConstraint, PermissionRole, UserAccount
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_user

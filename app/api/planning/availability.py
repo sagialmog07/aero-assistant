@@ -119,7 +119,7 @@ class PreferenceOut(BaseModel):
     version: int
 
 
-class AbsenceOut(BaseModel):
+class WeekAbsenceOut(BaseModel):
     """An approved absence from the calendar. Changed only there."""
 
     id: int
@@ -145,7 +145,7 @@ class WeekOut(BaseModel):
     submission_version: int | None
     constraints: list[ConstraintOut]
     preferences: list[PreferenceOut]
-    absences: list[AbsenceOut]
+    absences: list[WeekAbsenceOut]
 
 
 def _local(moment: datetime) -> datetime:
@@ -179,8 +179,8 @@ def _preference_out(row: DayPreference) -> PreferenceOut:
     )
 
 
-def _absence_out(row: Absence) -> AbsenceOut:
-    return AbsenceOut(
+def _absence_out(row: Absence) -> WeekAbsenceOut:
+    return WeekAbsenceOut(
         id=row.id, start_at=_local(row.start_at), end_at=_local(row.end_at), reason=row.reason
     )
 

@@ -31,7 +31,7 @@ The swap request ("I cannot make my shift, can someone take it?") is small and u
    - `ask`: the checks (your own position, published, not started), then it saves and tells the qualified people with `notifications.notify`.
    - `volunteer`: the server checks that the volunteer really qualifies, whatever the screen showed.
    - `approve`: a manager picks one volunteer. It locks the request row, takes the old person off and puts the new one on through `assignments.assign`, so every rule of a manual assignment applies again.
-3. `app/api/swaps.py`: `ask_for_swap` calls the service, maps its exceptions (`_REFUSALS`) to codes such as `swap_already_open`, and commits.
+3. `app/api/rostering/swaps.py`: `ask_for_swap` calls the service, maps its exceptions (`_REFUSALS`) to codes such as `swap_already_open`, and commits.
 4. `frontend/src/api/messages.ts` and `frontend/src/notifications/describe.ts`: the Hebrew for each code and for each notification. The server never sends Hebrew.
 5. `frontend/src/pages/SwapsPage.tsx`, `frontend/src/swaps/AskSwapModal.tsx`: the screens.
 6. `tests/test_swaps.py` and `frontend/src/pages/swaps.test.tsx`: what must stay true, written as examples.

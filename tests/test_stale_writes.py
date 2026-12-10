@@ -98,7 +98,7 @@ def test_two_first_deadlines_at_once_answer_stale(
 ) -> None:
     assert deadline(office, FRIDAY, None).status_code == 200
     # As if the other save landed after this request had looked.
-    for module in ("app.api.availability", "app.services.planning.submissions"):
+    for module in ("app.api.planning.availability", "app.services.planning.submissions"):
         monkeypatch.setattr(f"{module}.find_deadline", lambda session, week_start: None)
 
     assert code(deadline(office, SATURDAY, None)) == (409, "stale_data")

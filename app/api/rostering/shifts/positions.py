@@ -12,13 +12,13 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
-from app.api.shifts.common import (
+from app.api.rostering.shifts.common import (
     ASSIGNMENT_REFUSALS,
     assignment_refusal,
     find_shift,
     not_found,
 )
-from app.api.shifts.shapes import (
+from app.api.rostering.shifts.shapes import (
     ShiftOut,
     shifts_out,
 )

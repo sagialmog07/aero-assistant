@@ -10,30 +10,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import features, worker
-from app.api import (
-    agent_actions,
-    agents,
-    audit,
-    auth,
-    availability,
-    calendar,
-    drafts,
-    employees,
-    errors,
-    notifications,
-    priorities,
-    publication,
-    push,
-    scheduling,
-    shift_types,
-    shifts,
-    sites,
-    swaps,
-    tools,
-    users,
-    vehicles,
-)
+from app.api import agent_actions, agents, audit, calendar, errors, tools, vehicles
+from app.api.messaging import notifications, push
+from app.api.people import auth, employees, users
+from app.api.planning import availability, drafts, priorities, publication, scheduling
 from app.api.protection import RequestProtection
+from app.api.rostering import shift_types, shifts, sites, swaps
 from app.config import get_settings
 from app.db import get_session
 

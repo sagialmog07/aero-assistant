@@ -4,9 +4,9 @@
 
 from fastapi import APIRouter
 
-from app.api.shifts import positions, requests
-from app.api.shifts.common import ASSIGNMENT_REFUSALS, assignment_refusal
-from app.api.shifts.shapes import PersonOut, ShiftOut, shifts_out
+from app.api.rostering.shifts import positions, requests
+from app.api.rostering.shifts.common import ASSIGNMENT_REFUSALS, assignment_refusal
+from app.api.rostering.shifts.shapes import PersonOut, ShiftOut, shifts_out
 
 router = APIRouter(tags=["managers"])
 router.include_router(requests.router)

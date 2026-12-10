@@ -1,6 +1,73 @@
 {
   "components": {
     "schemas": {
+      "AbsenceOut": {
+        "properties": {
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "employee_name": {
+            "title": "Employee Name",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "absence",
+            "default": "absence",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApprovalStatus"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "employee_id",
+          "employee_name",
+          "start_at",
+          "end_at",
+          "reason",
+          "details",
+          "status"
+        ],
+        "title": "AbsenceOut",
+        "type": "object"
+      },
       "Algorithm": {
         "enum": [
           "greedy",
@@ -90,6 +157,21 @@
           "fingerprint"
         ],
         "title": "ApplyOption",
+        "type": "object"
+      },
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "fingerprint": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint"
+        ],
+        "title": "Approval",
         "type": "object"
       },
       "ApprovalRequest": {
@@ -272,7 +354,7 @@
         "properties": {
           "absences": {
             "items": {
-              "$ref": "#/components/schemas/app__api__calendar__AbsenceOut"
+              "$ref": "#/components/schemas/AbsenceOut"
             },
             "title": "Absences",
             "type": "array"
@@ -4993,6 +5075,35 @@
         "title": "Subscription",
         "type": "object"
       },
+      "SwapApproval": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_short_break": {
+            "default": false,
+            "title": "Confirm Short Break",
+            "type": "boolean"
+          },
+          "confirm_unavailable": {
+            "default": false,
+            "title": "Confirm Unavailable",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "worker_agreed": {
+            "default": false,
+            "title": "Worker Agreed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "SwapApproval",
+        "type": "object"
+      },
       "SwapOut": {
         "properties": {
           "can_take": {
@@ -5243,7 +5354,7 @@
                   "$ref": "#/components/schemas/EventOut"
                 },
                 {
-                  "$ref": "#/components/schemas/app__api__calendar__AbsenceOut"
+                  "$ref": "#/components/schemas/AbsenceOut"
                 }
               ]
             },
@@ -5952,11 +6063,42 @@
         "title": "WarningsOut",
         "type": "object"
       },
+      "WeekAbsenceOut": {
+        "description": "An approved absence from the calendar. Changed only there.",
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start_at",
+          "end_at",
+          "reason"
+        ],
+        "title": "WeekAbsenceOut",
+        "type": "object"
+      },
       "WeekOut": {
         "properties": {
           "absences": {
             "items": {
-              "$ref": "#/components/schemas/app__api__availability__AbsenceOut"
+              "$ref": "#/components/schemas/WeekAbsenceOut"
             },
             "title": "Absences",
             "type": "array"
@@ -6121,124 +6263,11 @@
         "title": "WeekStatusOut",
         "type": "object"
       },
-      "app__api__agent_actions__Approval": {
-        "additionalProperties": false,
-        "properties": {
-          "fingerprint": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Fingerprint",
-            "type": "string"
-          }
-        },
-        "required": [
-          "fingerprint"
-        ],
-        "title": "Approval",
-        "type": "object"
-      },
-      "app__api__availability__AbsenceOut": {
-        "description": "An approved absence from the calendar. Changed only there.",
-        "properties": {
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "start_at",
-          "end_at",
-          "reason"
-        ],
-        "title": "AbsenceOut",
-        "type": "object"
-      },
-      "app__api__calendar__AbsenceOut": {
-        "properties": {
-          "details": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Details"
-          },
-          "employee_id": {
-            "title": "Employee Id",
-            "type": "integer"
-          },
-          "employee_name": {
-            "title": "Employee Name",
-            "type": "string"
-          },
-          "end_at": {
-            "format": "date-time",
-            "title": "End At",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "kind": {
-            "const": "absence",
-            "default": "absence",
-            "title": "Kind",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ApprovalStatus"
-          },
-          "version": {
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "version",
-          "employee_id",
-          "employee_name",
-          "start_at",
-          "end_at",
-          "reason",
-          "details",
-          "status"
-        ],
-        "title": "AbsenceOut",
-        "type": "object"
-      },
       "app__api__calendar__PendingPage": {
         "properties": {
           "absences": {
             "items": {
-              "$ref": "#/components/schemas/app__api__calendar__AbsenceOut"
+              "$ref": "#/components/schemas/AbsenceOut"
             },
             "title": "Absences",
             "type": "array"
@@ -6260,35 +6289,6 @@
           "next_after_id"
         ],
         "title": "PendingPage",
-        "type": "object"
-      },
-      "app__api__swaps__Approval": {
-        "additionalProperties": false,
-        "properties": {
-          "confirm_short_break": {
-            "default": false,
-            "title": "Confirm Short Break",
-            "type": "boolean"
-          },
-          "confirm_unavailable": {
-            "default": false,
-            "title": "Confirm Unavailable",
-            "type": "boolean"
-          },
-          "employee_id": {
-            "title": "Employee Id",
-            "type": "integer"
-          },
-          "worker_agreed": {
-            "default": false,
-            "title": "Worker Agreed",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "employee_id"
-        ],
-        "title": "Approval",
         "type": "object"
       },
       "app__api__vehicles__PendingPage": {
@@ -6364,7 +6364,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__calendar__AbsenceOut"
+                  "$ref": "#/components/schemas/AbsenceOut"
                 }
               }
             },
@@ -6735,7 +6735,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__api__agent_actions__Approval"
+                "$ref": "#/components/schemas/Approval"
               }
             }
           },
@@ -11427,7 +11427,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__api__swaps__Approval"
+                "$ref": "#/components/schemas/SwapApproval"
               }
             }
           },
