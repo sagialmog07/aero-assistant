@@ -4,7 +4,7 @@ from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
-from app.api.shifts.shapes import break_out, conflict_out
+from app.api.rostering.shifts.shapes import break_out, conflict_out
 from app.models import (
     ShiftDemand,
 )

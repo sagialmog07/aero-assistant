@@ -11,7 +11,7 @@ import { touches } from "./touches";
 
 export type CalendarEntry =
   | components["schemas"]["EventOut"]
-  | components["schemas"]["app__api__calendar__AbsenceOut"];
+  | components["schemas"]["AbsenceOut"];
 
 function monthBounds(day: string): [string, string] {
   const [year, month] = day.split("-").map(Number) as [number, number];

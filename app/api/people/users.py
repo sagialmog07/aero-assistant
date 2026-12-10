@@ -7,10 +7,10 @@ from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, grants
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import AfterId, Limit
+from app.api.people.certifications import MAX_CERTIFICATIONS, CertificationIn, grants
 from app.models import DriverLicense, PermissionRole, UserAccount
 from app.services import tools
 from app.services.people import accounts, certifications

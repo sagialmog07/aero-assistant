@@ -45,7 +45,7 @@ Each layer may use the layers above it in this table, never the ones below:
 
 1. `api/protection.py` (middleware): refuses requests from another site, non-JSON bodies, and bodies that are too large.
 2. `api/deps.py` → `manager_login`: finds the session from the cookie, refuses a blocked or deactivated user and a temporary password, and checks for a general manager.
-3. `api/users.py` → `block_user`: loads the account (404 if missing) and calls the service.
+3. `api/people/users.py` → `block_user`: loads the account (404 if missing) and calls the service.
 4. `services/people/accounts.py` → `block`: checks the permission again, locks the accounts in a fixed order, sets the block, ends the user's sessions, and writes an audit entry (`services/audit.py`).
 5. Back in `block_user`: maps the service's exceptions to error codes, **commits**, and returns the response.
 6. `api/errors.py`: shapes every error as `{"code": ...}`.

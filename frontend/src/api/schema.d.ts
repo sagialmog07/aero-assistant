@@ -2222,6 +2222,38 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbsenceOut */
+        AbsenceOut: {
+            /** Details */
+            details: string | null;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @default absence
+             * @constant
+             */
+            kind: "absence";
+            /** Reason */
+            reason: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            status: components["schemas"]["ApprovalStatus"];
+            /** Version */
+            version: number;
+        };
         /**
          * Algorithm
          * @enum {string}
@@ -2265,6 +2297,11 @@ export interface components {
             fingerprint: string;
             /** Seed */
             seed: number;
+        };
+        /** Approval */
+        Approval: {
+            /** Fingerprint */
+            fingerprint: string;
         };
         /**
          * ApprovalRequest
@@ -2350,7 +2387,7 @@ export interface components {
         /** CalendarOut */
         CalendarOut: {
             /** Absences */
-            absences: components["schemas"]["app__api__calendar__AbsenceOut"][];
+            absences: components["schemas"]["AbsenceOut"][];
             /** Events */
             events: components["schemas"]["EventOut"][];
         };
@@ -4093,6 +4130,26 @@ export interface components {
             /** P256Dh */
             p256dh: string;
         };
+        /** SwapApproval */
+        SwapApproval: {
+            /**
+             * Confirm Short Break
+             * @default false
+             */
+            confirm_short_break: boolean;
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Worker Agreed
+             * @default false
+             */
+            worker_agreed: boolean;
+        };
         /** SwapOut */
         SwapOut: {
             /** Can Take */
@@ -4197,7 +4254,7 @@ export interface components {
         /** UpcomingPage */
         UpcomingPage: {
             /** Entries */
-            entries: (components["schemas"]["EventOut"] | components["schemas"]["app__api__calendar__AbsenceOut"])[];
+            entries: (components["schemas"]["EventOut"] | components["schemas"]["AbsenceOut"])[];
             /** Next After */
             next_after: string | null;
         };
@@ -4437,10 +4494,30 @@ export interface components {
              */
             week_start: string;
         };
+        /**
+         * WeekAbsenceOut
+         * @description An approved absence from the calendar. Changed only there.
+         */
+        WeekAbsenceOut: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Id */
+            id: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** WeekOut */
         WeekOut: {
             /** Absences */
-            absences: components["schemas"]["app__api__availability__AbsenceOut"][];
+            absences: components["schemas"]["WeekAbsenceOut"][];
             /** Constraints */
             constraints: components["schemas"]["ConstraintOut"][];
             /** Contract Shifts */
@@ -4487,89 +4564,12 @@ export interface components {
              */
             week_start: string;
         };
-        /** Approval */
-        app__api__agent_actions__Approval: {
-            /** Fingerprint */
-            fingerprint: string;
-        };
-        /**
-         * AbsenceOut
-         * @description An approved absence from the calendar. Changed only there.
-         */
-        app__api__availability__AbsenceOut: {
-            /**
-             * End At
-             * Format: date-time
-             */
-            end_at: string;
-            /** Id */
-            id: number;
-            /** Reason */
-            reason: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-        };
-        /** AbsenceOut */
-        app__api__calendar__AbsenceOut: {
-            /** Details */
-            details: string | null;
-            /** Employee Id */
-            employee_id: number;
-            /** Employee Name */
-            employee_name: string;
-            /**
-             * End At
-             * Format: date-time
-             */
-            end_at: string;
-            /** Id */
-            id: number;
-            /**
-             * Kind
-             * @default absence
-             * @constant
-             */
-            kind: "absence";
-            /** Reason */
-            reason: string;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: string;
-            status: components["schemas"]["ApprovalStatus"];
-            /** Version */
-            version: number;
-        };
         /** PendingPage */
         app__api__calendar__PendingPage: {
             /** Absences */
-            absences: components["schemas"]["app__api__calendar__AbsenceOut"][];
+            absences: components["schemas"]["AbsenceOut"][];
             /** Next After Id */
             next_after_id: number | null;
-        };
-        /** Approval */
-        app__api__swaps__Approval: {
-            /**
-             * Confirm Short Break
-             * @default false
-             */
-            confirm_short_break: boolean;
-            /**
-             * Confirm Unavailable
-             * @default false
-             */
-            confirm_unavailable: boolean;
-            /** Employee Id */
-            employee_id: number;
-            /**
-             * Worker Agreed
-             * @default false
-             */
-            worker_agreed: boolean;
         };
         /** PendingPage */
         app__api__vehicles__PendingPage: {
@@ -4608,7 +4608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__calendar__AbsenceOut"];
+                    "application/json": components["schemas"]["AbsenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -4799,7 +4799,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__api__agent_actions__Approval"];
+                "application/json": components["schemas"]["Approval"];
             };
         };
         responses: {
@@ -7385,7 +7385,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__api__swaps__Approval"];
+                "application/json": components["schemas"]["SwapApproval"];
             };
         };
         responses: {

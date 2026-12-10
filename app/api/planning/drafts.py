@@ -12,7 +12,7 @@ from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, EmptyIsNone
-from app.api.scheduling import (
+from app.api.planning.scheduling import (
     BelowContractOut,
     MissingDriversOut,
     PersonOut,

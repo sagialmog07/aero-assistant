@@ -6,9 +6,14 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
-from app.api.certifications import MAX_CERTIFICATIONS, CertificationIn, CertificationOut, grants
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
+from app.api.people.certifications import (
+    MAX_CERTIFICATIONS,
+    CertificationIn,
+    CertificationOut,
+    grants,
+)
 from app.models import DriverLicense, Employee, PermissionRole, UserAccount
 from app.services import tools
 from app.services.people import accounts, certifications, employees
