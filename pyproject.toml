@@ -14,6 +14,7 @@ dependencies = [
     "pywebpush>=2.5.0",
     "mcp>=2.3,<3",
     "ortools>=9.15.6755",
+    "cryptography>=44",
 ]
 
 [dependency-groups]

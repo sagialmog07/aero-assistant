@@ -88,7 +88,31 @@ In Render, open the service, find the last good deploy under **Events**, and cho
 
 Neon can restore a branch to an earlier moment (**Backup & Restore**), but the free plan reaches back only a few hours. Restore into a **new** branch first, check it, and only then point the app at it.
 
-**Open (D12):** before real staff rely on the app, choose a longer restore window (a paid Neon plan) or a daily encrypted backup, and rehearse one restore.
+### Encrypted backups (D31)
+
+`scripts/backup.py` copies the whole database into one encrypted file and restores it. It needs `pg_dump` and `pg_restore` of the **same major version** as the database (for example 16): an older `pg_dump` refuses a newer database, and a newer `pg_restore` cannot restore into an older one. If they are not the ones on the `PATH`, name them in `PG_DUMP` and `PG_RESTORE`.
+
+**Once:** `uv run python scripts/backup.py new-key`. Keep the key in a password manager, **not** next to the backups. Without it a backup cannot be read, and anyone who has both can read everything.
+
+**Making a copy**, with the owner's connection string (the direct one, without `-pooler`):
+
+```
+read -rs "BACKUP_KEY?Backup key: " && echo && read -rs "BACKUP_DATABASE_URL?Owner connection string: " && echo
+export BACKUP_KEY BACKUP_DATABASE_URL
+uv run python scripts/backup.py backup ~/aero-backups --keep 30
+unset BACKUP_KEY BACKUP_DATABASE_URL
+```
+
+`--keep 30` deletes all but the 30 newest. A person deleted by the two-year cleanup stays in the old copies until they are deleted this way.
+
+**Restoring** goes into a **new, empty** database, never over the one in use; the script refuses a database that has tables.
+
+1. Create the empty database, set `BACKUP_KEY` and `RESTORE_DATABASE_URL` (its owner) as above, and run `uv run python scripts/backup.py restore ~/aero-backups/<file>`.
+2. Create the app's role and rights: run `python -m app.release` with `MIGRATION_DATABASE_URL` (the owner) and `DATABASE_URL` (the app's role) pointing at the new database.
+3. The data is as old as the copy: a block, password reset or logout made after it is undone. Block again whoever should be blocked, and end every login and agent connection, as the owner: `DELETE FROM user_session; DELETE FROM agent_grant;`
+4. Point the app at the new database and run the smoke test.
+
+**Not set up yet (owner):** where the copies are kept, which always-on computer or service runs the command every day, and a first rehearsal against a real copy. Do not keep them in GitHub: the repository is public. A managed database with its own backups (Cloud SQL, D16) can replace this.
 
 ## Changing secrets
 
