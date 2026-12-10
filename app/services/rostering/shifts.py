@@ -209,19 +209,7 @@ def week_shifts(session: Session, manager: Employee, week_start: date) -> list[S
     A shift taken off the weekly plan is left out; a cancelled one stays, marked.
     """
     require_manager(manager)
-    begins = local_time.start_of_day(week_start)
-    ends = local_time.start_of_day(week_start + timedelta(days=7))
-    query = (
-        select(ShiftDemand)
-        .where(
-            ShiftDemand.report_at < ends,
-            ShiftDemand.end_at > begins,
-            ShiftDemand.hidden_at.is_(None),
-        )
-        .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
-        .order_by(ShiftDemand.report_at, ShiftDemand.id)
-    )
-    return list(session.scalars(query))
+    return week_shifts_public(session, week_start)
 
 
 def week_shifts_public(session: Session, week_start: date) -> list[ShiftDemand]:
