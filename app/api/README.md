@@ -28,7 +28,7 @@ Start with `deps.py`, then `swaps.py` as an example of a router. To find the fil
 | `scheduling.py` | Running the scheduler, and the warnings about a week's roster. General managers only. |
 | `security_headers.py` | Headers that tell the browser what this app never does (D9). Added in production. |
 | `shift_types.py` | Shift types, such as "netz": the manager's sidebar screen. General managers only. |
-| `shifts.py` | Client shifts: creating them, the week's list with its "חסר" positions, changing, cancelling and deleting them, and removing a person from a position. General… |
+| `shifts/` | Client shifts and who is on them. General managers only. Its files are listed in `shifts/README.md`. |
 | `sites.py` | Sites and their default times: the manager's sidebar screen. General managers only. |
 | `swaps.py` | Swap requests (D28): ask to be replaced, volunteer, and the manager's approval. |
 | `tools.py` | Tools and their colors: the manager's sidebar screen. General managers only. |
