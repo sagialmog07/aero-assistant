@@ -42,6 +42,7 @@ uv run python -m app.main > frontend/openapi.json      # after changing a reques
 docker build -t aero-assistant .           # the production image (web app and API, D11)
 uv run python -m app.release              # the release step: migrations, the app's database role (docs/runbook.md)
 uv run python scripts/smoke.py <url>       # read-only check of a deployed site, after each release
+uv run python scripts/backup.py            # encrypted database backup and restore (docs/runbook.md)
 ```
 
 Frontend, in `frontend/` (Node 22.12 or later; `npm ci` installs from `package-lock.json`):

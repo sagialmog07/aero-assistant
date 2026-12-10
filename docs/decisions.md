@@ -425,3 +425,12 @@ Tracked in section 4 of `docs/spec.md`.
 - **Repeatable:** one worker, a fixed seed, and limits counted in the solver's work units, so applying an option gives the roster that was shown.
 - **Cost:** OR-Tools joins the production dependencies. Importing it takes about 70 MB, and a large week peaked around 200 MB on a developer's Mac; free staging has 512 MB, of which the scheduler peaked at 104 MB in a limited container. To be measured on staging itself.
 - **Kept:** the greedy, as the solver's starting roster and the answer if the solver finds nothing; its helpers also answer "who could take this position".
+
+## D31. Backups: one encrypted file, made by our own script
+
+**Decided:** 2026-12-10. Prepares the open item of D12.
+
+- `scripts/backup.py` runs `pg_dump`, encrypts the result in memory (Fernet: AES with a check that the file was not changed) and writes only the encrypted file. Restoring goes only into an empty database, in one transaction.
+- **Why our own:** the free database restores only a few hours back, and a copy outside the database's provider also survives losing the account. The scripted part is short, and `tests/test_backup.py` restores a real copy on every CI run.
+- **A symmetric key**, so the computer that makes copies can also read them. Accepted for its simplicity; a public-key scheme would be the next step if copies are made on a shared server.
+- **Not decided:** where copies are kept, what runs the script daily, and for how long (30 copies suggested).
