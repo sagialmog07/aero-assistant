@@ -18,9 +18,11 @@ NAME = "דנה-לגיבוי"
 
 
 def postgres_programs() -> dict[str, str]:
-    """PG_DUMP and PG_RESTORE: the installed ones, or those in the Docker database."""
-    if shutil.which("pg_dump") and shutil.which("pg_restore"):
-        return {}
+    """PG_DUMP and PG_RESTORE: those inside the Docker database, else the installed ones.
+
+    The database's own programs always match its version. A newer pg_restore cannot restore
+    into an older server, and a computer (or CI's) may well have newer ones installed.
+    """
     if shutil.which("docker"):
         found = subprocess.run(
             ["docker", "ps", "--filter", "publish=5432", "--format", "{{.Names}}"],
@@ -31,6 +33,8 @@ def postgres_programs() -> dict[str, str]:
             passed = "".join(f"-e PG{name} " for name in ("HOST", "PORT", "USER", "PASSWORD"))
             inside = f"docker exec -i {passed}-e PGDATABASE {found[0]}"
             return {"PG_DUMP": f"{inside} pg_dump", "PG_RESTORE": f"{inside} pg_restore"}
+    if shutil.which("pg_dump") and shutil.which("pg_restore"):
+        return {}
     # CI must run this test; a computer with no PostgreSQL programs may skip it.
     if os.environ.get("CI"):
         pytest.fail("pg_dump and pg_restore are not available")

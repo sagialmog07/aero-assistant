@@ -92,7 +92,7 @@ Neon can restore a branch to an earlier moment (**Backup & Restore**), but the f
 
 ### Encrypted backups (D31)
 
-`scripts/backup.py` copies the whole database into one encrypted file and restores it. It needs `pg_dump` and `pg_restore` of at least the server's major version.
+`scripts/backup.py` copies the whole database into one encrypted file and restores it. It needs `pg_dump` and `pg_restore` of the **same major version** as the database (for example 16): an older `pg_dump` refuses a newer database, and a newer `pg_restore` cannot restore into an older one. If they are not the ones on the `PATH`, name them in `PG_DUMP` and `PG_RESTORE`.
 
 **Once:** `uv run python scripts/backup.py new-key`. Keep the key in a password manager, **not** next to the backups. Without it a backup cannot be read, and anyone who has both can read everything.
 
