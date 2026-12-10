@@ -19,7 +19,7 @@ from app.models import (
     SwapRequest,
     UserAccount,
 )
-from app.services import publication, shortfalls
+from app.services.planning import publication, shortfalls
 from tests.test_scramble import add_shift, block, operator, technician, told
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_client, new_user
 

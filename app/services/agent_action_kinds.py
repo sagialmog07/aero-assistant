@@ -14,9 +14,9 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
 from app.models import Employee
-from app.services import publication, shortfalls
 from app.services.people.permissions import require_manager
-from app.services.weeks import require_week_start
+from app.services.planning import publication, shortfalls
+from app.services.planning.weeks import require_week_start
 
 
 @dataclass(frozen=True)

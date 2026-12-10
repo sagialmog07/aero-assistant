@@ -45,7 +45,7 @@ class RosterPublicationVersion(Base):
     # The week's latest scheduler run at the time, which holds the seed. Empty if the
     # week was filled by hand only.
     schedule_run_id: Mapped[int | None] = mapped_column(ForeignKey("schedule_run.id"))
-    # The week's shifts and who was on them, by id (see services/publication.py).
+    # The week's shifts and who was on them, by id (see services/planning/publication.py).
     roster: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
 
     __table_args__ = (

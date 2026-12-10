@@ -34,11 +34,11 @@ from app.models import (
 )
 from app.scheduler.greedy import who_can_take
 from app.scheduler.rules import FULL_BREAK, can_drive, driver_shortage
-from app.services import scheduling
 from app.services.people.permissions import require_manager
+from app.services.planning import scheduling
+from app.services.planning.submissions import submission_status
+from app.services.planning.weeks import require_week_start
 from app.services.rostering.assignments import ShortBreak
-from app.services.submissions import submission_status
-from app.services.weeks import require_week_start
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ from httpx2 import Response
 from sqlalchemy.orm import Session
 
 from app.models import PermissionRole
-from app.services import scheduling
+from app.services.planning import scheduling
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
 pytestmark = pytest.mark.usefixtures("shift_car")

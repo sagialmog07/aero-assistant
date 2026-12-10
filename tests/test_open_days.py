@@ -4,7 +4,7 @@ import pytest
 
 from app.local_time import LOCAL_ZONE
 from app.models import EmployeeConstraint
-from app.services.open_days import OpenDays, open_days
+from app.services.planning.open_days import OpenDays, open_days
 
 SUNDAY = date(2027, 1, 3)
 

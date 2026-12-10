@@ -9,9 +9,10 @@ The files are grouped by topic into folders. Each folder has its own `README.md`
 | `people/` | Accounts, login, passwords, employees, permissions, approvals and certifications |
 | `rostering/` | Shifts, who is on them, and cancel, scramble and swap |
 | `messaging/` | Telling people: the inbox, phone notifications and reminders |
+| `planning/` | Collecting the week's constraints, scheduling it and publishing it |
 | `limits/` | Limits that slow down abuse: wrong passwords, sign-ups, requests from one address |
 
-The other services are still in this folder, and move into topic folders one topic at a time (`docs/backlog.md`, slice 18).
+The files left in this folder are shared by several topics, or small topics of their own.
 
 Start with `rostering/assignments.py` (a short, complete example), then `rostering/swaps.py` (the newest, with locking). To find the files of one topic, use `docs/feature-map.md`.
 
@@ -23,20 +24,7 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `audit.py` | The security audit log (D9). |
 | `calendar.py` | The calendar: general events from managers, and personal absences. |
 | `cleanup.py` | The nightly cleanup (spec: retention). Personal data and audit rows are kept two years, and a login unused for 400 days is removed. |
-| `constraints.py` | Rules for constraints and day preferences. |
 | `devices.py` | A short description of a device from the browser's self-description (`User-Agent`). |
-| `drafts.py` | Rosters saved under a name, to compare and apply later (D23). General managers only. |
 | `jobs.py` | A queue of timed work kept in Postgres (D8, D12). |
-| `limiting_employees.py` | Whose constraints limit staffing most in a week, for the managers' constraints screen. |
-| `needed_days.py` | How hard each day of a week is to staff, shown to employees while they fill in the week, so that they leave the hard days open or mark them as preferred (D17). |
-| `open_days.py` | The "open days" figure: days of a week with no constraint or absence at all. |
-| `priorities.py` | The coordinator's weekly priorities: adding, removing, and whether each is met (D18). |
-| `publication.py` | Roster publication: marking a week's roster as visible to employees. |
-| `roster_options.py` | Up to three rosters for a week, compared, and applying one of them. |
-| `roster_warnings.py` | Warnings about a week's roster, for the manager. None of them blocks anything. |
-| `scheduling.py` | Running the scheduler on a week: read the database, solve, save. |
-| `shortfalls.py` | People below their contract in a week, why, and a manager's approval of each (D17). |
-| `submissions.py` | Weekly submission: deadlines, "send", and what counts for each employee. |
 | `tools.py` | Rules for tools: what shifts fly with. Managers only. |
 | `vehicles.py` | Rules for vehicles and kilometer updates. |
-| `weeks.py` | Which weeks an employee may still edit. |

@@ -17,7 +17,7 @@ from app.models import Assignment, Employee, ShiftDemand
 from app.scheduler.rules import qualifies
 from app.services.messaging.notifications import notify
 from app.services.messaging.roster_notices import shift_values
-from app.services.scheduling import may_be_suggested, schedulable_people
+from app.services.planning.scheduling import may_be_suggested, schedulable_people
 
 
 def people_to_tell(session: Session, shift: ShiftDemand, creator: Employee) -> list[int]:

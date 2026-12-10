@@ -20,9 +20,10 @@ from app.models import (
     UserAccount,
     UserSession,
 )
-from app.services import audit, submissions
+from app.services import audit
 from app.services.people import accounts, sessions
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import submissions
 from app.services.rostering import assignments, missions
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import EVERYTHING, REPORT, make_shift, slot_of

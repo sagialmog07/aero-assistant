@@ -4,7 +4,7 @@ Used by the add-on that suggests who to ask for a missing position, and by a scr
 shift, where the coordinator rings the people who are free. It lives in the core so the
 add-on calls the core and never the other way round.
 
-The same facts the scheduler uses (`app/services/scheduling.py`), so the two cannot
+The same facts the scheduler uses (`app/services/planning/scheduling.py`), so the two cannot
 disagree about who is free: role, certification and lead flag, no overlapping shift, no
 constraint or approved absence then, not deactivated. General managers are never
 suggested (`may_be_suggested`). People who fit but have a constraint
@@ -22,13 +22,13 @@ from app.models import Employee, RosterSlot, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies, rested
 from app.services.people.permissions import require_manager
-from app.services.rostering.assignments import CancelledShiftError, SlotTakenError
-from app.services.scheduling import (
+from app.services.planning.scheduling import (
     as_people,
     assignments_around,
     may_be_suggested,
     schedulable_people,
 )
+from app.services.rostering.assignments import CancelledShiftError, SlotTakenError
 
 
 @dataclass(frozen=True)

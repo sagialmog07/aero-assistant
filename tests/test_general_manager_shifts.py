@@ -17,7 +17,7 @@ from app.models import (
     ShiftDemand,
     WeeklySubmission,
 )
-from app.services import (
+from app.services.planning import (
     constraints,
     priorities,
     roster_warnings,

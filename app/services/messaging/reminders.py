@@ -9,8 +9,8 @@ from app import local_time
 from app.services import jobs
 from app.services.messaging.deadline_notices import REMINDER_JOB
 from app.services.messaging.notifications import manager_ids, notify
-from app.services.submissions import submission_status
-from app.services.weeks import find_deadline
+from app.services.planning.submissions import submission_status
+from app.services.planning.weeks import find_deadline
 
 # Names listed in one message; the constraints screen shows everyone.
 NAMES_SHOWN = 10

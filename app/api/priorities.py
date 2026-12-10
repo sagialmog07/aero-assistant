@@ -11,8 +11,9 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
 from app.models import MAX_CERTIFIED_COUNT, Employee, PriorityKind, ShiftDemand
-from app.services import priorities, tools
-from app.services.weeks import NotAWeekStartError
+from app.services import tools
+from app.services.planning import priorities
+from app.services.planning.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
 

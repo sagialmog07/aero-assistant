@@ -18,8 +18,8 @@ from app.models import (
     ShiftDemand,
     Tool,
 )
-from app.services import constraints
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import constraints
 from app.services.rostering import assignments, missions, shifts
 from tests.factories import TOOL_2C, TOOL_3B, make_employee
 

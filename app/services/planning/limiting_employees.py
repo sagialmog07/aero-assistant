@@ -19,11 +19,11 @@ from app import local_time
 from app.models import Employee, PermissionRole, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies
-from app.services.open_days import OpenDays, open_days
 from app.services.people.permissions import require_manager
-from app.services.scheduling import as_people, schedulable_people
-from app.services.submissions import week_entries_for
-from app.services.weeks import require_week_start
+from app.services.planning.open_days import OpenDays, open_days
+from app.services.planning.scheduling import as_people, schedulable_people
+from app.services.planning.submissions import week_entries_for
+from app.services.planning.weeks import require_week_start
 
 MOST_LIMITING = 7
 

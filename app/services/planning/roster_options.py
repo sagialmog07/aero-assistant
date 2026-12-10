@@ -30,10 +30,10 @@ from sqlalchemy.orm import Session
 from app.models import Employee, RosterSlot, ShiftDemand
 from app.scheduler.exact import solve
 from app.scheduler.problem import Problem, Result
-from app.services import priorities, roster_warnings, scheduling, shortfalls
 from app.services.people.permissions import require_manager
-from app.services.submissions import submission_status
-from app.services.weeks import require_week_start
+from app.services.planning import priorities, roster_warnings, scheduling, shortfalls
+from app.services.planning.submissions import submission_status
+from app.services.planning.weeks import require_week_start
 
 WANTED = 3
 # Seeds tried to find that many different rosters.

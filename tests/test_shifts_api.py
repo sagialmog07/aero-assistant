@@ -25,7 +25,8 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import publication, shortfalls, vehicles
+from app.services import vehicles
+from app.services.planning import publication, shortfalls
 from app.services.rostering import assignments, missions, shift_types, shifts
 from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, make_shift, slot_of

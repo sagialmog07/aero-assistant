@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole
-from app.services import calendar, constraints
+from app.services import calendar
+from app.services.planning import constraints
 from tests.test_users_api import log_in, new_client, new_user
 
 # A Monday in the week of 10 January 2027, which is open to employees at the default "now".

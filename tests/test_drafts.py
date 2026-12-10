@@ -1,5 +1,5 @@
 """Saved rosters: what applying one does, what it carries over, and what it asks about
-again (`app/services/drafts.py`, D23).
+again (`app/services/planning/drafts.py`, D23).
 """
 
 from collections.abc import Callable
@@ -22,8 +22,9 @@ from app.models import (
     ShiftDemand,
     Tool,
 )
-from app.services import cleanup, constraints, drafts, publication, roster_options, shortfalls
+from app.services import cleanup
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import constraints, drafts, publication, roster_options, shortfalls
 from app.services.rostering import assignments, missions, shifts
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_roster_options import leads, seeds

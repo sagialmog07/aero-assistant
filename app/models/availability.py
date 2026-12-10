@@ -3,7 +3,7 @@
 A manager's entry must stand when its owner changes it and then does not submit. So an
 owner never overwrites a manager's entry: the row is kept, marked
 `replaced_by_owner`, and the owner's new version (if any) is a second row that points
-to it with `replaces_id`. `app/services/constraints.py` decides which rows count.
+to it with `replaces_id`. `app/services/planning/constraints.py` decides which rows count.
 """
 
 from datetime import date, datetime

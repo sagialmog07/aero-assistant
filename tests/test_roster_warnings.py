@@ -1,4 +1,4 @@
-"""The manager's warnings about a week's roster (`app/services/roster_warnings.py`)."""
+"""The manager's warnings about a week's roster (`app/services/planning/roster_warnings.py`)."""
 
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import DriverLicense, Employee, ShiftDemand, Vehicle, VehicleLicense
-from app.services import constraints, roster_warnings, submissions
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import constraints, roster_warnings, submissions
 from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead

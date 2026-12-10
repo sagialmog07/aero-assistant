@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import Employee
-from app.services import shortfalls
+from app.services.planning import shortfalls
 
 
 def approve_all(session: Session, boss: Employee, week_start: date) -> None:

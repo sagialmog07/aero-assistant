@@ -10,7 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app import local_time
 from app.api.deps import DatabaseSession, ReadyLogin
 from app.api.errors import ApiError
-from app.services import agent_actions, shortfalls
+from app.services import agent_actions
+from app.services.planning import shortfalls
 
 router = APIRouter(prefix="/agent-actions", tags=["agents"])
 

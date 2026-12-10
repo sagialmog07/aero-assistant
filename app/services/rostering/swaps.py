@@ -39,8 +39,8 @@ from app.services import audit
 from app.services.messaging.notifications import manager_ids, notify
 from app.services.messaging.roster_notices import shift_values
 from app.services.people.permissions import require_manager
+from app.services.planning.scheduling import may_be_suggested, schedulable_people
 from app.services.rostering import assignments
-from app.services.scheduling import may_be_suggested, schedulable_people
 
 # More open requests than this cannot be on upcoming shifts at once; the cap bounds the list.
 MAX_LISTED = 200

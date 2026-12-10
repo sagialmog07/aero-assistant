@@ -29,8 +29,8 @@ from app.models import (
     RosterSlot,
     ShiftDemand,
 )
-from app.services import drafts, roster_options, scheduling
-from app.services.weeks import NotAWeekStartError
+from app.services.planning import drafts, roster_options, scheduling
+from app.services.planning.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
 
