@@ -1,17 +1,4 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Group,
-  Loader,
-  Modal,
-  NumberInput,
-  Select,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Badge, Button, Card, Group, Loader, Modal, Stack, Text, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -21,22 +8,10 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
-import { CertificationBoxes } from "./CertificationBoxes";
 import { heldWith, useToolChoices, type Certification } from "./certifications";
-import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
+import { EmployeeFields } from "./EmployeeFields";
 
 type PendingSignup = components["schemas"]["PendingSignup"];
-
-const LICENSE_OPTS = [
-  { value: "none", label: "ללא" },
-  { value: "regular", label: "רגיל" },
-  { value: "c1", label: "C1" },
-];
-
-const ROLE_OPTS = [
-  { value: "employee", label: "עובד" },
-  { value: "manager", label: "מנהל" },
-];
 
 function ApproveModal({
   signup,
@@ -103,65 +78,7 @@ function ApproveModal({
             שם משתמש: {signup.username} · אימייל: {signup.work_email}
           </Text>
 
-          <Group>
-            <Checkbox label="מפעיל" {...form.getInputProps("is_operator", { type: "checkbox" })} />
-            <Checkbox
-              label="טכנאי"
-              {...form.getInputProps("is_technician", { type: "checkbox" })}
-            />
-          </Group>
-
-          {form.values.is_operator && (
-            <Group gap="xs">
-              <CertificationBoxes
-                role="operator"
-                tools={tools}
-                value={form.values.certifications}
-                onChange={(rows) => form.setFieldValue("certifications", rows)}
-              />
-              <Checkbox
-                label="מנהל משמרת"
-                {...form.getInputProps("is_shift_manager", { type: "checkbox" })}
-              />
-            </Group>
-          )}
-
-          {form.values.is_technician && (
-            <Group gap="xs">
-              <CertificationBoxes
-                role="technician"
-                tools={tools}
-                value={form.values.certifications}
-                onChange={(rows) => form.setFieldValue("certifications", rows)}
-              />
-              <Checkbox
-                label="מוביל טכני"
-                {...form.getInputProps("is_technical_lead", { type: "checkbox" })}
-              />
-            </Group>
-          )}
-
-          <Group grow>
-            <Select
-              label="רישיון נהיגה"
-              data={LICENSE_OPTS}
-              {...form.getInputProps("driver_license")}
-            />
-            <NumberInput
-              label="משמרות בשבוע"
-              description={
-                form.values.permission_role === "manager" ? MANAGER_SHIFTS_NOTE : undefined
-              }
-              min={0}
-              max={7}
-              {...form.getInputProps("shifts_per_week")}
-            />
-            <Select
-              label="תפקיד מערכת"
-              data={ROLE_OPTS}
-              {...form.getInputProps("permission_role")}
-            />
-          </Group>
+          <EmployeeFields form={form} tools={tools} />
 
           <ErrorNote error={mutation.error ?? rejectMutation.error} />
 

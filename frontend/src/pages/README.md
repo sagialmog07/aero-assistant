@@ -34,3 +34,4 @@ Start with `HomePage.tsx`, then `MyShiftsPage.tsx`. Tests sit next to the screen
 | `WeekPlanPage.tsx` | The weekly plan: roster, scheduler runs, drafts, warnings and publishing. The manager's main screen. |
 | `certifications.ts` | The tools in use, and any the person already holds, which may since have been retired. |
 | `managerShifts.ts` | Shown instead of a shift number when the person is a general manager. |
+| `EmployeeFields.tsx` | Roles, certifications, license, shifts and system role: the sign-up approval and the user editor. |

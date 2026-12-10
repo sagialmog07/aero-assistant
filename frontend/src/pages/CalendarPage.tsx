@@ -25,6 +25,7 @@ import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { type CalendarEntry, MonthView } from "../calendar/MonthView";
 import { ErrorNote } from "../layout/ErrorNote";
+import { FormButtons } from "../layout/FormButtons";
 
 type EventOut = components["schemas"]["EventOut"];
 
@@ -47,6 +48,33 @@ function formatDT(iso: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+/** The start and end of an event or an absence. */
+function PeriodPickers(props: {
+  start: Date | null;
+  end: Date | null;
+  onStart: (value: Date | null) => void;
+  onEnd: (value: Date | null) => void;
+}) {
+  return (
+    <>
+      <DateTimePicker
+        label="התחלה *"
+        required
+        valueFormat="DD/MM/YYYY HH:mm"
+        value={props.start}
+        onChange={(v) => props.onStart(v ? new Date(v) : null)}
+      />
+      <DateTimePicker
+        label="סיום *"
+        required
+        valueFormat="DD/MM/YYYY HH:mm"
+        value={props.end}
+        onChange={(v) => props.onEnd(v ? new Date(v) : null)}
+      />
+    </>
+  );
 }
 
 function AbsenceFormModal({
@@ -91,19 +119,11 @@ function AbsenceFormModal({
     <Modal opened={opened} onClose={onClose} title="בקשת היעדרות">
       <form onSubmit={form.onSubmit((v) => mutation.mutate(v))}>
         <Stack>
-          <DateTimePicker
-            label="התחלה *"
-            required
-            valueFormat="DD/MM/YYYY HH:mm"
-            value={form.values.start_at}
-            onChange={(v) => form.setFieldValue("start_at", v ? new Date(v) : null)}
-          />
-          <DateTimePicker
-            label="סיום *"
-            required
-            valueFormat="DD/MM/YYYY HH:mm"
-            value={form.values.end_at}
-            onChange={(v) => form.setFieldValue("end_at", v ? new Date(v) : null)}
+          <PeriodPickers
+            start={form.values.start_at}
+            end={form.values.end_at}
+            onStart={(v) => form.setFieldValue("start_at", v)}
+            onEnd={(v) => form.setFieldValue("end_at", v)}
           />
           <TextInput
             label="סיבה *"
@@ -118,10 +138,7 @@ function AbsenceFormModal({
             {...form.getInputProps("details")}
           />
           <ErrorNote error={mutation.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>ביטול</Button>
-            <Button type="submit" loading={mutation.isPending}>שלח בקשה</Button>
-          </Group>
+          <FormButtons onCancel={onClose} saving={mutation.isPending} submitLabel="שלח בקשה" />
         </Stack>
       </form>
     </Modal>
@@ -180,19 +197,11 @@ function EventFormModal({
       <form onSubmit={form.onSubmit((v) => mutation.mutate(v))}>
         <Stack>
           <TextInput label="כותרת *" required maxLength={100} {...form.getInputProps("title")} />
-          <DateTimePicker
-            label="התחלה *"
-            required
-            valueFormat="DD/MM/YYYY HH:mm"
-            value={form.values.start_at}
-            onChange={(v) => form.setFieldValue("start_at", v ? new Date(v) : null)}
-          />
-          <DateTimePicker
-            label="סיום *"
-            required
-            valueFormat="DD/MM/YYYY HH:mm"
-            value={form.values.end_at}
-            onChange={(v) => form.setFieldValue("end_at", v ? new Date(v) : null)}
+          <PeriodPickers
+            start={form.values.start_at}
+            end={form.values.end_at}
+            onStart={(v) => form.setFieldValue("start_at", v)}
+            onEnd={(v) => form.setFieldValue("end_at", v)}
           />
           <Textarea
             label="תיאור"
@@ -201,10 +210,7 @@ function EventFormModal({
             {...form.getInputProps("description")}
           />
           <ErrorNote error={mutation.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>ביטול</Button>
-            <Button type="submit" loading={mutation.isPending}>{isEdit ? "שמור" : "הוסף"}</Button>
-          </Group>
+          <FormButtons onCancel={onClose} saving={mutation.isPending} submitLabel={isEdit ? "שמור" : "הוסף"} />
         </Stack>
       </form>
     </Modal>
