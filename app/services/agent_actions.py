@@ -24,8 +24,9 @@ from app.models import (
     Notification,
     UserAccount,
 )
-from app.services import agent_access, audit, notifications
+from app.services import agent_access, audit
 from app.services.agent_action_kinds import KINDS, Description, Kind
+from app.services.messaging import notifications
 from app.services.people.permissions import NotAManagerError
 
 # How long the person has to answer. What they approve is shown as it is when they look.

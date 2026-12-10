@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import Employee, PermissionRole
 from app.services import jobs
-from app.services.notifications import notify
+from app.services.messaging.notifications import notify
 
 # Managers hear about people who have not sent this long before the deadline.
 REMINDER_BEFORE = timedelta(hours=2)

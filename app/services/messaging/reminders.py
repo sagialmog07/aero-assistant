@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.services import jobs
-from app.services.deadline_notices import REMINDER_JOB
-from app.services.notifications import manager_ids, notify
+from app.services.messaging.deadline_notices import REMINDER_JOB
+from app.services.messaging.notifications import manager_ids, notify
 from app.services.submissions import submission_status
 from app.services.weeks import find_deadline
 

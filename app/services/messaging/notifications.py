@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Employee, Notification, PermissionRole
-from app.services import jobs, push
+from app.services import jobs
+from app.services.messaging import push
 
 
 def notify(

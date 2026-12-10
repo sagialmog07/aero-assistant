@@ -15,7 +15,7 @@ app/
   worker.py      runs the job queue inside the web process (D12)
   release.py     the release step: migrations and the app's database role
   models/        tables, and the rules the database itself enforces
-  services/      business rules and permission checks, grouped by topic into folders as they are moved (`limits/`, `people/` and `rostering/` so far)
+  services/      business rules and permission checks, grouped by topic into folders as they are moved (`limits/`, `messaging/`, `people/` and `rostering/` so far)
   api/           HTTP: requests, responses, error codes, cookies
   agents/        MCP and OAuth, for a user's own agent (D22)
   features/      optional add-ons the app works without

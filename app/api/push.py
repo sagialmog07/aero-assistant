@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import DatabaseSession, ReadyLogin
 from app.api.errors import ApiError
 from app.config import get_settings
-from app.services import push
+from app.services.messaging import push
 
 router = APIRouter(tags=["notifications"])
 

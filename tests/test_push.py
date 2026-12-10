@@ -18,7 +18,8 @@ from app import cli
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, Job, PushSubscription
-from app.services import jobs, notifications, push
+from app.services import jobs
+from app.services.messaging import notifications, push
 from tests.test_users_api import log_in, new_client, new_user
 
 NOW = datetime(2027, 1, 4, 12, 0, tzinfo=LOCAL_ZONE)

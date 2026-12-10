@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import local_time
 from app.models import Assignment, Notification, RosterPublication, ShiftDemand
-from app.services.notifications import notify
+from app.services.messaging.notifications import notify
 
 
 def shift_values(shift: ShiftDemand) -> dict[str, object]:

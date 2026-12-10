@@ -14,6 +14,7 @@ COLUMN_FOLDERS = ["app/models", "app/services", "app/api", "frontend/src", "test
 LISTED_FOLDERS = [
     "app/services",
     "app/services/limits",
+    "app/services/messaging",
     "app/services/rostering",
     "app/services/people",
     "app/api",
