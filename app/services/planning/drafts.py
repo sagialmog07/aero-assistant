@@ -44,16 +44,18 @@ from app.models import (
 )
 from app.scheduler.exact import solve
 from app.scheduler.rules import FULL_BREAK
-from app.services import (
-    audit,
+from app.services import audit
+from app.services.messaging.roster_notices import rosters_changed
+from app.services.people.permissions import require_manager
+from app.services.planning import (
     priorities,
     roster_options,
     roster_warnings,
     scheduling,
     shortfalls,
 )
-from app.services.messaging.roster_notices import rosters_changed
-from app.services.people.permissions import require_manager
+from app.services.planning.submissions import week_entries
+from app.services.planning.weeks import require_week_start
 from app.services.rostering.assignments import (
     ShortBreak,
     find_conflicts,
@@ -61,8 +63,6 @@ from app.services.rostering.assignments import (
     new_assignment,
     record_roster_change,
 )
-from app.services.submissions import week_entries
-from app.services.weeks import require_week_start
 
 # Per week. Far more than anyone compares.
 MAX_DRAFTS = 20

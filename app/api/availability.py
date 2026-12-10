@@ -1,8 +1,8 @@
 """An employee's week: constraints and preferred days (the "my constraints" screen).
 
 Employees work on their own entries; general managers on anyone's, at any time. The rules
-live in `services/constraints.py` and `services/submissions.py`; this file only maps
-HTTP to them.
+live in `services/planning/constraints.py` and `services/planning/submissions.py`; this file only
+maps HTTP to them.
 
 Privacy: a constraint's reason is personal. Anyone other than its owner and general
 managers gets "not found", the same answer as for an entry that does not exist, so they
@@ -29,9 +29,9 @@ from app.models import (
     JobRole,
     PermissionRole,
 )
-from app.services import constraints, limiting_employees, needed_days, submissions
 from app.services.people.permissions import NotOwnerError, require_owner_or_manager
-from app.services.weeks import (
+from app.services.planning import constraints, limiting_employees, needed_days, submissions
+from app.services.planning.weeks import (
     DeadlinePassedError,
     NotAWeekStartError,
     WeekNotOpenError,

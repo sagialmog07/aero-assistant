@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app import cli, demo
 from app.config import get_settings
 from app.models import Employee, RosterPublication
-from app.services import scheduling
 from app.services.people import auth
+from app.services.planning import scheduling
 from tests.test_users_api import new_user
 
 PASSWORD = "Demo-Password-1"

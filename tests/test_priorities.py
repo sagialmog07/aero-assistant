@@ -1,5 +1,5 @@
 """The coordinator's weekly priorities: adding, removing, the database's rules, whether each
-is met and why not, and the scheduler following them (`app/services/priorities.py`).
+is met and why not, and the scheduler following them (`app/services/planning/priorities.py`).
 """
 
 from collections.abc import Callable, Iterator
@@ -20,9 +20,9 @@ from app.models import (
     SchedulePriority,
     ShiftDemand,
 )
-from app.services import constraints, priorities, scheduling, submissions
 from app.services.people.permissions import NotAManagerError
-from app.services.priorities import PriorityReason as Reason
+from app.services.planning import constraints, priorities, scheduling, submissions
+from app.services.planning.priorities import PriorityReason as Reason
 from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead, roster

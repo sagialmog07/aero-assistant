@@ -35,8 +35,8 @@ from app.scheduler.rules import FULL_BREAK, Qualifications, qualifies
 from app.services import audit
 from app.services.messaging.roster_notices import roster_changed
 from app.services.people.permissions import require_manager
+from app.services.planning.submissions import week_entries
 from app.services.rostering.swap_close import expire_for_slots
-from app.services.submissions import week_entries
 
 # Rest shorter than `FULL_BREAK` before or after a shift needs approval; under this, it is red.
 RED_BREAK = timedelta(hours=6)

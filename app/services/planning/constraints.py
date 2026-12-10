@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.local_time import has_time_zone, start_of_day, week_start_of, weeks_touched
 from app.models import DayPreference, Employee, EmployeeConstraint, PermissionRole
 from app.services.people.permissions import require_owner_or_manager
-from app.services.weeks import require_open_weeks
+from app.services.planning.weeks import require_open_weeks
 
 # Far more than a real week needs; stops one account from filling the database.
 MAX_CONSTRAINTS_PER_WEEK = 50

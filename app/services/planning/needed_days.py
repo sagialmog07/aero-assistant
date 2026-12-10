@@ -27,8 +27,8 @@ from app import local_time
 from app.models import LEAD_POSITION, Employee, JobRole, PermissionRole, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies
-from app.services.scheduling import as_people, schedulable_people
-from app.services.weeks import require_open_weeks, require_week_start
+from app.services.planning.scheduling import as_people, schedulable_people
+from app.services.planning.weeks import require_open_weeks, require_week_start
 
 
 class Level(StrEnum):

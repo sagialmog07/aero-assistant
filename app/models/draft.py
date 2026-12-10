@@ -28,7 +28,7 @@ class RosterDraft(Base):
     note: Mapped[str | None]
     created_by_id: Mapped[int] = mapped_column(ForeignKey("employee.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # See `services/drafts.py` for what one entry holds.
+    # See `services/planning/drafts.py` for what one entry holds.
     entries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
 
     __table_args__ = (

@@ -98,7 +98,7 @@ def test_two_first_deadlines_at_once_answer_stale(
 ) -> None:
     assert deadline(office, FRIDAY, None).status_code == 200
     # As if the other save landed after this request had looked.
-    for module in ("app.api.availability", "app.services.submissions"):
+    for module in ("app.api.availability", "app.services.planning.submissions"):
         monkeypatch.setattr(f"{module}.find_deadline", lambda session, week_start: None)
 
     assert code(deadline(office, SATURDAY, None)) == (409, "stale_data")
@@ -157,7 +157,8 @@ def test_two_first_saves_of_a_week_at_once_answer_stale(
 ) -> None:
     assert field.put(MINE, json={"count": 3, "version": None}).status_code == 200
     monkeypatch.setattr(
-        "app.services.submissions.find_submission", lambda session, employee_id, week_start: None
+        "app.services.planning.submissions.find_submission",
+        lambda session, employee_id, week_start: None,
     )
 
     assert code(field.request(method, url, json=body)) == (409, "stale_data")

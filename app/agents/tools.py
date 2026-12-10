@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.agents.provider import in_database
 from app.models import Employee
-from app.services import agent_access, publication
+from app.services import agent_access
+from app.services.planning import publication
 
 MAX_SHIFTS = 50
 

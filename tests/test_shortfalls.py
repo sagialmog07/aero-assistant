@@ -1,5 +1,5 @@
 """People below their contract: the list, the reason, the manager's ticks, and publishing
-being refused until everyone is ticked (`app/services/shortfalls.py`).
+being refused until everyone is ticked (`app/services/planning/shortfalls.py`).
 """
 
 from collections.abc import Callable, Iterator
@@ -19,10 +19,11 @@ from app.models import (
     RosterPublication,
     ShiftDemand,
 )
-from app.services import cleanup, constraints, publication, shortfalls, submissions
+from app.services import cleanup
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import constraints, publication, shortfalls, submissions
+from app.services.planning.shortfalls import Reason
 from app.services.rostering import assignments, shifts
-from app.services.shortfalls import Reason
 from tests.approvals import approve_all
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead
 from tests.test_users_api import log_in, new_client, new_user

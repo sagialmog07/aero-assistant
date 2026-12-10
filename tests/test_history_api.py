@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, ShiftDemand
-from app.services import publication
+from app.services.planning import publication
 from app.services.rostering import assignments
 from tests.approvals import approve_all
 from tests.factories import TOOL_2C

@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, UserAccount
-from app.services import calendar, submissions
+from app.services import calendar
+from app.services.planning import submissions
 from tests.test_users_api import log_in, new_client, new_user
 
 # "Now" is Monday 28 December 2026 (the set_now fixture): these two weeks are open.

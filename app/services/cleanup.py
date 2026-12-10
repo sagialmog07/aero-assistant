@@ -38,7 +38,8 @@ from app.models import (
     WeekDeadline,
     WeeklySubmission,
 )
-from app.services import agent_access, agent_actions, drafts, jobs
+from app.services import agent_access, agent_actions, jobs
+from app.services.planning import drafts
 from app.services.rostering import swap_close
 
 JOB = "nightly_cleanup"

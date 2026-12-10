@@ -1,4 +1,4 @@
-"""Several rosters for a week, compared, and applying one (`app/services/roster_options.py`)."""
+"""Several rosters for a week, compared, and applying one (`planning/roster_options.py`)."""
 
 import itertools
 from collections.abc import Callable
@@ -18,9 +18,9 @@ from app.models import (
     ScheduleRun,
 )
 from app.scheduler.greedy import solve
-from app.services import constraints, priorities, roster_options, scheduling
 from app.services.people.permissions import NotAManagerError
-from app.services.roster_options import FactKind
+from app.services.planning import constraints, priorities, roster_options, scheduling
+from app.services.planning.roster_options import FactKind
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift
 
 

@@ -23,8 +23,9 @@ from app.models import (
     Tool,
 )
 from app.scheduler.problem import Result
-from app.services import calendar, constraints, scheduling, submissions
+from app.services import calendar
 from app.services.people.permissions import NotAManagerError
+from app.services.planning import constraints, scheduling, submissions
 from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_2C, make_employee
 

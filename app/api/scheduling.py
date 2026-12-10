@@ -13,8 +13,8 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day
 from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
-from app.services import roster_options, roster_warnings, scheduling, shortfalls
-from app.services.weeks import NotAWeekStartError
+from app.services.planning import roster_options, roster_warnings, scheduling, shortfalls
+from app.services.planning.weeks import NotAWeekStartError
 
 router = APIRouter(tags=["managers"])
 

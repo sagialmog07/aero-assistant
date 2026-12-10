@@ -56,9 +56,9 @@ from app.scheduler.rules import FULL_BREAK, certified
 from app.services import audit
 from app.services.messaging.roster_notices import rosters_changed
 from app.services.people.permissions import require_manager
+from app.services.planning.submissions import contract_of, submission_status, week_entries_for
+from app.services.planning.weeks import require_week_start
 from app.services.rostering.assignments import new_assignment
-from app.services.submissions import contract_of, submission_status, week_entries_for
-from app.services.weeks import require_week_start
 
 # Any fixed number: it names "the scheduler" among Postgres advisory locks.
 SCHEDULER_LOCK = 0x5C4ED
@@ -369,7 +369,7 @@ def local_day(moment: datetime) -> date:
 def as_priorities(
     session: Session, week_start: date, held: Sequence[Assignment]
 ) -> tuple[Priority, ...]:
-    """The coordinator's priorities for the week (`services/priorities.py`), as the
+    """The coordinator's priorities for the week (`services/planning/priorities.py`), as the
     algorithm sees them. For "certified people on a shift", it counts those already on it,
     deactivated people included: they still work that shift.
     """

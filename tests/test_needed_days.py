@@ -1,4 +1,4 @@
-"""How hard each day is to staff, as employees see it (`app/services/needed_days.py`)."""
+"""How hard each day is to staff, as employees see it (`app/services/planning/needed_days.py`)."""
 
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
@@ -9,10 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, JobRole, PermissionRole
-from app.services import calendar, constraints, submissions
-from app.services.needed_days import Level, NeededDay, needed_days
+from app.services import calendar
+from app.services.planning import constraints, submissions
+from app.services.planning.needed_days import Level, NeededDay, needed_days
+from app.services.planning.weeks import DeadlinePassedError, WeekNotOpenError
 from app.services.rostering import shifts
-from app.services.weeks import DeadlinePassedError, WeekNotOpenError
 from tests.test_availability_api import client_for
 from tests.test_scheduling import MONDAY, WEEK, add_person, add_shift, lead
 from tests.test_users_api import new_user

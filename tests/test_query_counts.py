@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.local_time import LOCAL_ZONE
 from app.models import Employee, PermissionRole, PriorityKind, Tool
-from app.services import calendar, constraints, priorities, submissions
+from app.services import calendar
+from app.services.planning import constraints, priorities, submissions
 from app.services.rostering import assignments, shifts
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_users_api import log_in, new_client, new_user

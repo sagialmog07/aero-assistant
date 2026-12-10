@@ -11,9 +11,9 @@ from sqlalchemy.orm.exc import StaleDataError
 from app.db import get_engine
 from app.local_time import LOCAL_ZONE, week_start_of, weeks_touched
 from app.models import Employee, PermissionRole, WeekDeadline, WeeklySubmission
-from app.services import constraints, submissions
 from app.services.people.permissions import NotAManagerError, NotOwnerError
-from app.services.weeks import DeadlinePassedError, WeekNotOpenError
+from app.services.planning import constraints, submissions
+from app.services.planning.weeks import DeadlinePassedError, WeekNotOpenError
 from tests.factories import make_employee
 
 # "Now" is Monday 28 December 2026 (see the set_now fixture).

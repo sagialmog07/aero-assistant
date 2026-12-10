@@ -27,17 +27,10 @@ from app.models import (
     Vehicle,
     VehicleLicense,
 )
-from app.services import (
-    calendar,
-    constraints,
-    publication,
-    scheduling,
-    shortfalls,
-    submissions,
-    vehicles,
-)
+from app.services import calendar, vehicles
 from app.services.people import accounts
 from app.services.people.certifications import Grant
+from app.services.planning import constraints, publication, scheduling, shortfalls, submissions
 from app.services.rostering import shifts, sites
 
 MANAGER = "manager"

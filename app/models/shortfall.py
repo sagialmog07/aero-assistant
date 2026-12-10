@@ -11,7 +11,7 @@ class ContractShortfallApproval(Base):
     """A manager's tick, "seen and approved", for one person below their contract in a week.
 
     It records what the manager saw (the contract and the person's assignments then) and
-    counts only while both are still the same (see `services/shortfalls.py`). Ticking again
+    counts only while both are still the same (see `services/planning/shortfalls.py`). Ticking again
     replaces it and unticking deletes it. It is never edited by a form, so it has no
     version column; the tick request carries what was seen instead.
     """
