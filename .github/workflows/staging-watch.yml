@@ -1,0 +1,35 @@
+name: Staging watch
+
+# Tells the owner when the test site is down (docs/runbook.md, "Watching"). It runs the
+# read-only smoke test; GitHub emails about a failed scheduled run.
+on:
+  schedule:
+    # Four times a day. More often would keep free staging and its database awake (D12).
+    - cron: "17 3,9,15,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    # The address is a repository variable. Without it there is nothing to watch.
+    if: vars.STAGING_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # A second try after a pause, so that one slow wake or a deploy in progress is not
+      # reported. The address goes in through the environment, not into the script.
+      - name: Smoke test
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: >-
+          uv run python scripts/smoke.py "$STAGING_URL" ||
+          { sleep 300 && uv run python scripts/smoke.py "$STAGING_URL"; }

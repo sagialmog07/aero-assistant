@@ -137,6 +137,12 @@ For a blocked manager use `unblock` instead of `reset-manager-password`; one who
 - Render: the request log. Each line has a request id, which the app also returns in the `X-Request-ID` header.
 - Do not point a monitor at `/api/health/db` more than a few times a day: it keeps the database awake. `/api/health` is free to poll.
 
+**Staging watch** (`.github/workflows/staging-watch.yml`) runs the smoke test four times a day, and again five minutes later if it fails. It does nothing until the owner sets the address: in GitHub, **Settings > Secrets and variables > Actions > Variables > New repository variable**, name `STAGING_URL`, value the site's address with `https://`. Then try it once: **Actions > Staging watch > Run workflow**.
+
+- GitHub emails a failed scheduled run to whoever last changed the schedule; check that **Settings > Notifications > Actions** is on for your account.
+- It notices an outage within about six hours, not minutes: enough for a demonstration, not for production.
+- GitHub pauses scheduled runs of a public repository after 60 days without activity; enable it again in **Actions**.
+
 ## Waiting for the owner
 
 Only your Neon and Render accounts, or your login, can do these. Tick each one here and in `backlog.md` (slice 12) when done. Never paste a connection string or password into this file, an issue or a chat.

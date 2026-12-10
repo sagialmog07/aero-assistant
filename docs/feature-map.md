@@ -42,6 +42,7 @@ A file name without a folder is in the folder of its column (`app/models`, `app/
 | Schema changes | `migrations/versions/` |
 | Schema changes the previous version could not live with are refused | `tests/test_migrations_compatible.py` |
 | Checking a deployed site | `scripts/smoke.py`, `tests/test_smoke.py` |
+| Alert when the test site is down | `.github/workflows/staging-watch.yml`, `docs/runbook.md` |
 | Database backups and restore | `scripts/backup.py`, `tests/test_backup.py`, `docs/runbook.md` |
 | The shared error format and Hebrew messages | `app/api/errors.py`, `frontend/src/api/messages.ts` |
 | The typed client for the server | `frontend/src/api/client.ts`, generated `frontend/src/api/schema.d.ts` |
