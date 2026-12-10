@@ -179,6 +179,66 @@ describe("EmployeeConstraintsPage (manager)", () => {
   });
 });
 
+describe("EmployeeConstraintsPage title and shift number", () => {
+  const status = {
+    week_start: weekStart,
+    deadline: null,
+    deadline_version: null,
+    submitted_count: 1,
+    expected_count: 1,
+    employees: [
+      {
+        employee_id: 2,
+        first_name: "נועה",
+        last_name: "לוי",
+        submitted: true,
+        desired_shifts: 3,
+        open_days: { weekdays: 4, weekend: 2 },
+      },
+    ],
+  };
+  const open = (week: object) => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /employees/2/weeks/${weekStart}`]: { body: week },
+      [`GET /weeks/${weekStart}/status`]: { body: status },
+      [`PUT /employees/2/weeks/${weekStart}/desired-shifts`]: { body: week },
+    });
+    openApp(`/weeks/current/constraints/2`);
+    return sent;
+  };
+  const saved = (sent: ReturnType<typeof fakeServer>) =>
+    sent.find((request) => request.method === "PUT")?.body;
+
+  it("names the employee", async () => {
+    open(EMP_WEEK);
+
+    expect(await screen.findByRole("heading", { name: /נועה לוי/ })).toBeInTheDocument();
+  });
+
+  it("shows the saved number, so setting without typing changes nothing", async () => {
+    const user = userEvent.setup();
+    const sent = open({ ...EMP_WEEK, desired_shifts: 3, manager_desired_shifts: null });
+
+    expect(await screen.findByDisplayValue("3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "קבע" }));
+
+    await waitFor(() => expect(saved(sent)).toEqual({ count: 3, version: 1 }));
+  });
+
+  it("prefers the manager's own number, and sends what is typed over it", async () => {
+    const user = userEvent.setup();
+    const sent = open({ ...EMP_WEEK, desired_shifts: 3, manager_desired_shifts: 2 });
+
+    const field = await screen.findByDisplayValue("2");
+    await user.clear(field);
+    await user.type(field, "5");
+    await user.click(screen.getByRole("button", { name: "קבע" }));
+
+    await waitFor(() => expect(saved(sent)).toEqual({ count: 5, version: 1 }));
+  });
+});
+
 describe("MyWeekPage (employee)", () => {
   it("offers a general manager no shift number", async () => {
     const nextWeek = nextWeekStart();
