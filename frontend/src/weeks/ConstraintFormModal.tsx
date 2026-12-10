@@ -1,11 +1,11 @@
-import { Button, Group, Modal, Stack, Textarea, TextInput } from "@mantine/core";
+import { Modal, Stack, Textarea, TextInput } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { api, ApiProblem, unwrap } from "../api/client";
+import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
-import { ErrorNote } from "../layout/ErrorNote";
+import { EntryFormFooter } from "./EntryFormFooter";
 
 type ConstraintOut = components["schemas"]["ConstraintOut"];
 
@@ -87,8 +87,6 @@ export function ConstraintFormModal({
     },
   });
 
-  const stale = mutation.error instanceof ApiProblem && mutation.error.code === "stale_data";
-
   return (
     <Modal
       opened={opened}
@@ -124,20 +122,12 @@ export function ConstraintFormModal({
             {...form.getInputProps("details")}
           />
 
-          {stale ? (
-            <ErrorNote error={new Error("הנתונים השתנו בינתיים. סגרו, רעננו ונסו שוב.")} />
-          ) : (
-            <ErrorNote error={mutation.error} />
-          )}
-
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              ביטול
-            </Button>
-            <Button type="submit" loading={mutation.isPending}>
-              {isEdit ? "שמור" : "הוסף"}
-            </Button>
-          </Group>
+          <EntryFormFooter
+            error={mutation.error}
+            isEdit={isEdit}
+            saving={mutation.isPending}
+            onCancel={onClose}
+          />
         </Stack>
       </form>
     </Modal>
