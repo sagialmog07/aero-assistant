@@ -2,8 +2,8 @@ import { Checkbox, Group, NumberInput, Select } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 
 import { CertificationBoxes } from "./CertificationBoxes";
-import type { useToolChoices, Certification } from "./certifications";
-import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
+import type { useToolChoices, Certification } from "../certifications";
+import { MANAGER_SHIFTS_NOTE } from "../managerShifts";
 
 const LICENSE_OPTS = [
   { value: "none", label: "ללא" },

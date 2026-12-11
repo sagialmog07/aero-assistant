@@ -1,0 +1,19 @@
+# Manager screens
+
+The screens only a general manager reaches, and the pieces used by them alone. Rules are as in `../README.md`: the server decides, the screen shows. Tests sit next to the screens.
+
+| File | What it is |
+|---|---|
+| `AuditLogPage.tsx` | The security audit log, with one Hebrew label for every action in `app/services/audit.py`. |
+| `CertificationBoxes.tsx` | A checkbox for each tool: may this person fly it in this job role. |
+| `EmployeeConstraintsPage.tsx` | One employee's constraints, as a manager sees and edits them. |
+| `ShiftTypesPage.tsx` | Shift types such as "netz": the manager's list and form. |
+| `SignupsPage.tsx` | Sign-ups waiting for a general manager's approval. |
+| `SitesPage.tsx` | Sites and their default times: the manager's list and form. |
+| `ToolPeopleModal.tsx` | Everyone who works here, to mark who may fly this tool. |
+| `ToolsPage.tsx` | Tools and their colors: the manager's list and form. |
+| `UsersPage.tsx` | Everyone who works here: a manager's list, with block, deactivate and edit. |
+| `WeekConstraintsPage.tsx` | The manager's view of a week's constraints: who sent, who blocks what. |
+| `WeekDemandPage.tsx` | The client shifts of a week: create and change them. |
+| `WeekPlanPage.tsx` | The weekly plan: roster, scheduler runs, drafts, warnings and publishing. The manager's main screen. |
+| `EmployeeFields.tsx` | Roles, certifications, license, shifts and system role: the sign-up approval and the user editor. |
