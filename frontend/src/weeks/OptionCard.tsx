@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { components } from "../api/schema";
 import { explanationText } from "./explanationText";
-import { describe } from "./priorityText";
+import { Line, RosterMeasures } from "./RosterMeasures";
 import { roleName } from "./shiftText";
 import { missingBy, optionShifts } from "./optionShifts";
 
@@ -65,26 +65,14 @@ export function OptionCard({
         <Box>
           <Line label="עמדות ששובצו" value={option.placements.length} />
           <Line label="עמדות חסרות" value={option.missing.length} bad={option.missing.length > 0} />
-          <Line label="מתחת לחוזה" value={below.length} bad={below.length > 0} />
-          {below.length > 0 && (
-            <Text size="xs" c="dimmed">
-              {below.join(", ")}
-            </Text>
-          )}
-          {option.priorities_total > 0 && (
-            <Line
-              label="עדיפויות שמתקיימות"
-              value={`${option.priorities_met}/${option.priorities_total}`}
-              bad={option.priorities_met < option.priorities_total}
-            />
-          )}
-          {unmet.map((priority) => (
-            <Text key={priority.id} size="xs" c="dimmed">
-              לא מתקיימת: {describe(priority)}
-            </Text>
-          ))}
-          <Line label="נהגים חסרים" value={drivers} bad={drivers > 0} />
-          <Line label="ימים מועדפים שהתקבלו" value={option.preferred_days_met} />
+          <RosterMeasures
+            below={below}
+            prioritiesMet={option.priorities_met}
+            prioritiesTotal={option.priorities_total}
+            unmet={unmet}
+            missingDrivers={drivers}
+            preferredDaysMet={option.preferred_days_met}
+          />
         </Box>
 
         <Box>
@@ -115,16 +103,5 @@ export function OptionCard({
         </Box>
       </Stack>
     </Card>
-  );
-}
-
-function Line({ label, value, bad }: { label: string; value: number | string; bad?: boolean }) {
-  return (
-    <Group justify="space-between" wrap="nowrap">
-      <Text size="sm">{label}</Text>
-      <Text size="sm" fw={700} c={bad ? "red" : undefined}>
-        {value}
-      </Text>
-    </Group>
   );
 }

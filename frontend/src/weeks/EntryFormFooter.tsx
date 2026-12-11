@@ -1,7 +1,6 @@
-import { Button, Group } from "@mantine/core";
-
 import { ApiProblem } from "../api/client";
 import { ErrorNote } from "../layout/ErrorNote";
+import { FormButtons } from "../layout/FormButtons";
 
 interface Props {
   error: Error | null;
@@ -21,14 +20,7 @@ export function EntryFormFooter({ error, isEdit, saving, onCancel }: Props) {
         <ErrorNote error={error} />
       )}
 
-      <Group justify="flex-end">
-        <Button variant="default" onClick={onCancel}>
-          ביטול
-        </Button>
-        <Button type="submit" loading={saving}>
-          {isEdit ? "שמור" : "הוסף"}
-        </Button>
-      </Group>
+      <FormButtons onCancel={onCancel} saving={saving} submitLabel={isEdit ? "שמור" : "הוסף"} />
     </>
   );
 }

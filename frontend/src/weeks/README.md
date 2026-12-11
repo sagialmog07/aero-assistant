@@ -55,3 +55,4 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `usersQuery.ts` | Everyone approved, for choosing a person: on the assign dialog and the priorities form. |
 | `weekDates.ts` | Week calculation utilities. |
 | `weekView.ts` | Whether weeks are shown as a list or as columns. |
+| `RosterMeasures.tsx` | How a possible roster does: the lines an option and a draft share. |

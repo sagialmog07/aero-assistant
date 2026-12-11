@@ -3,12 +3,9 @@ import {
   Badge,
   Button,
   Card,
-  Checkbox,
   Group,
   Loader,
   Modal,
-  NumberInput,
-  Select,
   Stack,
   Text,
   TextInput,
@@ -25,22 +22,11 @@ import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
 import { ErrorNote } from "../layout/ErrorNote";
-import { CertificationBoxes } from "./CertificationBoxes";
+import { FormButtons } from "../layout/FormButtons";
 import { heldWith, useToolChoices, type Certification } from "./certifications";
-import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
+import { EmployeeFields } from "./EmployeeFields";
 
 type User = components["schemas"]["User"];
-
-const LICENSE_OPTS = [
-  { value: "none", label: "ללא" },
-  { value: "regular", label: "רגיל" },
-  { value: "c1", label: "C1" },
-];
-
-const ROLE_OPTS = [
-  { value: "employee", label: "עובד" },
-  { value: "manager", label: "מנהל" },
-];
 
 function EditUserModal({
   accountId,
@@ -156,55 +142,11 @@ function EditUserModal({
             </Group>
             <TextInput label="אימייל עבודה *" required maxLength={200} {...form.getInputProps("work_email")} />
 
-            <Group>
-              <Checkbox label="מפעיל" {...form.getInputProps("is_operator", { type: "checkbox" })} />
-              <Checkbox label="טכנאי" {...form.getInputProps("is_technician", { type: "checkbox" })} />
-            </Group>
-
-            {form.values.is_operator && (
-              <Group gap="xs">
-                <CertificationBoxes
-                  role="operator"
-                  tools={tools}
-                  value={form.values.certifications}
-                  onChange={(rows) => form.setFieldValue("certifications", rows)}
-                />
-                <Checkbox label="מנהל משמרת" {...form.getInputProps("is_shift_manager", { type: "checkbox" })} />
-              </Group>
-            )}
-
-            {form.values.is_technician && (
-              <Group gap="xs">
-                <CertificationBoxes
-                  role="technician"
-                  tools={tools}
-                  value={form.values.certifications}
-                  onChange={(rows) => form.setFieldValue("certifications", rows)}
-                />
-                <Checkbox label="מוביל טכני" {...form.getInputProps("is_technical_lead", { type: "checkbox" })} />
-              </Group>
-            )}
-
-            <Group grow>
-              <Select label="רישיון נהיגה" data={LICENSE_OPTS} {...form.getInputProps("driver_license")} />
-              <NumberInput
-                label="משמרות בשבוע"
-                description={
-                  form.values.permission_role === "manager" ? MANAGER_SHIFTS_NOTE : undefined
-                }
-                min={0}
-                max={7}
-                {...form.getInputProps("shifts_per_week")}
-              />
-              <Select label="תפקיד מערכת" data={ROLE_OPTS} {...form.getInputProps("permission_role")} />
-            </Group>
+            <EmployeeFields form={form} tools={tools} />
 
             <ErrorNote error={mutation.error} />
 
-            <Group justify="flex-end">
-              <Button variant="default" onClick={onClose}>ביטול</Button>
-              <Button type="submit" loading={mutation.isPending}>שמור</Button>
-            </Group>
+            <FormButtons onCancel={onClose} saving={mutation.isPending} submitLabel="שמור" />
 
             {/* Password reset section */}
             {showReset ? (

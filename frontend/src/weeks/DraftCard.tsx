@@ -1,14 +1,14 @@
 /** One saved roster as it would be if applied now: how it compares, what it changes, and
  * what has to be confirmed first.
  */
-import { Alert, Box, Button, Card, Checkbox, Group, Stack, Text } from "@mantine/core";
+import { Alert, Box, Button, Card, Checkbox, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useState } from "react";
 
 import type { components } from "../api/schema";
 import { formatDateTime } from "../lib/dates";
 import { shiftName } from "./optionShifts";
-import { describe } from "./priorityText";
+import { Line, RosterMeasures } from "./RosterMeasures";
 import { roleName } from "./shiftText";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -127,32 +127,14 @@ export function DraftCard({
         <Box>
           <Line label="עמדות מאוישות" value={preview.placements.length} />
           <Line label="עמדות חסרות" value={preview.missing.length} bad={preview.missing.length > 0} />
-          <Line
-            label="מתחת לחוזה"
-            value={preview.below_contract.length}
-            bad={preview.below_contract.length > 0}
+          <RosterMeasures
+            below={preview.below_contract.map((b) => `${name(b.person)} (${b.held}/${b.contract})`)}
+            prioritiesMet={preview.priorities_met}
+            prioritiesTotal={preview.priorities_total}
+            unmet={unmet}
+            missingDrivers={drivers}
+            preferredDaysMet={preview.preferred_days_met}
           />
-          {preview.below_contract.length > 0 && (
-            <Text size="xs" c="dimmed">
-              {preview.below_contract
-                .map((b) => `${name(b.person)} (${b.held}/${b.contract})`)
-                .join(", ")}
-            </Text>
-          )}
-          {preview.priorities_total > 0 && (
-            <Line
-              label="עדיפויות שמתקיימות"
-              value={`${preview.priorities_met}/${preview.priorities_total}`}
-              bad={preview.priorities_met < preview.priorities_total}
-            />
-          )}
-          {unmet.map((priority) => (
-            <Text key={priority.id} size="xs" c="dimmed">
-              לא מתקיימת: {describe(priority)}
-            </Text>
-          ))}
-          <Line label="נהגים חסרים" value={drivers} bad={drivers > 0} />
-          <Line label="ימים מועדפים שהתקבלו" value={preview.preferred_days_met} />
           <Line label="שיבוצים שיתווספו" value={added} />
           <Line label="שיבוצים שיוסרו" value={preview.removed.length} />
         </Box>
@@ -202,16 +184,5 @@ export function DraftCard({
         </Box>
       </Stack>
     </Card>
-  );
-}
-
-function Line({ label, value, bad }: { label: string; value: number | string; bad?: boolean }) {
-  return (
-    <Group justify="space-between" wrap="nowrap">
-      <Text size="sm">{label}</Text>
-      <Text size="sm" fw={700} c={bad ? "red" : undefined}>
-        {value}
-      </Text>
-    </Group>
   );
 }

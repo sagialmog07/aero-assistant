@@ -1,28 +1,16 @@
 import {
-  ActionIcon,
   Button,
   Card,
   ColorInput,
   ColorSwatch,
   Group,
-  Loader,
   Modal,
   Stack,
-  Switch,
   Text,
   TextInput,
-  Title,
-  Tooltip,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import {
-  IconArchive,
-  IconArchiveOff,
-  IconDrone,
-  IconEdit,
-  IconPlus,
-  IconUsers,
-} from "@tabler/icons-react";
+import { IconDrone, IconUsers } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -30,7 +18,9 @@ import { Navigate } from "react-router";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
+import { CatalogActions, CatalogPage } from "../layout/CatalogPage";
 import { ErrorNote } from "../layout/ErrorNote";
+import { FormButtons } from "../layout/FormButtons";
 import { ToolPeopleModal } from "./ToolPeopleModal";
 
 type ToolOut = components["schemas"]["ToolOut"];
@@ -74,14 +64,7 @@ function ToolFormModal({ tool, onClose }: { tool: ToolOut | null; onClose: () =>
             {...form.getInputProps("color")}
           />
           <ErrorNote error={mutation.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              ביטול
-            </Button>
-            <Button type="submit" loading={mutation.isPending}>
-              שמור
-            </Button>
-          </Group>
+          <FormButtons onCancel={onClose} saving={mutation.isPending} submitLabel="שמור" />
         </Stack>
       </form>
     </Modal>
@@ -118,81 +101,49 @@ export function ToolsPage() {
   const tools = toolsQuery.data ?? [];
 
   return (
-    <Stack maw={700}>
-      <Group justify="space-between">
-        <Group gap="xs">
-          <IconDrone aria-hidden size={24} color="var(--mantine-color-orange-6)" />
-          <Title order={2}>כלים</Title>
-        </Group>
-        <Button leftSection={<IconPlus size={16} />} size="sm" onClick={() => setEditing("new")}>
-          כלי חדש
-        </Button>
-      </Group>
-
-      <Switch
-        label="כלים שיצאו משימוש"
-        checked={retired}
-        onChange={(event) => setRetired(event.currentTarget.checked)}
-      />
-
-      <ErrorNote error={toolsQuery.error ?? move.error} />
-      {toolsQuery.isLoading && <Loader size="sm" />}
-      {tools.length === 0 && !toolsQuery.isLoading && (
-        <Text size="sm" c="dimmed">
-          אין כלים
-        </Text>
-      )}
-
-      <Stack gap="xs">
-        {tools.map((tool) => (
-          <Card key={tool.id} withBorder p="sm">
-            <Group justify="space-between" wrap="nowrap">
-              <Group gap="sm" wrap="nowrap">
-                <ColorSwatch color={tool.color} aria-label={`צבע ${tool.color}`} />
-                <Text fw={600} size="sm">
-                  {tool.name}
-                </Text>
-              </Group>
-              <Group gap={4} wrap="nowrap">
-                <Button
-                  size="compact-sm"
-                  variant="light"
-                  leftSection={<IconUsers size={14} />}
-                  aria-label={`מוסמכים על ${tool.name}`}
-                  onClick={() => setPeople(tool)}
-                >
-                  מוסמכים
-                </Button>
-                <Tooltip label="ערוך">
-                  <ActionIcon
-                    size="sm"
-                    variant="subtle"
-                    aria-label={`ערוך את ${tool.name}`}
-                    onClick={() => setEditing(tool)}
-                  >
-                    <IconEdit size={15} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label={tool.retired ? "החזר לשימוש" : "הוצא משימוש"}>
-                  <ActionIcon
-                    size="sm"
-                    variant="subtle"
-                    color={tool.retired ? "green" : "red"}
-                    aria-label={
-                      tool.retired ? `החזר את ${tool.name} לשימוש` : `הוצא את ${tool.name} משימוש`
-                    }
-                    loading={move.isPending && move.variables?.id === tool.id}
-                    onClick={() => move.mutate(tool)}
-                  >
-                    {tool.retired ? <IconArchiveOff size={15} /> : <IconArchive size={15} />}
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
+    <CatalogPage
+      icon={<IconDrone aria-hidden size={24} color="var(--mantine-color-orange-6)" />}
+      title="כלים"
+      addLabel="כלי חדש"
+      onAdd={() => setEditing("new")}
+      retiredLabel="כלים שיצאו משימוש"
+      retired={retired}
+      onRetiredChange={setRetired}
+      error={toolsQuery.error ?? move.error}
+      loading={toolsQuery.isLoading}
+      isEmpty={tools.length === 0}
+      emptyText="אין כלים"
+      cards={tools.map((tool) => (
+        <Card key={tool.id} withBorder p="sm">
+          <Group justify="space-between" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap">
+              <ColorSwatch color={tool.color} aria-label={`צבע ${tool.color}`} />
+              <Text fw={600} size="sm">
+                {tool.name}
+              </Text>
             </Group>
-          </Card>
-        ))}
-      </Stack>
-
+            <CatalogActions
+              editLabel={`ערוך את ${tool.name}`}
+              onEdit={() => setEditing(tool)}
+              retired={tool.retired}
+              moveLabel={tool.retired ? `החזר את ${tool.name} לשימוש` : `הוצא את ${tool.name} משימוש`}
+              moving={move.isPending && move.variables?.id === tool.id}
+              onMove={() => move.mutate(tool)}
+            >
+              <Button
+                size="compact-sm"
+                variant="light"
+                leftSection={<IconUsers size={14} />}
+                aria-label={`מוסמכים על ${tool.name}`}
+                onClick={() => setPeople(tool)}
+              >
+                מוסמכים
+              </Button>
+            </CatalogActions>
+          </Group>
+        </Card>
+      ))}
+    >
       {people && <ToolPeopleModal tool={people} onClose={() => setPeople(null)} />}
 
       {editing && (
@@ -201,6 +152,6 @@ export function ToolsPage() {
           onClose={() => setEditing(null)}
         />
       )}
-    </Stack>
+    </CatalogPage>
   );
 }

@@ -1,19 +1,6 @@
-import {
-  ActionIcon,
-  Button,
-  Card,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Switch,
-  Text,
-  TextInput,
-  Title,
-  Tooltip,
-} from "@mantine/core";
+import { Card, Group, Modal, Stack, Text, TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconArchive, IconArchiveOff, IconEdit, IconMapPin, IconPlus } from "@tabler/icons-react";
+import { IconMapPin } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -21,7 +8,9 @@ import { Navigate } from "react-router";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { isManager, useMe } from "../auth/session";
+import { CatalogActions, CatalogPage } from "../layout/CatalogPage";
 import { ErrorNote } from "../layout/ErrorNote";
+import { FormButtons } from "../layout/FormButtons";
 import { formatDuration, parseDuration } from "../weeks/siteTimes";
 
 type SiteOut = components["schemas"]["SiteOut"];
@@ -93,14 +82,7 @@ function SiteFormModal({ site, onClose }: { site: SiteOut | null; onClose: () =>
             </Text>
           )}
           <ErrorNote error={mutation.error} />
-          <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
-              ביטול
-            </Button>
-            <Button type="submit" loading={mutation.isPending}>
-              שמור
-            </Button>
-          </Group>
+          <FormButtons onCancel={onClose} saving={mutation.isPending} submitLabel="שמור" />
         </Stack>
       </form>
     </Modal>
@@ -135,80 +117,49 @@ export function SitesPage() {
   const sites = sitesQuery.data ?? [];
 
   return (
-    <Stack maw={700}>
-      <Group justify="space-between">
-        <Group gap="xs">
-          <IconMapPin aria-hidden size={24} color="var(--mantine-color-orange-6)" />
-          <Title order={2}>אתרים</Title>
-        </Group>
-        <Button leftSection={<IconPlus size={16} />} size="sm" onClick={() => setEditing("new")}>
-          אתר חדש
-        </Button>
-      </Group>
-
-      <Switch
-        label="אתרים שיצאו משימוש"
-        checked={retired}
-        onChange={(event) => setRetired(event.currentTarget.checked)}
-      />
-
-      <ErrorNote error={sitesQuery.error ?? move.error} />
-      {sitesQuery.isLoading && <Loader size="sm" />}
-      {sites.length === 0 && !sitesQuery.isLoading && (
-        <Text size="sm" c="dimmed">
-          אין אתרים
-        </Text>
-      )}
-
-      <Stack gap="xs">
-        {sites.map((site) => (
-          <Card key={site.id} withBorder p="sm">
-            <Group justify="space-between" wrap="nowrap">
-              <Stack gap={2}>
-                <Text fw={600} size="sm">
-                  {site.name}
+    <CatalogPage
+      icon={<IconMapPin aria-hidden size={24} color="var(--mantine-color-orange-6)" />}
+      title="אתרים"
+      addLabel="אתר חדש"
+      onAdd={() => setEditing("new")}
+      retiredLabel="אתרים שיצאו משימוש"
+      retired={retired}
+      onRetiredChange={setRetired}
+      error={sitesQuery.error ?? move.error}
+      loading={sitesQuery.isLoading}
+      isEmpty={sites.length === 0}
+      emptyText="אין אתרים"
+      cards={sites.map((site) => (
+        <Card key={site.id} withBorder p="sm">
+          <Group justify="space-between" wrap="nowrap">
+            <Stack gap={2}>
+              <Text fw={600} size="sm">
+                {site.name}
+              </Text>
+              {DURATIONS.map(([field, label]) => (
+                <Text key={field} size="xs" c="dimmed">
+                  {label}: {formatDuration(site[`${field}_minutes`])}
                 </Text>
-                {DURATIONS.map(([field, label]) => (
-                  <Text key={field} size="xs" c="dimmed">
-                    {label}: {formatDuration(site[`${field}_minutes`])}
-                  </Text>
-                ))}
-              </Stack>
-              <Group gap={4} wrap="nowrap">
-                <Tooltip label="ערוך">
-                  <ActionIcon
-                    size="sm"
-                    variant="subtle"
-                    aria-label="ערוך אתר"
-                    onClick={() => setEditing(site)}
-                  >
-                    <IconEdit size={15} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label={site.retired ? "החזר לשימוש" : "הוצא משימוש"}>
-                  <ActionIcon
-                    size="sm"
-                    variant="subtle"
-                    color={site.retired ? "green" : "red"}
-                    aria-label={site.retired ? "החזר אתר לשימוש" : "הוצא אתר משימוש"}
-                    loading={move.isPending && move.variables?.id === site.id}
-                    onClick={() => move.mutate(site)}
-                  >
-                    {site.retired ? <IconArchiveOff size={15} /> : <IconArchive size={15} />}
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            </Group>
-          </Card>
-        ))}
-      </Stack>
-
+              ))}
+            </Stack>
+            <CatalogActions
+              editLabel="ערוך אתר"
+              onEdit={() => setEditing(site)}
+              retired={site.retired}
+              moveLabel={site.retired ? "החזר אתר לשימוש" : "הוצא אתר משימוש"}
+              moving={move.isPending && move.variables?.id === site.id}
+              onMove={() => move.mutate(site)}
+            />
+          </Group>
+        </Card>
+      ))}
+    >
       {editing && (
         <SiteFormModal
           site={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
         />
       )}
-    </Stack>
+    </CatalogPage>
   );
 }
