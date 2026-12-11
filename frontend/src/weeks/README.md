@@ -1,6 +1,6 @@
 # Weeks
 
-The pieces a week is built from: the roster as a list or as columns, shift forms, scheduler options, drafts, priorities, warnings and the small helpers that write shifts as Hebrew text. `../pages/WeekPlanPage.tsx` puts most of them together.
+The pieces a week is built from: the roster as a list or as columns, shift forms, scheduler options, drafts, priorities, warnings and the small helpers that write shifts as Hebrew text. `../pages/manager/WeekPlanPage.tsx` puts most of them together.
 
 Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.ts` hold the shared query keys, so one change refreshes every part of the week.
 

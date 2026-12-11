@@ -8,10 +8,10 @@ import { RequireLogin } from "./auth/RequireLogin";
 import { SignupPage } from "./auth/SignupPage";
 import { Shell } from "./layout/Shell";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
-import { AuditLogPage } from "./pages/AuditLogPage";
+import { AuditLogPage } from "./pages/manager/AuditLogPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ComingSoon } from "./pages/ComingSoon";
-import { EmployeeConstraintsPage } from "./pages/EmployeeConstraintsPage";
+import { EmployeeConstraintsPage } from "./pages/manager/EmployeeConstraintsPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
 import { MyShiftsPage } from "./pages/MyShiftsPage";
@@ -20,15 +20,15 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PublishedRosterPage } from "./pages/PublishedRosterPage";
 import { ShiftReportPage } from "./pages/ShiftReportPage";
-import { ShiftTypesPage } from "./pages/ShiftTypesPage";
-import { SignupsPage } from "./pages/SignupsPage";
-import { SitesPage } from "./pages/SitesPage";
-import { ToolsPage } from "./pages/ToolsPage";
-import { UsersPage } from "./pages/UsersPage";
+import { ShiftTypesPage } from "./pages/manager/ShiftTypesPage";
+import { SignupsPage } from "./pages/manager/SignupsPage";
+import { SitesPage } from "./pages/manager/SitesPage";
+import { ToolsPage } from "./pages/manager/ToolsPage";
+import { UsersPage } from "./pages/manager/UsersPage";
 import { VehiclesPage } from "./pages/VehiclesPage";
-import { WeekConstraintsPage } from "./pages/WeekConstraintsPage";
-import { WeekDemandPage } from "./pages/WeekDemandPage";
-import { WeekPlanPage } from "./pages/WeekPlanPage";
+import { WeekConstraintsPage } from "./pages/manager/WeekConstraintsPage";
+import { WeekDemandPage } from "./pages/manager/WeekDemandPage";
+import { WeekPlanPage } from "./pages/manager/WeekPlanPage";
 
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },

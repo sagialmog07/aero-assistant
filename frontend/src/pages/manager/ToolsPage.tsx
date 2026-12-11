@@ -15,12 +15,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { CatalogActions, CatalogPage } from "../layout/CatalogPage";
-import { ErrorNote } from "../layout/ErrorNote";
-import { FormButtons } from "../layout/FormButtons";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { CatalogActions, CatalogPage } from "../../layout/CatalogPage";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { FormButtons } from "../../layout/FormButtons";
 import { ToolPeopleModal } from "./ToolPeopleModal";
 
 type ToolOut = components["schemas"]["ToolOut"];

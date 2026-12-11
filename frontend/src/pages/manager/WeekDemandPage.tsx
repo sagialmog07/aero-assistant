@@ -16,18 +16,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { ErrorNote } from "../layout/ErrorNote";
-import { useMe } from "../auth/session";
-import { CancelBadge, CancelShiftModal, HideShiftModal } from "../weeks/Cancellation";
-import { NoVehicleBadge } from "../weeks/NoVehicleBadge";
-import { ScrambleBadge } from "../weeks/ScrambleBadge";
-import { ScrambleFreeModal } from "../weeks/ScrambleFree";
-import { SequenceBadge } from "../weeks/SequenceBadge";
-import { ShiftFormModal } from "../weeks/ShiftFormModal";
-import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../weeks/weekDates";
-import { formatWeekRange } from "../weeks/weekDates";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { useMe } from "../../auth/session";
+import { CancelBadge, CancelShiftModal, HideShiftModal } from "../../weeks/Cancellation";
+import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
+import { ScrambleBadge } from "../../weeks/ScrambleBadge";
+import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
+import { SequenceBadge } from "../../weeks/SequenceBadge";
+import { ShiftFormModal } from "../../weeks/ShiftFormModal";
+import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../../weeks/weekDates";
+import { formatWeekRange } from "../../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 
