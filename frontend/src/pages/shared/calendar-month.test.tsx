@@ -2,9 +2,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { touches } from "../calendar/touches";
-import { fakeServer, openApp, WORKER } from "../test/render";
-import { israelDay } from "../weeks/weekDates";
+import { touches } from "../../calendar/touches";
+import { fakeServer, openApp, WORKER } from "../../test/render";
+import { israelDay } from "../../weeks/weekDates";
 
 const today = israelDay(new Date());
 const EVENT = {

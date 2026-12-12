@@ -2,8 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
-import { addWeeks, currentWeekStart } from "../weeks/weekDates";
+import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
+import { addWeeks, currentWeekStart } from "../../weeks/weekDates";
 
 const LAST_WEEK = addWeeks(currentWeekStart(), -1);
 const PUBLISHED = {

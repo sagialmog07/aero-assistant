@@ -2,16 +2,16 @@ import { Alert, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useParams } from "react-router";
 
-import { useMe } from "../auth/session";
-import type { components } from "../api/schema";
-import { ErrorNote } from "../layout/ErrorNote";
-import { ShiftColumns } from "../weeks/ShiftColumns";
-import { usePublishedWeek } from "../weeks/publishedWeek";
-import { ShiftReadCard } from "../weeks/ShiftReadCard";
-import { WeekNav } from "../weeks/WeekNav";
-import { useWeekView } from "../weeks/weekView";
-import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
-import { formatDayHeader, formatWeekRange, israelDay, toLocalDate, weekDays, weekFrom } from "../weeks/weekDates";
+import { useMe } from "../../auth/session";
+import type { components } from "../../api/schema";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { ShiftColumns } from "../../weeks/ShiftColumns";
+import { usePublishedWeek } from "../../weeks/publishedWeek";
+import { ShiftReadCard } from "../../weeks/ShiftReadCard";
+import { WeekNav } from "../../weeks/WeekNav";
+import { useWeekView } from "../../weeks/weekView";
+import { WeekViewSwitch } from "../../weeks/WeekViewSwitch";
+import { formatDayHeader, formatWeekRange, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 

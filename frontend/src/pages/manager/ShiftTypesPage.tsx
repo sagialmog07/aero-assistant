@@ -23,7 +23,7 @@ import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
-import { useToolChoices } from "../certifications";
+import { useToolChoices } from "../shared/certifications";
 
 type ShiftTypeOut = components["schemas"]["ShiftTypeOut"];
 

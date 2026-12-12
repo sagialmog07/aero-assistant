@@ -8,7 +8,7 @@ import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
-import { heldWith, useToolChoices, type Certification } from "../certifications";
+import { heldWith, useToolChoices, type Certification } from "../shared/certifications";
 import { EmployeeFields } from "./EmployeeFields";
 
 type PendingSignup = components["schemas"]["PendingSignup"];

@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import { isManager, useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
-import { RosterGrid } from "../weeks/RosterGrid";
-import { formatTime, roleName } from "../weeks/shiftText";
-import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../weeks/weekDates";
+import { api, unwrap } from "../../api/client";
+import { isManager, useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { RosterGrid } from "../../weeks/RosterGrid";
+import { formatTime, roleName } from "../../weeks/shiftText";
+import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../../weeks/weekDates";
 
 export function HomePage() {
   const { data: me } = useMe();

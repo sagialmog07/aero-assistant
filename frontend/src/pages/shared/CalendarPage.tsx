@@ -20,12 +20,12 @@ import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { type CalendarEntry, MonthView } from "../calendar/MonthView";
-import { ErrorNote } from "../layout/ErrorNote";
-import { FormButtons } from "../layout/FormButtons";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { type CalendarEntry, MonthView } from "../../calendar/MonthView";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { FormButtons } from "../../layout/FormButtons";
 
 type EventOut = components["schemas"]["EventOut"];
 
