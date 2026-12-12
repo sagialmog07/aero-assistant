@@ -2,8 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { messages } from "../api/messages";
-import { fakeServer, MANAGER, openApp } from "../test/render";
+import { messages } from "../../api/messages";
+import { fakeServer, MANAGER, openApp } from "../../test/render";
 
 const ACTION = {
   id: 4,

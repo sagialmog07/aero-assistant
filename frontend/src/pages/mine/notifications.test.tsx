@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, openApp, WORKER } from "../test/render";
+import { fakeServer, openApp, WORKER } from "../../test/render";
 
 const MESSAGE = {
   id: 12,

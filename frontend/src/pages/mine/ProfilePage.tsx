@@ -3,10 +3,10 @@ import { IconDevices, IconUserCircle } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { formatDateTime } from "../lib/dates";
-import { ErrorNote } from "../layout/ErrorNote";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { formatDateTime } from "../../lib/dates";
+import { ErrorNote } from "../../layout/ErrorNote";
 import { ConnectedAgents } from "./ConnectedAgents";
 
 type Profile = components["schemas"]["ProfileOut"];
