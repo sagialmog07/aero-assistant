@@ -27,7 +27,7 @@ import { PreferenceBadges } from "../../weeks/PreferenceBadges";
 import { PreferenceFormModal } from "../../weeks/PreferenceFormModal";
 import { formatWeekRange, isPastWeek, weekFrom } from "../../weeks/weekDates";
 import { WeekNav } from "../../weeks/WeekNav";
-import { MANAGER_SHIFTS_NOTE } from "../managerShifts";
+import { MANAGER_SHIFTS_NOTE } from "../shared/managerShifts";
 
 type PreferenceOut = components["schemas"]["PreferenceOut"];
 

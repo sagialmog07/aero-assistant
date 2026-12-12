@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { api, isProblem, unwrap } from "../api/client";
 import type { components } from "../api/schema";
-import { useToolChoices } from "../pages/certifications";
+import { useToolChoices } from "../pages/shared/certifications";
 import { ErrorNote } from "../layout/ErrorNote";
 import { SEQUENCE } from "./shiftText";
 import { changeTime, fillFromSite, type TimeField } from "./siteTimes";

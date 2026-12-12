@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
 
 export type Certification = components["schemas"]["CertificationIn"];
 export type JobRole = Certification["job_role"];

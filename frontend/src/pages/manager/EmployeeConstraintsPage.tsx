@@ -12,7 +12,7 @@ import { ConstraintList } from "../../weeks/ConstraintList";
 import { formatMoment } from "../../weeks/entryText";
 import { PreferenceBadges } from "../../weeks/PreferenceBadges";
 import { formatWeekRange, isPastWeek, weekFrom } from "../../weeks/weekDates";
-import { MANAGER_SHIFTS_NOTE } from "../managerShifts";
+import { MANAGER_SHIFTS_NOTE } from "../shared/managerShifts";
 
 type PreferenceOut = components["schemas"]["PreferenceOut"];
 

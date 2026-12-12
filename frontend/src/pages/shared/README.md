@@ -1,0 +1,15 @@
+# Shared screens
+
+Screens that managers and employees both open, and the small helpers used by screens of more than one group. Rules are as in `../README.md`: the server decides, the screen shows. Tests sit next to the screens.
+
+| File | What it is |
+|---|---|
+| `CalendarPage.tsx` | The calendar: managers' events, absences and shifts, month by month. |
+| `ComingSoon.tsx` | A placeholder for a menu entry whose screen does not exist yet. |
+| `HistoryPage.tsx` | Looking back: past published rosters, and one's own shifts. |
+| `HomePage.tsx` | This week's roster, what is missing in it, and who has sent next week. |
+| `PublishedRosterPage.tsx` | The published roster of a week, for every employee. |
+| `SwapsPage.tsx` | Open requests to be replaced: ask, volunteer, and (for a manager) choose who replaces. |
+| `VehiclesPage.tsx` | Vehicles and kilometer readings. |
+| `certifications.ts` | The tools in use, and any the person already holds, which may since have been retired. |
+| `managerShifts.ts` | Shown instead of a shift number when the person is a general manager. |

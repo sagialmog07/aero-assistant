@@ -2,8 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { describe as sentence } from "../notifications/describe";
-import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
+import { describe as sentence } from "../../notifications/describe";
+import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
 
 const REQUEST = {
   id: 7,

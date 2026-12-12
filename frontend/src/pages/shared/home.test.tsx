@@ -1,9 +1,9 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
-import { formatTime } from "../weeks/shiftText";
-import { currentWeekStart, nextWeekStart } from "../weeks/weekDates";
+import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
+import { formatTime } from "../../weeks/shiftText";
+import { currentWeekStart, nextWeekStart } from "../../weeks/weekDates";
 
 const week = currentWeekStart();
 const SHIFT = {

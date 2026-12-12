@@ -13,12 +13,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, ApiProblem, isProblem, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
-import { formatDateTime } from "../lib/dates";
-import { roleName } from "../weeks/shiftText";
+import { api, ApiProblem, isProblem, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { formatDateTime } from "../../lib/dates";
+import { roleName } from "../../weeks/shiftText";
 
 type SwapOut = components["schemas"]["SwapOut"];
 type PersonOut = components["schemas"]["PersonOut"];

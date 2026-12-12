@@ -19,7 +19,7 @@ import { useState } from "react";
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
-import { useToolChoices } from "../pages/certifications";
+import { useToolChoices } from "../pages/shared/certifications";
 import { prioritiesKey, usePriorities } from "./priorityQuery";
 import { describe, REASONS, shiftLabel } from "./priorityText";
 import { useAllUsers } from "./usersQuery";

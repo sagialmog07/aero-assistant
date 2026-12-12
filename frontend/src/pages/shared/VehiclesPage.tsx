@@ -19,10 +19,10 @@ import { IconEdit, IconPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, ApiProblem, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
+import { api, ApiProblem, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
 
 type VehicleOut = components["schemas"]["VehicleOut"];
 

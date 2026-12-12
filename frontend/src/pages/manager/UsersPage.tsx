@@ -23,7 +23,7 @@ import type { components } from "../../api/schema";
 import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { FormButtons } from "../../layout/FormButtons";
-import { heldWith, useToolChoices, type Certification } from "../certifications";
+import { heldWith, useToolChoices, type Certification } from "../shared/certifications";
 import { EmployeeFields } from "./EmployeeFields";
 
 type User = components["schemas"]["User"];

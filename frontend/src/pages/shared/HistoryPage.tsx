@@ -5,13 +5,13 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { formatDateTime } from "../lib/dates";
-import { ErrorNote } from "../layout/ErrorNote";
-import { formatTime, roleName } from "../weeks/shiftText";
-import { formatDayHeader, formatWeekRange, israelDay, localDay, weekOf, weekSegment } from "../weeks/weekDates";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { formatDateTime } from "../../lib/dates";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { formatTime, roleName } from "../../weeks/shiftText";
+import { formatDayHeader, formatWeekRange, israelDay, localDay, weekOf, weekSegment } from "../../weeks/weekDates";
 
 type MyShift = components["schemas"]["MyShift"];
 
