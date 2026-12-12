@@ -278,7 +278,8 @@ Done means:
 - [x] Connected agents are listed in the profile and can be disconnected; a password change, reset, block or deactivation disconnects them; every request checks the account (tested)
 - [x] One tool, `my_shifts` (tested)
 - [ ] Tried with the agents the owner wants to use, on staging
-- [ ] Reading tools: for every user their own week and the published plan; for managers the planning screens (each tool tested for permissions)
+- [x] Reading tools for every user: `my_week` (their own week) and `published_roster` (a published week), each tested for what it refuses
+- [ ] Reading tools for managers: the planning screens (each tool tested for permissions)
 - [ ] Writing tools for a user's own week, marked in the audit log as done through an agent
 - [ ] A manager's actions; publishing, deleting and permissions wait for approval inside the app (tested)
 
