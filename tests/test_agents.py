@@ -21,7 +21,14 @@ from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 
 from app import demo, local_time
-from app.models import AgentGrant, AgentRequest, AgentToken, AuditEntry, UserAccount
+from app.models import (
+    AgentGrant,
+    AgentRequest,
+    AgentToken,
+    AuditEntry,
+    Employee,
+    UserAccount,
+)
 from app.serve import create_app
 from app.services import agent_access
 from tests.test_users_api import PASSWORD
@@ -282,7 +289,15 @@ def test_a_connected_agent_reads_its_persons_shifts(
     assert tokens["token_type"] == "Bearer" and tokens["expires_in"] == 3600
 
     listed = mcp(agent, tokens["access_token"], "tools/list", {}).json()["result"]["tools"]
-    assert [tool["name"] for tool in listed] == ["my_shifts", "my_week", "published_roster"]
+    assert [tool["name"] for tool in listed] == [
+        "my_shifts",
+        "my_week",
+        "published_roster",
+        "week_plan",
+        "week_status",
+        "week_shortfalls",
+        "employee_week",
+    ]
     result = my_shifts(agent, tokens["access_token"], limit=50)
     assert not result.get("isError")
     seen = result["structuredContent"]["shifts"]
@@ -388,6 +403,105 @@ def test_the_week_tools_stop_when_the_person_disconnects(
     assert worker.post(f"/api/agents/{mine['id']}/disconnect", json={}).status_code == 204
 
     assert not works(agent, connection.access)
+
+
+MANAGER_TOOLS = ["week_plan", "week_status", "week_shortfalls"]
+
+
+def seen_by(agent: TestClient, access: str, name: str, **arguments: Any) -> dict[str, Any]:
+    result = tool(agent, access, name, **arguments)
+    assert not result.get("isError"), result
+    content: dict[str, Any] = result["structuredContent"]
+    return content
+
+
+@pytest.mark.parametrize("name", MANAGER_TOOLS)
+def test_a_workers_agent_is_refused_the_planning_screens(
+    agent: TestClient, worker: TestClient, name: str
+) -> None:
+    access = connect(agent, worker).access
+
+    result = tool(agent, access, name, week_start=next_week())
+
+    assert result["isError"]
+    assert "Only a general manager" in result["content"][0]["text"]
+
+
+def test_a_workers_agent_cannot_read_anybodys_week_by_id(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+    ids = [person.id for person in session.scalars(select(Employee))]
+
+    answers = {
+        tool(agent, access, "employee_week", employee_id=i, week_start=next_week())["content"][0][
+            "text"
+        ]
+        for i in [*ids, 999999]
+    }
+
+    # Refused the same way whether or not the person exists, their own id included.
+    assert len(answers) == 1 and "Only a general manager" in answers.pop()
+
+
+def test_a_managers_agent_reads_what_the_planning_screens_show(
+    agent: TestClient, web: Starlette
+) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+
+    status = seen_by(agent, access, "week_status", week_start=week)["people"]
+    screen = boss.get(f"/api/weeks/{week}/status").json()["employees"]
+    assert [(p["employee_id"], p["submitted"], p["desired_shifts"]) for p in status] == [
+        (p["employee_id"], p["submitted"], p["desired_shifts"]) for p in screen
+    ]
+
+    plan = seen_by(agent, access, "week_plan", week_start=week)
+    shifts = boss.get(f"/api/weeks/{week}/shifts").json()
+    assert plan["published"] is False
+    assert plan["shifts"] and [s["shift_id"] for s in plan["shifts"]] == [s["id"] for s in shifts]
+    assert seen_by(agent, access, "week_plan", week_start=this_week())["published"] is True
+
+    assert "people" in seen_by(agent, access, "week_shortfalls", week_start=week)
+
+
+def test_a_managers_agent_reads_one_persons_week_with_reasons(
+    agent: TestClient, web: Starlette
+) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+    people = seen_by(agent, access, "week_status", week_start=week)["people"]
+
+    read = [
+        (
+            person["employee_id"],
+            seen_by(
+                agent, access, "employee_week", employee_id=person["employee_id"], week_start=week
+            ),
+        )
+        for person in people
+    ]
+
+    for employee_id, entries in read:
+        screen = boss.get(f"/api/employees/{employee_id}/weeks/{week}").json()
+        assert [c["reason"] for c in entries["constraints"]] == [
+            c["reason"] for c in screen["constraints"]
+        ]
+    assert any(entries["constraints"] for _, entries in read)
+
+
+@pytest.mark.parametrize("employee_id", [0, -1, 999999, 2**40])
+def test_a_person_who_does_not_exist_is_a_plain_refusal(
+    agent: TestClient, web: Starlette, employee_id: int
+) -> None:
+    access = connect(agent, client_of(web, demo.MANAGER)).access
+
+    result = tool(agent, access, "employee_week", employee_id=employee_id, week_start=next_week())
+
+    assert result["isError"]
+    assert "no such person" in result["content"][0]["text"]
 
 
 @pytest.mark.parametrize("arguments", [{"limit": 0}, {"limit": 51}, {"before": "yesterday"}])

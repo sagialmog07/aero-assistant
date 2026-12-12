@@ -24,6 +24,7 @@ from app.models import (
 from app.services import audit
 from app.services.people.permissions import require_manager
 from app.services.planning import shortfalls
+from app.services.planning.weeks import require_week_start
 from app.services.rostering.shifts import week_shifts_public
 
 
@@ -84,6 +85,13 @@ def publish_week(session: Session, manager: Employee, week_start: date) -> Roste
     )
     session.flush()
     return publication
+
+
+def plan_copy(session: Session, manager: Employee, week_start: date) -> list[dict[str, Any]]:
+    """`week_copy` for a general manager, who may see a week before it is published."""
+    require_manager(manager)
+    require_week_start(week_start)
+    return week_copy(session, week_start)
 
 
 def week_copy(session: Session, week_start: date) -> list[dict[str, Any]]:
