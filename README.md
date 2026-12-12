@@ -2,7 +2,22 @@
 
 A crew scheduling system for UAV operations: employees submit weekly constraints and preferences, the coordinator enters client demands, and the system builds a weekly roster that respects hard constraints (availability, certifications, mandatory roles) and tries to honor preferences.
 
-**Status:** the app works locally and is online as a demonstration with made-up data, on a free staging service (D21). A user can connect a personal agent over MCP that reads their shifts (D22). Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
+**Status:** the app works locally and is online as a demonstration with made-up data, on a free staging service (D21). A user can connect a personal agent over MCP that reads their own shifts and week and the published roster (D22). Progress is tracked in [`docs/backlog.md`](docs/backlog.md).
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| [`app/`](app/README.md) | The backend: models, services, API, scheduler, agents |
+| [`frontend/`](frontend/README.md) | The Hebrew right-to-left web app |
+| [`tests/`](tests/README.md) | Backend tests |
+| [`docs/`](docs/README.md) | Spec, decisions, backlog, architecture, runbook |
+| [`comparison/`](comparison/README.md) | The exact solver against the greedy it replaced |
+| [`scripts/`](scripts/README.md) | Smoke test, backups, end-to-end seed |
+| `migrations/` | Alembic: the only way the schema changes |
+| `.claude/skills/` | Skills for coding agents: the edge-case hunter and the concurrency tester |
+
+New to the code? Read [`docs/learning-guide.md`](docs/learning-guide.md) first.
 
 ## The scheduler against CP-SAT
 
@@ -47,6 +62,7 @@ The weeks are made up ([`comparison/weeks.py`](comparison/weeks.py)), so the num
 
 ## Docs
 
+- [`docs/README.md`](docs/README.md): what every document is
 - [`docs/spec.md`](docs/spec.md): product spec (Hebrew)
 - [`docs/learning-guide.md`](docs/learning-guide.md): where to start reading the code, and one feature followed through every layer
 - [`docs/feature-map.md`](docs/feature-map.md): the files of each topic, in reading order
@@ -100,7 +116,7 @@ One Docker image serves the web app and the API at one address (D11), on Render,
 
 - Rolling back, restoring, changing secrets and a locked-out manager are in the runbook too. There is no production service yet (D21).
 
-## Planned stack
+## Stack
 
 Python, FastAPI, SQLAlchemy, PostgreSQL (Neon), OR-Tools CP-SAT (the scheduler); React, TypeScript and Mantine, as a PWA.
 

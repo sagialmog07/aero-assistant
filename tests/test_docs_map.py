@@ -31,6 +31,21 @@ LISTED_FOLDERS = [
     "frontend/src/pages/mine",
     "frontend/src/pages/shared",
     "frontend/src/weeks",
+    "app",
+    "app/agents",
+    "comparison",
+    "scripts",
+    "frontend/src",
+    "frontend/src/api",
+    "frontend/src/auth",
+    "frontend/src/brand",
+    "frontend/src/calendar",
+    "frontend/src/layout",
+    "frontend/src/lib",
+    "frontend/src/notifications",
+    "frontend/src/reports",
+    "frontend/src/swaps",
+    "frontend/src/test",
 ]
 
 

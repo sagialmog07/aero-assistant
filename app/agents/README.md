@@ -1,0 +1,11 @@
+# Agents
+
+A user may connect their own agent (a program outside the app) to act for them, over MCP with OAuth 2.1 (D22). This folder only speaks the protocol; every rule stays in `app/services/agent_access.py` and the other services, so an agent has exactly its person's permissions and no more. `serve.py` mounts it at the root of the site; the data and the rules for connections and for actions that wait for approval are in `app/services`.
+
+| File | What it is |
+|---|---|
+| `provider.py` | The OAuth 2.1 authorization server, as the `mcp` library asks for it: clients register, the person approves in the app, short-lived tokens follow. |
+| `server.py` | The MCP server and its OAuth endpoints as one ASGI app that answers at the root of the site. |
+| `tools.py` | What a connected agent can do. Every tool goes through `as_person`, which checks the connection and its owner and then calls a service. Tools now: `my_shifts`, `my_week`, `published_roster`. |
+
+Adding a tool: write it in `tools.py` through `as_person`, add a test in `tests/test_agents.py` for what it refuses (CLAUDE.md rule 16), and never let a dangerous action run without the person's approval in the app (`app/services/agent_actions.py`).
