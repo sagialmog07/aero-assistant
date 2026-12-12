@@ -1,9 +1,9 @@
 import { Checkbox, Group, Loader, Modal, Stack, Text } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { ErrorNote } from "../layout/ErrorNote";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { ErrorNote } from "../../layout/ErrorNote";
 
 type Person = components["schemas"]["CertifiedPerson"];
 type ToolOut = components["schemas"]["ToolOut"];

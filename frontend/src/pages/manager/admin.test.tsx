@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, MANAGER, openApp, WORKER } from "../test/render";
+import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
 
 const SIGNUP = {
   account_id: 10,

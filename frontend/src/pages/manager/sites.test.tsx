@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, MANAGER, openApp } from "../test/render";
+import { fakeServer, MANAGER, openApp } from "../../test/render";
 
 const MAGEN = {
   id: 3,

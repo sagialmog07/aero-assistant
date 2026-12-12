@@ -13,10 +13,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { isManager, useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { isManager, useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
 
 type LogEntry = components["schemas"]["LogEntry"];
 

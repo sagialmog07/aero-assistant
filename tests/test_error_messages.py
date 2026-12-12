@@ -95,7 +95,7 @@ def test_the_collector_finds_known_codes() -> None:
 
 
 def test_every_audit_action_has_a_hebrew_label() -> None:
-    page = (ROOT / "frontend" / "src" / "pages" / "AuditLogPage.tsx").read_text()
+    page = (ROOT / "frontend" / "src" / "pages" / "manager" / "AuditLogPage.tsx").read_text()
     block = page.split("const ACTION_LABEL", 1)[1].split("};", 1)[0]
     labelled = set(re.findall(r"^\s+([a-z_]+): ", block, re.MULTILINE))
 

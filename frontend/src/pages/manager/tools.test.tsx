@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeServer, MANAGER, openApp } from "../test/render";
+import { fakeServer, MANAGER, openApp } from "../../test/render";
 
 const TWO_C = { id: 1, version: 1, name: "2C", color: "#7c2d12", retired: false };
 const HERON = { id: 3, version: 2, name: "Heron", color: "#1c7ed6", retired: false };

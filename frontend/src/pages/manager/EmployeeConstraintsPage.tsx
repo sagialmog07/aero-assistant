@@ -3,16 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate, useParams } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
-import { AbsenceList } from "../weeks/AbsenceList";
-import { ConstraintList } from "../weeks/ConstraintList";
-import { formatMoment } from "../weeks/entryText";
-import { PreferenceBadges } from "../weeks/PreferenceBadges";
-import { formatWeekRange, isPastWeek, weekFrom } from "../weeks/weekDates";
-import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { AbsenceList } from "../../weeks/AbsenceList";
+import { ConstraintList } from "../../weeks/ConstraintList";
+import { formatMoment } from "../../weeks/entryText";
+import { PreferenceBadges } from "../../weeks/PreferenceBadges";
+import { formatWeekRange, isPastWeek, weekFrom } from "../../weeks/weekDates";
+import { MANAGER_SHIFTS_NOTE } from "../managerShifts";
 
 type PreferenceOut = components["schemas"]["PreferenceOut"];
 

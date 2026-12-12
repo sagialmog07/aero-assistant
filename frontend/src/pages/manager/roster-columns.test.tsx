@@ -2,8 +2,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { fakeServer, openApp, WORKER } from "../test/render";
-import { nextWeekStart } from "../weeks/weekDates";
+import { fakeServer, openApp, WORKER } from "../../test/render";
+import { nextWeekStart } from "../../weeks/weekDates";
 
 const weekStart = nextWeekStart();
 

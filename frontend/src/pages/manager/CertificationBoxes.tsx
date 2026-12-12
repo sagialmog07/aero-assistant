@@ -1,6 +1,6 @@
 import { Checkbox } from "@mantine/core";
 
-import type { Certification, JobRole, ToolChoice } from "./certifications";
+import type { Certification, JobRole, ToolChoice } from "../certifications";
 
 /** A checkbox for each tool: may this person fly it in this job role. */
 export function CertificationBoxes({
