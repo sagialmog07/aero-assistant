@@ -348,6 +348,21 @@ def test_an_agent_reads_only_its_persons_own_week(
     assert first != second
 
 
+def test_an_agent_reads_a_preferred_day_that_has_no_note(
+    agent: TestClient, worker: TestClient
+) -> None:
+    access = connect(agent, worker).access
+    day = next_week()  # a Sunday is also a day of that week
+    added = worker.post("/api/preferences", json={"day": day})
+    assert added.status_code == 201, added.text
+
+    result = tool(agent, access, "my_week", week_start=next_week())
+
+    assert not result.get("isError"), result
+    days = result["structuredContent"]["preferred_days"]
+    assert {"day": day, "note": None} in days
+
+
 @pytest.mark.parametrize(
     "week_start",
     ["", "tomorrow", "2027-01-04", "9999-12-31", "0001-01-03", "2027-1-3", "x" * 500],

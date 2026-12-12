@@ -89,7 +89,7 @@ class WeekConstraint(BaseModel):
 
 class WeekPreference(BaseModel):
     day: date
-    note: str
+    note: str | None
 
 
 class WeekAbsence(BaseModel):
