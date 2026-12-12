@@ -7,10 +7,10 @@ import { Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconChecklist } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { ErrorNote } from "../layout/ErrorNote";
-import { formatDateTime } from "../lib/dates";
+import { api, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { formatDateTime } from "../../lib/dates";
 
 type Action = components["schemas"]["WaitingAction"];
 

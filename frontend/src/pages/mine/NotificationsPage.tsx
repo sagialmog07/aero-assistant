@@ -4,12 +4,12 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useEffect } from "react";
 import { Link } from "react-router";
 
-import { api, unwrap } from "../api/client";
-import { formatDateTime } from "../lib/dates";
-import { ErrorNote } from "../layout/ErrorNote";
-import { describe } from "../notifications/describe";
-import { INBOX, UNREAD } from "../notifications/keys";
-import { PushSwitch } from "../notifications/PushSwitch";
+import { api, unwrap } from "../../api/client";
+import { formatDateTime } from "../../lib/dates";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { describe } from "../../notifications/describe";
+import { INBOX, UNREAD } from "../../notifications/keys";
+import { PushSwitch } from "../../notifications/PushSwitch";
 
 /** The person's messages, newest first. Opening the screen marks them read. */
 export function NotificationsPage() {

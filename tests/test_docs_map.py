@@ -28,6 +28,7 @@ LISTED_FOLDERS = [
     "app/scheduler",
     "frontend/src/pages",
     "frontend/src/pages/manager",
+    "frontend/src/pages/mine",
     "frontend/src/weeks",
 ]
 

@@ -3,9 +3,9 @@ import { Button, Card, Group, Stack, Text, Title } from "@mantine/core";
 import { IconPlugConnected } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, unwrap } from "../api/client";
-import { ErrorNote } from "../layout/ErrorNote";
-import { formatDateTime } from "../lib/dates";
+import { api, unwrap } from "../../api/client";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { formatDateTime } from "../../lib/dates";
 
 const AGENTS = ["agents"] as const;
 

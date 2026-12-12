@@ -15,19 +15,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { api, ApiProblem, unwrap } from "../api/client";
-import type { components } from "../api/schema";
-import { useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
-import { AbsenceList } from "../weeks/AbsenceList";
-import { ConstraintList } from "../weeks/ConstraintList";
-import { dayName, formatMoment } from "../weeks/entryText";
-import { NeededDays } from "../weeks/NeededDays";
-import { PreferenceBadges } from "../weeks/PreferenceBadges";
-import { PreferenceFormModal } from "../weeks/PreferenceFormModal";
-import { formatWeekRange, isPastWeek, weekFrom } from "../weeks/weekDates";
-import { WeekNav } from "../weeks/WeekNav";
-import { MANAGER_SHIFTS_NOTE } from "./managerShifts";
+import { api, ApiProblem, unwrap } from "../../api/client";
+import type { components } from "../../api/schema";
+import { useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { AbsenceList } from "../../weeks/AbsenceList";
+import { ConstraintList } from "../../weeks/ConstraintList";
+import { dayName, formatMoment } from "../../weeks/entryText";
+import { NeededDays } from "../../weeks/NeededDays";
+import { PreferenceBadges } from "../../weeks/PreferenceBadges";
+import { PreferenceFormModal } from "../../weeks/PreferenceFormModal";
+import { formatWeekRange, isPastWeek, weekFrom } from "../../weeks/weekDates";
+import { WeekNav } from "../../weeks/WeekNav";
+import { MANAGER_SHIFTS_NOTE } from "../managerShifts";
 
 type PreferenceOut = components["schemas"]["PreferenceOut"];
 

@@ -16,8 +16,8 @@ import {
 import { IconDownload, IconFileText, IconShare } from "@tabler/icons-react";
 import { useState } from "react";
 
-import { useMe } from "../auth/session";
-import { clearDrafts, loadDraft, saveDraft } from "../reports/draft";
+import { useMe } from "../../auth/session";
+import { clearDrafts, loadDraft, saveDraft } from "../../reports/draft";
 import {
   emptyReport,
   type Field,
@@ -27,8 +27,8 @@ import {
   type Report,
   rowsOf,
   TEXT_LIMIT,
-} from "../reports/fields";
-import { reportPdf } from "../reports/render";
+} from "../../reports/fields";
+import { reportPdf } from "../../reports/render";
 
 /** Writing a shift report and downloading it as a PDF. Everything stays on this device. */
 export function ShiftReportPage() {

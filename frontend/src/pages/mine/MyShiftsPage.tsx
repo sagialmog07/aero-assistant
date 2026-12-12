@@ -3,15 +3,15 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { useMe } from "../auth/session";
-import { ErrorNote } from "../layout/ErrorNote";
-import { AskSwapModal } from "../swaps/AskSwapModal";
-import type { components } from "../api/schema";
-import { usePublishedWeek } from "../weeks/publishedWeek";
-import { wasOn } from "../weeks/cancelText";
-import { ShiftColumns } from "../weeks/ShiftColumns";
-import { ShiftReadCard } from "../weeks/ShiftReadCard";
-import { formatDuration } from "../weeks/siteTimes";
+import { useMe } from "../../auth/session";
+import { ErrorNote } from "../../layout/ErrorNote";
+import { AskSwapModal } from "../../swaps/AskSwapModal";
+import type { components } from "../../api/schema";
+import { usePublishedWeek } from "../../weeks/publishedWeek";
+import { wasOn } from "../../weeks/cancelText";
+import { ShiftColumns } from "../../weeks/ShiftColumns";
+import { ShiftReadCard } from "../../weeks/ShiftReadCard";
+import { formatDuration } from "../../weeks/siteTimes";
 import {
   formatDayHeader,
   formatWeekRange,
@@ -19,10 +19,10 @@ import {
   toLocalDate,
   weekDays,
   weekFrom,
-} from "../weeks/weekDates";
-import { WeekNav } from "../weeks/WeekNav";
-import { useWeekView } from "../weeks/weekView";
-import { WeekViewSwitch } from "../weeks/WeekViewSwitch";
+} from "../../weeks/weekDates";
+import { WeekNav } from "../../weeks/WeekNav";
+import { useWeekView } from "../../weeks/weekView";
+import { WeekViewSwitch } from "../../weeks/WeekViewSwitch";
 
 /** A published week with only the shifts the user is on. */
 export function MyShiftsPage() {
