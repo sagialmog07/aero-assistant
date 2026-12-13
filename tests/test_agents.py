@@ -297,6 +297,9 @@ def test_a_connected_agent_reads_its_persons_shifts(
         "week_status",
         "week_shortfalls",
         "employee_week",
+        "week_warnings",
+        "weekly_priorities",
+        "saved_drafts",
     ]
     result = my_shifts(agent, tokens["access_token"], limit=50)
     assert not result.get("isError")
@@ -405,7 +408,14 @@ def test_the_week_tools_stop_when_the_person_disconnects(
     assert not works(agent, connection.access)
 
 
-MANAGER_TOOLS = ["week_plan", "week_status", "week_shortfalls"]
+MANAGER_TOOLS = [
+    "week_plan",
+    "week_status",
+    "week_shortfalls",
+    "week_warnings",
+    "weekly_priorities",
+    "saved_drafts",
+]
 
 
 def seen_by(agent: TestClient, access: str, name: str, **arguments: Any) -> dict[str, Any]:
@@ -490,6 +500,76 @@ def test_a_managers_agent_reads_one_persons_week_with_reasons(
             c["reason"] for c in screen["constraints"]
         ]
     assert any(entries["constraints"] for _, entries in read)
+
+
+def test_a_managers_agent_reads_the_warnings_the_screen_shows(
+    agent: TestClient, web: Starlette
+) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+
+    found = seen_by(agent, access, "week_warnings", week_start=week)
+
+    screen = boss.get(f"/api/weeks/{week}/warnings").json()
+    kinds = set(screen) - {"week_start"}
+    assert set(found) - {"week_start"} == kinds
+    for kind in kinds:
+        assert len(found[kind]) == len(screen[kind]), kind
+    assert [(w["shift_id"], w["job_role"]) for w in found["no_leads"]] == [
+        (w["shift_id"], w["job_role"]) for w in screen["no_leads"]
+    ]
+    # Nobody is scheduled yet, so there is something to compare.
+    assert any(found[kind] for kind in kinds)
+
+
+def test_a_managers_agent_reads_the_weekly_priorities(agent: TestClient, web: Starlette) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+    assert seen_by(agent, access, "weekly_priorities", week_start=week)["priorities"] == []
+    person = boss.get(f"/api/weeks/{week}/status").json()["employees"][0]["employee_id"]
+    body = {"kind": "person_not_on_day", "employee_id": person, "day": week}
+    added = boss.post(f"/api/weeks/{week}/priorities", json=body)
+    assert added.status_code == 201, added.text
+
+    [found] = seen_by(agent, access, "weekly_priorities", week_start=week)["priorities"]
+
+    [screen] = boss.get(f"/api/weeks/{week}/priorities").json()["priorities"]
+    assert (found["kind"], found["day"], found["met"], found["reason"]) == (
+        screen["kind"],
+        screen["day"],
+        screen["met"],
+        screen["reason"],
+    )
+    assert found["person"] == f"{screen['person']['first_name']} {screen['person']['last_name']}"
+
+
+def test_a_managers_agent_lists_the_saved_drafts_of_that_week_only(
+    agent: TestClient, web: Starlette
+) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+    saved = boss.post(f"/api/weeks/{week}/drafts", json={"name": "First try"})
+    assert saved.status_code == 201, saved.text
+
+    [found] = seen_by(agent, access, "saved_drafts", week_start=week)["drafts"]
+
+    assert (found["name"], found["note"]) == ("First try", None)
+    assert seen_by(agent, access, "saved_drafts", week_start=this_week())["drafts"] == []
+
+
+@pytest.mark.parametrize("name", MANAGER_TOOLS)
+def test_the_planning_tools_refuse_a_day_that_is_not_a_week_start(
+    agent: TestClient, web: Starlette, name: str
+) -> None:
+    access = connect(agent, client_of(web, demo.MANAGER)).access
+
+    result = tool(agent, access, name, week_start="2027-01-04")
+
+    assert result["isError"]
+    assert "must be a Sunday" in result["content"][0]["text"]
 
 
 @pytest.mark.parametrize("employee_id", [0, -1, 999999, 2**40])

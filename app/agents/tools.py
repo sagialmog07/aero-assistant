@@ -17,7 +17,14 @@ from app.agents.provider import in_database
 from app.models import Employee
 from app.services import agent_access
 from app.services.people.permissions import NotAManagerError, NotOwnerError, require_manager
-from app.services.planning import publication, shortfalls, submissions
+from app.services.planning import (
+    drafts,
+    priorities,
+    publication,
+    roster_warnings,
+    shortfalls,
+    submissions,
+)
 
 MAX_SHIFTS = 50
 
@@ -194,6 +201,88 @@ class PersonShortfall(BaseModel):
 class WeekShortfalls(BaseModel):
     week_start: date
     people: list[PersonShortfall]
+
+
+class MissingDrivers(BaseModel):
+    shift_id: int
+    # How many more drivers the shift's vehicles need, by license.
+    c1: int
+    regular: int
+
+
+class SingleDriver(BaseModel):
+    shift_id: int
+    license: str
+    person: str
+
+
+class NoLead(BaseModel):
+    shift_id: int
+    job_role: str
+    # Could take it, but already at the number of shifts they asked for.
+    could_be_asked: list[str]
+
+
+class ShortRest(BaseModel):
+    person: str
+    first_shift_id: int
+    second_shift_id: int
+    minutes: int
+    # "red" under 6 hours, "yellow" under 12.
+    level: str
+
+
+class VehicleTwice(BaseModel):
+    vehicle: str
+    shift_ids: list[int]
+
+
+class NotSent(BaseModel):
+    shift_id: int
+    person: str
+
+
+class WeekWarnings(BaseModel):
+    week_start: date
+    missing_drivers: list[MissingDrivers]
+    single_drivers: list[SingleDriver]
+    # A shift manager or technical lead position that nobody can take now.
+    no_leads: list[NoLead]
+    short_breaks: list[ShortRest]
+    vehicles_twice: list[VehicleTwice]
+    # On a shift although they did not send the week.
+    not_sent: list[NotSent]
+
+
+class Priority(BaseModel):
+    kind: str
+    person: str | None
+    # Null also when the shift was cancelled or left the week.
+    shift_id: int | None
+    day: date | None
+    certification: str | None
+    count: int | None
+    met: bool
+    # Why not, when not met.
+    reason: str | None
+
+
+class WeekPriorities(BaseModel):
+    week_start: date
+    priorities: list[Priority]
+
+
+class Draft(BaseModel):
+    name: str
+    note: str | None
+    saved_by: str
+    saved_at: datetime
+
+
+class SavedDrafts(BaseModel):
+    week_start: date
+    # Newest first. Empty once the week has ended.
+    drafts: list[Draft]
 
 
 def _week_entries(session: Session, viewer: Employee, employee_id: int, week: date) -> MyWeek:
@@ -425,5 +514,110 @@ def register(server: MCPServer) -> None:
             if session.get(Employee, employee_id) is None:
                 raise ToolError("There is no such person.")
             return _week_entries(session, employee, employee_id, week)
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def week_warnings(week_start: str) -> WeekWarnings:
+        """For general managers: the warnings about a week's roster as it is now. None of
+        them blocks anything. Shift ids are those of `week_plan`. `week_start` is the Sunday,
+        as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> WeekWarnings:
+            found = roster_warnings.week_warnings(session, employee, week)
+            return WeekWarnings(
+                week_start=week,
+                missing_drivers=[
+                    MissingDrivers(shift_id=w.shift_id, c1=w.c1, regular=w.regular)
+                    for w in found.missing_drivers
+                ],
+                single_drivers=[
+                    SingleDriver(
+                        shift_id=w.shift_id, license=w.license.value, person=_name(w.employee)
+                    )
+                    for w in found.single_drivers
+                ],
+                no_leads=[
+                    NoLead(
+                        shift_id=w.shift_id,
+                        job_role=w.job_role.value,
+                        could_be_asked=[_name(person) for person in w.options],
+                    )
+                    for w in found.no_leads
+                ],
+                short_breaks=[
+                    ShortRest(
+                        person=_name(w.employee),
+                        first_shift_id=w.first_shift_id,
+                        second_shift_id=w.rest.other_shift_id,
+                        minutes=int(w.rest.length.total_seconds() // 60),
+                        level="red" if w.rest.level == "red" else "yellow",
+                    )
+                    for w in found.short_breaks
+                ],
+                vehicles_twice=[
+                    VehicleTwice(vehicle=w.vehicle.name, shift_ids=list(w.shift_ids))
+                    for w in found.vehicles_twice
+                ],
+                not_sent=[
+                    NotSent(shift_id=w.shift_id, person=_name(w.employee)) for w in found.not_sent
+                ],
+            )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def weekly_priorities(week_start: str) -> WeekPriorities:
+        """For general managers: a week's priorities, and whether the roster as it is now
+        meets each one. `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> WeekPriorities:
+            found = priorities.week_priorities(session, employee, week)
+            return WeekPriorities(
+                week_start=week,
+                priorities=[
+                    Priority(
+                        kind=entry.row.kind.value,
+                        person=None if entry.employee is None else _name(entry.employee),
+                        shift_id=None if entry.shift is None else entry.shift.id,
+                        day=entry.row.day,
+                        certification=None
+                        if entry.row.certification_tool is None
+                        else entry.row.certification_tool.name,
+                        count=entry.row.count,
+                        met=entry.met,
+                        reason=None if entry.reason is None else entry.reason.value,
+                    )
+                    for entry in found
+                ],
+            )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def saved_drafts(week_start: str) -> SavedDrafts:
+        """For general managers: the rosters saved under a name for a week. Comparing and
+        applying them is done in the app. `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> SavedDrafts:
+            found = drafts.week_drafts(session, employee, week)
+            return SavedDrafts(
+                week_start=week,
+                drafts=[
+                    Draft(
+                        name=draft.name,
+                        note=draft.note,
+                        saved_by=_name(author),
+                        saved_at=_local(draft.created_at),
+                    )
+                    for draft, author in found
+                ],
+            )
 
         return await as_person(work)
