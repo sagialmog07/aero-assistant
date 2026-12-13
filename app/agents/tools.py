@@ -16,7 +16,8 @@ from app import local_time
 from app.agents.provider import in_database
 from app.models import Employee
 from app.services import agent_access
-from app.services.planning import publication, submissions
+from app.services.people.permissions import NotAManagerError, NotOwnerError, require_manager
+from app.services.planning import publication, shortfalls, submissions
 
 MAX_SHIFTS = 50
 
@@ -40,7 +41,12 @@ async def as_person[T](work: Callable[[Session, Employee], T]) -> T:
         raise ToolError("This connection may not be used now.") from None
     except agent_access.TooManyCallsError:
         raise ToolError("Too many requests. Wait a minute and try again.") from None
-    return await in_database(lambda session: work(session, session.get_one(Employee, employee_id)))
+    try:
+        return await in_database(
+            lambda session: work(session, session.get_one(Employee, employee_id))
+        )
+    except (NotAManagerError, NotOwnerError):
+        raise ToolError("Only a general manager may read this.") from None
 
 
 class MyShift(BaseModel):
@@ -136,6 +142,92 @@ class PublishedRoster(BaseModel):
     shifts: list[RosterShift]
 
 
+class PlanPosition(RosterPosition):
+    # For `employee_week`. Null when the position is missing.
+    employee_id: int | None
+
+
+class PlanShift(BaseModel):
+    shift_id: int
+    tool: str
+    location: str
+    report_at: datetime
+    end_at: datetime
+    cancelled: bool
+    positions: list[PlanPosition]
+
+
+class WeekPlan(BaseModel):
+    week_start: date
+    # Whether the people can already see this week.
+    published: bool
+    shifts: list[PlanShift]
+
+
+class PersonStatus(BaseModel):
+    employee_id: int
+    name: str
+    submitted: bool
+    desired_shifts: int
+    # Days with no constraint and no absence: Sunday to Thursday, then Friday and Saturday.
+    open_weekdays: int
+    open_weekend_days: int
+
+
+class WeekStatus(BaseModel):
+    week_start: date
+    deadline: datetime | None
+    people: list[PersonStatus]
+
+
+class PersonShortfall(BaseModel):
+    employee_id: int
+    name: str
+    shifts_held: int
+    contract_shifts: int
+    asked_shifts: int
+    reason: str
+    # A manager ticked it in the app; publishing waits until everyone is ticked.
+    approved: bool
+
+
+class WeekShortfalls(BaseModel):
+    week_start: date
+    people: list[PersonShortfall]
+
+
+def _week_entries(session: Session, viewer: Employee, employee_id: int, week: date) -> MyWeek:
+    view = submissions.week_view(session, viewer, employee_id, week)
+    return MyWeek(
+        week_start=week,
+        constraints=[
+            WeekConstraint(
+                start_at=_local(row.start_at),
+                end_at=_local(row.end_at),
+                reason=row.reason,
+                details=row.details,
+            )
+            for row in view.constraints
+        ],
+        preferred_days=[WeekPreference(day=row.day, note=row.note) for row in view.preferences],
+        absences=[
+            WeekAbsence(start_at=_local(row.start_at), end_at=_local(row.end_at), reason=row.reason)
+            for row in view.absences
+        ],
+        desired_shifts=view.manager_desired_shifts
+        if view.manager_desired_shifts is not None
+        else view.desired_shifts,
+        contract_shifts=view.contract_shifts,
+        submitted=view.submitted,
+        deadline=None if view.deadline is None else _local(view.deadline),
+        editable=view.editable,
+    )
+
+
+def _name(person: Employee) -> str:
+    return f"{person.first_name} {person.last_name}"
+
+
 def register(server: MCPServer) -> None:
     @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def my_shifts(limit: int = 10, before: str | None = None) -> MyShifts:
@@ -185,38 +277,9 @@ def register(server: MCPServer) -> None:
         """
         week = _a_week(week_start)
 
-        def work(session: Session, employee: Employee) -> MyWeek:
-            view = submissions.week_view(session, employee, employee.id, week)
-            return MyWeek(
-                week_start=week,
-                constraints=[
-                    WeekConstraint(
-                        start_at=_local(row.start_at),
-                        end_at=_local(row.end_at),
-                        reason=row.reason,
-                        details=row.details,
-                    )
-                    for row in view.constraints
-                ],
-                preferred_days=[
-                    WeekPreference(day=row.day, note=row.note) for row in view.preferences
-                ],
-                absences=[
-                    WeekAbsence(
-                        start_at=_local(row.start_at), end_at=_local(row.end_at), reason=row.reason
-                    )
-                    for row in view.absences
-                ],
-                desired_shifts=view.manager_desired_shifts
-                if view.manager_desired_shifts is not None
-                else view.desired_shifts,
-                contract_shifts=view.contract_shifts,
-                submitted=view.submitted,
-                deadline=None if view.deadline is None else _local(view.deadline),
-                editable=view.editable,
-            )
-
-        return await as_person(work)
+        return await as_person(
+            lambda session, employee: _week_entries(session, employee, employee.id, week)
+        )
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def published_roster(week_start: str) -> PublishedRoster:
@@ -252,5 +315,115 @@ def register(server: MCPServer) -> None:
                     for shift in roster
                 ],
             )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def week_plan(week_start: str) -> WeekPlan:
+        """For general managers: a week's shifts and who is on each position, published or
+        not. `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> WeekPlan:
+            roster = publication.plan_copy(session, employee, week)
+            names = publication.names_in(session, roster)
+            return WeekPlan(
+                week_start=week,
+                published=publication.get_publication(session, week) is not None,
+                shifts=[
+                    PlanShift(
+                        shift_id=shift["shift_id"],
+                        tool=shift["tool"],
+                        location=shift["location"],
+                        report_at=datetime.fromisoformat(shift["report_at"]),
+                        end_at=datetime.fromisoformat(shift["end_at"]),
+                        cancelled=shift["cancelled"],
+                        positions=[
+                            PlanPosition(
+                                job_role=position["job_role"].value,
+                                position=position["position"],
+                                person=names.get(position["employee_id"]),
+                                employee_id=position["employee_id"],
+                            )
+                            for position in shift["positions"]
+                        ],
+                    )
+                    for shift in roster
+                ],
+            )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def week_status(week_start: str) -> WeekStatus:
+        """For general managers: who sent their week, how many shifts each asked for and how
+        many days each left free. `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> WeekStatus:
+            overview = submissions.week_overview(session, employee, week)
+            return WeekStatus(
+                week_start=week,
+                deadline=None if overview.deadline is None else _local(overview.deadline),
+                people=[
+                    PersonStatus(
+                        employee_id=row.employee.id,
+                        name=_name(row.employee),
+                        submitted=row.submitted,
+                        desired_shifts=row.desired_shifts,
+                        open_weekdays=row.open_days.weekdays,
+                        open_weekend_days=row.open_days.weekend,
+                    )
+                    for row in overview.employees
+                ],
+            )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def week_shortfalls(week_start: str) -> WeekShortfalls:
+        """For general managers: the people below their contract in a week, and why.
+        `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+
+        def work(session: Session, employee: Employee) -> WeekShortfalls:
+            found = shortfalls.week_shortfalls(session, employee, week)
+            return WeekShortfalls(
+                week_start=week,
+                people=[
+                    PersonShortfall(
+                        employee_id=row.employee.id,
+                        name=_name(row.employee),
+                        shifts_held=row.held,
+                        contract_shifts=row.contract,
+                        asked_shifts=row.asked,
+                        reason=row.reason.value,
+                        approved=row.approval is not None,
+                    )
+                    for row in found
+                ],
+            )
+
+        return await as_person(work)
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def employee_week(employee_id: int, week_start: str) -> MyWeek:
+        """For general managers: one person's constraints (with their reasons), preferred
+        days, absences and requested shifts for a week. Take `employee_id` from
+        `week_status`. `week_start` is the Sunday, as YYYY-MM-DD.
+        """
+        week = _a_week(week_start)
+        if not 1 <= employee_id < 2**31:
+            raise ToolError("There is no such person.")
+
+        def work(session: Session, employee: Employee) -> MyWeek:
+            # Asked first, so that nobody learns which ids exist by asking.
+            require_manager(employee)
+            if session.get(Employee, employee_id) is None:
+                raise ToolError("There is no such person.")
+            return _week_entries(session, employee, employee_id, week)
 
         return await as_person(work)
