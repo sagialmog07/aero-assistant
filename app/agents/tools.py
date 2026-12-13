@@ -80,7 +80,7 @@ def _local(moment: datetime) -> datetime:
     return moment.astimezone(local_time.LOCAL_ZONE)
 
 
-def _a_week(text: str) -> date:
+def a_week(text: str) -> date:
     """A Sunday as "YYYY-MM-DD", the way the screens name a week. Anything else is refused
     in words the agent can act on, never with an internal error.
     """
@@ -94,6 +94,9 @@ def _a_week(text: str) -> date:
 
 
 class WeekConstraint(BaseModel):
+    # For `change_constraint`.
+    id: int
+    version: int
     start_at: datetime
     end_at: datetime
     reason: str
@@ -101,6 +104,9 @@ class WeekConstraint(BaseModel):
 
 
 class WeekPreference(BaseModel):
+    # For `change_preferred_day`.
+    id: int
+    version: int
     day: date
     note: str | None
 
@@ -121,6 +127,8 @@ class MyWeek(BaseModel):
     desired_shifts: int | None
     contract_shifts: int
     submitted: bool
+    # For `set_desired_shifts`.
+    submission_version: int | None
     deadline: datetime | None
     # False once the deadline passed or the week is not open for changes.
     editable: bool
@@ -291,6 +299,8 @@ def _week_entries(session: Session, viewer: Employee, employee_id: int, week: da
         week_start=week,
         constraints=[
             WeekConstraint(
+                id=row.id,
+                version=row.version,
                 start_at=_local(row.start_at),
                 end_at=_local(row.end_at),
                 reason=row.reason,
@@ -298,7 +308,10 @@ def _week_entries(session: Session, viewer: Employee, employee_id: int, week: da
             )
             for row in view.constraints
         ],
-        preferred_days=[WeekPreference(day=row.day, note=row.note) for row in view.preferences],
+        preferred_days=[
+            WeekPreference(id=row.id, version=row.version, day=row.day, note=row.note)
+            for row in view.preferences
+        ],
         absences=[
             WeekAbsence(start_at=_local(row.start_at), end_at=_local(row.end_at), reason=row.reason)
             for row in view.absences
@@ -308,6 +321,7 @@ def _week_entries(session: Session, viewer: Employee, employee_id: int, week: da
         else view.desired_shifts,
         contract_shifts=view.contract_shifts,
         submitted=view.submitted,
+        submission_version=view.submission_version,
         deadline=None if view.deadline is None else _local(view.deadline),
         editable=view.editable,
     )
@@ -364,7 +378,7 @@ def register(server: MCPServer) -> None:
         absences, the number of shifts they asked for and whether they sent the week.
         `week_start` is the Sunday of that week, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         return await as_person(
             lambda session, employee: _week_entries(session, employee, employee.id, week)
@@ -375,7 +389,7 @@ def register(server: MCPServer) -> None:
         """The roster of one week, for everybody, as the people see it in the app. Only a
         week a manager published can be read. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> PublishedRoster:
             if publication.get_publication(session, week) is None:
@@ -412,7 +426,7 @@ def register(server: MCPServer) -> None:
         """For general managers: a week's shifts and who is on each position, published or
         not. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> WeekPlan:
             roster = publication.plan_copy(session, employee, week)
@@ -449,7 +463,7 @@ def register(server: MCPServer) -> None:
         """For general managers: who sent their week, how many shifts each asked for and how
         many days each left free. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> WeekStatus:
             overview = submissions.week_overview(session, employee, week)
@@ -476,7 +490,7 @@ def register(server: MCPServer) -> None:
         """For general managers: the people below their contract in a week, and why.
         `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> WeekShortfalls:
             found = shortfalls.week_shortfalls(session, employee, week)
@@ -504,7 +518,7 @@ def register(server: MCPServer) -> None:
         days, absences and requested shifts for a week. Take `employee_id` from
         `week_status`. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
         if not 1 <= employee_id < 2**31:
             raise ToolError("There is no such person.")
 
@@ -523,7 +537,7 @@ def register(server: MCPServer) -> None:
         them blocks anything. Shift ids are those of `week_plan`. `week_start` is the Sunday,
         as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> WeekWarnings:
             found = roster_warnings.week_warnings(session, employee, week)
@@ -573,7 +587,7 @@ def register(server: MCPServer) -> None:
         """For general managers: a week's priorities, and whether the roster as it is now
         meets each one. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> WeekPriorities:
             found = priorities.week_priorities(session, employee, week)
@@ -603,7 +617,7 @@ def register(server: MCPServer) -> None:
         """For general managers: the rosters saved under a name for a week. Comparing and
         applying them is done in the app. `week_start` is the Sunday, as YYYY-MM-DD.
         """
-        week = _a_week(week_start)
+        week = a_week(week_start)
 
         def work(session: Session, employee: Employee) -> SavedDrafts:
             found = drafts.week_drafts(session, employee, week)

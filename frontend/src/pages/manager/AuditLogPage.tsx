@@ -78,6 +78,7 @@ const ACTION_LABEL: Record<string, string> = {
   agent_action_requested: "בקשת פעולה מסוכן",
   agent_action_approved: "אישור פעולה של סוכן",
   agent_action_rejected: "דחיית פעולה של סוכן",
+  agent_week_changed: "שינוי בשבוע על ידי סוכן",
 };
 
 function entryColor(action: string) {

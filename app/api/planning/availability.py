@@ -10,10 +10,10 @@ cannot even learn that it exists.
 """
 
 from datetime import date, datetime
-from typing import Annotated, Self
+from typing import Annotated
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,12 @@ from app.models import (
 )
 from app.services.people.permissions import NotOwnerError, require_owner_or_manager
 from app.services.planning import constraints, limiting_employees, needed_days, submissions
+from app.services.planning.week_inputs import (
+    ConstraintFields,
+    DesiredShifts,
+    PreferenceFields,
+    Strict,
+)
 from app.services.planning.weeks import (
     DeadlinePassedError,
     NotAWeekStartError,
@@ -42,31 +48,7 @@ router = APIRouter(tags=["availability"])
 # General managers only; tagged so that tests/test_users_api.py checks each one.
 managers_router = APIRouter(tags=["managers"])
 
-# A reason is a word or two ("wedding"); details are a sentence or two.
-REASON_LENGTH = 100
-DETAILS_LENGTH = 500
-NOTE_LENGTH = 200
-
-
-# Request bodies
-
-
-class _Strict(BaseModel):
-    # Unknown fields are refused, so a typo is not silently ignored.
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-
-class ConstraintFields(_Strict):
-    start_at: Moment
-    end_at: Moment
-    reason: str = Field(min_length=1, max_length=REASON_LENGTH)
-    details: str | None = Field(default=None, max_length=DETAILS_LENGTH)
-
-    @model_validator(mode="after")
-    def _ends_after_start(self) -> Self:
-        if self.end_at <= self.start_at:
-            raise ValueError("end_at must be after start_at")
-        return self
+# Request bodies. The fields and their limits are in `services/planning/week_inputs.py`.
 
 
 class NewConstraint(ConstraintFields):
@@ -77,11 +59,6 @@ class NewConstraint(ConstraintFields):
 class ChangedConstraint(ConstraintFields):
     # The version the screen showed. If someone saved in between, the change is refused.
     version: int
-
-
-class PreferenceFields(_Strict):
-    day: Day
-    note: str | None = Field(default=None, max_length=NOTE_LENGTH)
 
 
 class NewPreference(PreferenceFields):
@@ -475,13 +452,6 @@ def delete_preference(
 # The weekly submission: shift count, "send", deadline and the manager's view
 
 
-class DesiredShifts(_Strict):
-    # The service applies the real limit: 7 for the employee, the contract for a manager.
-    count: int = Field(ge=0, le=100)
-    # `submission_version` from the week the screen showed; null if it had none.
-    version: int | None
-
-
 # Two saves that both create the week's first record: the second one hits these.
 _SUBMISSION_UNIQUE = "uq_weekly_submission"
 _DEADLINE_UNIQUE = "uq_week_deadline"
@@ -561,7 +531,7 @@ def submit_my_week(week_start: Day, login: ReadyLogin, database: DatabaseSession
     return _week(database, login.employee, login.employee.id, week_start)
 
 
-class DeadlineIn(_Strict):
+class DeadlineIn(Strict):
     edit_deadline: Moment
     # The version the screen showed; null if no deadline was set yet.
     version: int | None

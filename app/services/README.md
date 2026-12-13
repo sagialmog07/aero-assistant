@@ -21,10 +21,12 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `agent_access.py` | Permission for an agent to act for a person (D22): the data and rules behind OAuth. |
 | `agent_action_kinds.py` | What an agent may ask that needs approval: the words the person reads, and the service call it makes. |
 | `agent_actions.py` | Actions an agent asked for, waiting for its person's approval inside the app (D22). |
+| `agent_week.py` | What an agent may change in its person's own week, recorded in the audit log (D22). |
 | `audit.py` | The security audit log (D9). |
 | `calendar.py` | The calendar: general events from managers, and personal absences. |
 | `cleanup.py` | The nightly cleanup (spec: retention). Personal data and audit rows are kept two years, and a login unused for 400 days is removed. |
 | `devices.py` | A short description of a device from the browser's self-description (`User-Agent`). |
+| `inputs.py` | Times and days accepted from outside, shared by requests and agent tools. |
 | `jobs.py` | A queue of timed work kept in Postgres (D8, D12). |
 | `tools.py` | Rules for tools: what shifts fly with. Managers only. |
 | `vehicles.py` | Rules for vehicles and kilometer updates. |

@@ -60,6 +60,7 @@ class Action(StrEnum):
     AGENT_ACTION_REQUESTED = "agent_action_requested"
     AGENT_ACTION_APPROVED = "agent_action_approved"
     AGENT_ACTION_REJECTED = "agent_action_rejected"
+    AGENT_WEEK_CHANGED = "agent_week_changed"
 
 
 class Subject(StrEnum):
