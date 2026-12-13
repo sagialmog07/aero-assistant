@@ -6,6 +6,7 @@ A user may connect their own agent (a program outside the app) to act for them, 
 |---|---|
 | `provider.py` | The OAuth 2.1 authorization server, as the `mcp` library asks for it: clients register, the person approves in the app, short-lived tokens follow. |
 | `server.py` | The MCP server and its OAuth endpoints as one ASGI app that answers at the root of the site. |
-| `tools.py` | What a connected agent can do. Every tool goes through `as_person`, which checks the connection and its owner and then calls a service. Each tool's docstring says what it does and who may call it. |
+| `tools.py` | What a connected agent can read. Every tool goes through `as_person`, which checks the connection and its owner and then calls a service. Each tool's docstring says what it does and who may call it. |
+| `write_tools.py` | What a connected agent can change: its person's own week. Every change is recorded in the audit log. |
 
-Adding a tool: write it in `tools.py` through `as_person`, add a test in `tests/test_agents.py` for what it refuses (CLAUDE.md rule 16), and never let a dangerous action run without the person's approval in the app (`app/services/agent_actions.py`).
+Adding a tool: write it in `tools.py` or `write_tools.py`, through `as_person`, add a test in `tests/test_agents.py` for what it refuses (CLAUDE.md rule 16), and never let a dangerous action run without the person's approval in the app (`app/services/agent_actions.py`).

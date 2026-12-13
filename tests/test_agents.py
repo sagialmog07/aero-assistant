@@ -8,7 +8,7 @@ import json
 import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -300,6 +300,11 @@ def test_a_connected_agent_reads_its_persons_shifts(
         "week_warnings",
         "weekly_priorities",
         "saved_drafts",
+        "add_constraint",
+        "change_constraint",
+        "add_preferred_day",
+        "change_preferred_day",
+        "set_desired_shifts",
     ]
     result = my_shifts(agent, tokens["access_token"], limit=50)
     assert not result.get("isError")
@@ -378,7 +383,7 @@ def test_an_agent_reads_a_preferred_day_that_has_no_note(
 
     assert not result.get("isError"), result
     days = result["structuredContent"]["preferred_days"]
-    assert {"day": day, "note": None} in days
+    assert (day, None) in [(d["day"], d["note"]) for d in days]
 
 
 @pytest.mark.parametrize(
@@ -870,3 +875,185 @@ def test_clients_nobody_approved_are_removed(
     with pytest.MonkeyPatch.context() as monkeypatch:
         monkeypatch.setattr("app.local_time.now", lambda: later)
         assert agent_access.remove_unused_clients(session) == 1
+
+
+def a_time(hour: int, day: str | None = None) -> str:
+    moment = f"{day or next_week()}T{hour:02d}:00:00"
+    return datetime.fromisoformat(moment).replace(tzinfo=local_time.LOCAL_ZONE).isoformat()
+
+
+def agent_changes(session: Session) -> list[dict[str, Any]]:
+    query = select(AuditEntry).where(AuditEntry.action == "agent_week_changed")
+    session.expire_all()
+    return [entry.after or {} for entry in session.scalars(query.order_by(AuditEntry.id))]
+
+
+def refusal(result: dict[str, Any]) -> str:
+    assert result.get("isError"), result
+    text: str = result["content"][0]["text"]
+    return text
+
+
+def test_an_agent_adds_and_changes_a_constraint_and_it_is_logged(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+    times = {"start_at": a_time(8), "end_at": a_time(12)}
+
+    made = seen_by(agent, access, "add_constraint", reason="Secret wedding", **times)
+    changed = seen_by(
+        agent,
+        access,
+        "change_constraint",
+        constraint_id=made["id"],
+        version=made["version"],
+        reason="Secret party",
+        **times,
+    )
+
+    screen = worker.get(f"/api/me/weeks/{next_week()}").json()["constraints"]
+    assert [c["reason"] for c in screen if c["id"] == changed["id"]] == ["Secret party"]
+    logged = agent_changes(session)
+    assert [(e["agent"], e["change"], e["entry_id"]) for e in logged] == [
+        ("Helper", "constraint_added", made["id"]),
+        ("Helper", "constraint_changed", changed["id"]),
+    ]
+    assert "Secret" not in json.dumps(logged)
+
+    # The first version is now old.
+    old = tool(
+        agent,
+        access,
+        "change_constraint",
+        constraint_id=made["id"],
+        version=made["version"],
+        reason="Again",
+        **times,
+    )
+    assert "changed since" in refusal(old)
+
+
+def test_an_agent_adds_and_changes_a_preferred_day(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+    day = next_week()
+
+    made = seen_by(agent, access, "add_preferred_day", day=day)
+    again = tool(agent, access, "add_preferred_day", day=day)
+    changed = seen_by(
+        agent,
+        access,
+        "change_preferred_day",
+        preference_id=made["id"],
+        version=made["version"],
+        day=day,
+        note="morning",
+    )
+
+    assert "already a preferred day" in refusal(again)
+    screen = worker.get(f"/api/me/weeks/{day}").json()["preferences"]
+    assert [p["note"] for p in screen if p["id"] == changed["id"]] == ["morning"]
+    # The refused one left nothing behind.
+    assert [e["change"] for e in agent_changes(session)] == [
+        "preference_added",
+        "preference_changed",
+    ]
+
+
+def test_an_agent_sets_the_number_of_shifts_but_does_not_send_the_week(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+    week = next_week()
+    before = seen_by(agent, access, "my_week", week_start=week)
+    arguments: dict[str, Any] = {"week_start": week, "count": 3}
+    if before["submission_version"] is not None:
+        arguments["version"] = before["submission_version"]
+
+    result = tool(agent, access, "set_desired_shifts", **arguments)
+
+    assert not result.get("isError"), result
+    after = seen_by(agent, access, "my_week", week_start=week)
+    assert after["desired_shifts"] == 3 and after["submitted"] == before["submitted"]
+    assert agent_changes(session)[-1]["count"] == 3
+    stale = tool(agent, access, "set_desired_shifts", **arguments)
+    assert "changed since" in refusal(stale)
+    too_many = tool(
+        agent,
+        access,
+        "set_desired_shifts",
+        week_start=week,
+        count=8,
+        version=after["submission_version"],
+    )
+    assert "not allowed" in refusal(too_many)
+
+
+@pytest.mark.parametrize("who", ["worker2", demo.MANAGER])
+def test_an_agent_cannot_change_somebody_elses_entry(
+    agent: TestClient, worker: TestClient, web: Starlette, session: Session, who: str
+) -> None:
+    mine = connect(agent, worker).access
+    made = seen_by(
+        agent, mine, "add_constraint", start_at=a_time(8), end_at=a_time(12), reason="Mine"
+    )
+    theirs = connect(agent, client_of(web, who)).access
+    arguments = {
+        "version": made["version"],
+        "start_at": a_time(8),
+        "end_at": a_time(9),
+        "reason": "Taken",
+    }
+
+    existing = tool(agent, theirs, "change_constraint", constraint_id=made["id"], **arguments)
+    missing = tool(agent, theirs, "change_constraint", constraint_id=999999, **arguments)
+
+    assert refusal(existing) == refusal(missing)
+    assert [e["change"] for e in agent_changes(session)] == ["constraint_added"]
+
+
+def test_a_workers_agent_cannot_change_a_closed_week(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+    day = this_week()
+
+    results = [
+        tool(
+            agent,
+            access,
+            "add_constraint",
+            start_at=a_time(8, day),
+            end_at=a_time(9, day),
+            reason="Late",
+        ),
+        tool(agent, access, "add_preferred_day", day=day),
+        tool(agent, access, "set_desired_shifts", week_start=day, count=1),
+    ]
+
+    for result in results:
+        assert result.get("isError"), result
+    assert agent_changes(session) == []
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"start_at": "2027-01-04T08:00:00"},
+        {"end_at": "1999-01-04T08:00:00+02:00"},
+        {"end_at": "tomorrow"},
+        {"reason": "   "},
+        {"reason": "x" * 101},
+        {"details": "x" * 501},
+    ],
+    ids=["no-time-zone", "year-out-of-range", "not-a-time", "blank", "long-reason", "long-details"],
+)
+def test_the_writing_tools_limit_their_input(
+    agent: TestClient, worker: TestClient, session: Session, wrong: dict[str, str]
+) -> None:
+    access = connect(agent, worker).access
+    arguments = {"start_at": a_time(8), "end_at": a_time(12), "reason": "Fine"} | wrong
+
+    assert tool(agent, access, "add_constraint", **arguments)["isError"]
+    assert agent_changes(session) == []

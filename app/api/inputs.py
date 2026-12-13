@@ -1,34 +1,21 @@
 """Input types shared by requests.
 
 Lists that keep growing come in pages: `limit` rows, starting after the row `after_id`.
-
-Python accepts dates from year 1 to 9999. At either end, adding a day or converting to
-Israel time overflows, so requests accept only years a roster could really use.
+Times and days come from `services/inputs.py`, which the agent tools use too.
 """
 
-from datetime import date
 from typing import Annotated
 
 from fastapi import Query
-from pydantic import AfterValidator, AwareDatetime
+from pydantic import AfterValidator
 
-FIRST_YEAR = 2000
-LAST_YEAR = 2100
+from app.services.inputs import FIRST_YEAR as FIRST_YEAR
+from app.services.inputs import LAST_YEAR as LAST_YEAR
+from app.services.inputs import Day as Day
+from app.services.inputs import Moment as Moment
 
 Limit = Annotated[int, Query(ge=1, le=100)]
 AfterId = Annotated[int | None, Query(ge=1)]
-
-
-def _in_range[Value: date](value: Value) -> Value:
-    # `datetime` is a kind of `date`, so one check covers both.
-    if not FIRST_YEAR <= value.year <= LAST_YEAR:
-        raise ValueError(f"the year must be between {FIRST_YEAR} and {LAST_YEAR}")
-    return value
-
-
-# AwareDatetime refuses a time without a time zone: the moment would be ambiguous.
-Moment = Annotated[AwareDatetime, AfterValidator(_in_range)]
-Day = Annotated[date, AfterValidator(_in_range)]
 
 
 def _or_none(value: str) -> str | None:
