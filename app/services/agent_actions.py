@@ -129,6 +129,18 @@ def request(session: Session, grant_id: int, kind: str, arguments: dict[str, Any
     return action
 
 
+def status_of(session: Session, grant_id: int, action_id: int) -> str:
+    """What became of an action this connection asked for. Another connection's action
+    is as unknown as a missing one.
+    """
+    action = session.get(AgentAction, action_id)
+    if action is None or action.grant_id != grant_id:
+        raise UnknownActionError
+    if action.status == ApprovalStatus.PENDING and action.expires_at <= local_time.now():
+        return "expired"
+    return action.status.value
+
+
 def _tell(session: Session, person: Employee) -> None:
     """One unread message at a time, however much the agent asks."""
     unread = exists().where(

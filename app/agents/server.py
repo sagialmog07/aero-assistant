@@ -21,7 +21,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.agents import tools, write_tools
+from app.agents import action_tools, tools, write_tools
 from app.agents.provider import Provider
 from app.api.client_address import client_address
 from app.db import get_engine
@@ -74,6 +74,7 @@ class AgentApp:
         )
         tools.register(server)
         write_tools.register(server)
+        action_tools.register(server)
         inner = server.streamable_http_app(
             streamable_http_path=MCP_PATH,
             # No conversation is kept on the server: any process can answer any request,

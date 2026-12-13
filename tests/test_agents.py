@@ -22,15 +22,18 @@ from starlette.applications import Starlette
 
 from app import demo, local_time
 from app.models import (
+    AgentAction,
     AgentGrant,
     AgentRequest,
     AgentToken,
     AuditEntry,
     Employee,
+    PermissionRole,
     UserAccount,
 )
 from app.serve import create_app
 from app.services import agent_access
+from app.services.planning import shortfalls
 from tests.test_users_api import PASSWORD
 
 ORIGIN = "https://testserver"
@@ -305,6 +308,8 @@ def test_a_connected_agent_reads_its_persons_shifts(
         "add_preferred_day",
         "change_preferred_day",
         "set_desired_shifts",
+        "request_publish_week",
+        "action_status",
     ]
     result = my_shifts(agent, tokens["access_token"], limit=50)
     assert not result.get("isError")
@@ -1057,3 +1062,96 @@ def test_the_writing_tools_limit_their_input(
 
     assert tool(agent, access, "add_constraint", **arguments)["isError"]
     assert agent_changes(session) == []
+
+
+def tick_everyone_below_contract(session: Session) -> None:
+    """Publishing is blocked until the manager accepts each person below their contract."""
+    boss = session.scalars(
+        select(Employee).where(Employee.permission_role == PermissionRole.MANAGER)
+    ).first()
+    assert boss is not None
+    week = local_time.week_start_of(local_time.today()) + timedelta(days=7)
+    for found in shortfalls.week_shortfalls(session, boss, week):
+        shortfalls.approve(
+            session,
+            boss,
+            week,
+            found.employee.id,
+            contract=found.contract,
+            assignment_ids=found.assignment_ids,
+        )
+    session.commit()
+
+
+def test_an_agent_asks_to_publish_and_nothing_happens_until_the_person_approves(
+    agent: TestClient, web: Starlette, session: Session
+) -> None:
+    tick_everyone_below_contract(session)
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    week = next_week()
+
+    asked = seen_by(agent, access, "request_publish_week", week_start=week)
+
+    assert asked["status"] == "pending"
+    assert seen_by(agent, access, "week_plan", week_start=week)["published"] is False
+    [shown] = boss.get("/api/agent-actions").json()
+    assert shown["id"] == asked["action_id"]
+    url = f"/api/agent-actions/{shown['id']}/approve"
+    approved = boss.post(url, json={"fingerprint": shown["fingerprint"]})
+    assert approved.status_code == 204, approved.text
+    assert seen_by(agent, access, "week_plan", week_start=week)["published"] is True
+    found = seen_by(agent, access, "action_status", action_id=asked["action_id"])
+    assert found["status"] == "approved"
+
+
+def test_an_agent_learns_that_its_request_was_rejected(agent: TestClient, web: Starlette) -> None:
+    boss = client_of(web, demo.MANAGER)
+    access = connect(agent, boss).access
+    asked = seen_by(agent, access, "request_publish_week", week_start=next_week())
+
+    url = f"/api/agent-actions/{asked['action_id']}/reject"
+    assert boss.post(url, json={}).status_code == 204
+
+    found = seen_by(agent, access, "action_status", action_id=asked["action_id"])
+    assert found["status"] == "rejected"
+
+
+def test_a_workers_agent_cannot_ask_to_publish(
+    agent: TestClient, worker: TestClient, session: Session
+) -> None:
+    access = connect(agent, worker).access
+
+    result = tool(agent, access, "request_publish_week", week_start=next_week())
+
+    assert "Only a general manager" in refusal(result)
+    assert session.scalars(select(AgentAction)).all() == []
+
+
+def test_an_agent_does_not_learn_about_another_connections_request(
+    agent: TestClient, worker: TestClient, web: Starlette
+) -> None:
+    boss = connect(agent, client_of(web, demo.MANAGER)).access
+    asked = seen_by(agent, boss, "request_publish_week", week_start=next_week())
+    other = connect(agent, worker).access
+
+    existing = tool(agent, other, "action_status", action_id=asked["action_id"])
+    missing = tool(agent, other, "action_status", action_id=999999)
+
+    assert refusal(existing) == refusal(missing)
+
+
+def test_an_unanswered_request_shows_as_expired(
+    agent: TestClient, web: Starlette, session: Session
+) -> None:
+    access = connect(agent, client_of(web, demo.MANAGER)).access
+    asked = seen_by(agent, access, "request_publish_week", week_start=next_week())
+    earlier = local_time.now() - timedelta(days=2)
+    session.execute(
+        update(AgentAction).values(created_at=earlier, expires_at=earlier + timedelta(hours=24))
+    )
+    session.commit()
+
+    found = seen_by(agent, access, "action_status", action_id=asked["action_id"])
+
+    assert found["status"] == "expired"

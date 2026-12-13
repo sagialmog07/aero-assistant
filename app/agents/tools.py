@@ -53,7 +53,7 @@ async def as_person[T](work: Callable[[Session, Employee], T]) -> T:
             lambda session: work(session, session.get_one(Employee, employee_id))
         )
     except (NotAManagerError, NotOwnerError):
-        raise ToolError("Only a general manager may read this.") from None
+        raise ToolError("Only a general manager may do this.") from None
 
 
 class MyShift(BaseModel):
