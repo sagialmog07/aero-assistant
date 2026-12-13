@@ -282,7 +282,8 @@ Done means:
 - [x] Reading tools for managers: `week_plan` (published or not), `week_status`, `week_shortfalls` and `employee_week`, each tested for what a worker is refused
 - [x] Reading tools for the rest of the planning screens: `week_warnings`, `weekly_priorities` and `saved_drafts`, each tested for what a worker is refused
 - [x] Writing tools for a user's own week, marked in the audit log as done through an agent: add and change constraints and preferred days, and set the number of shifts, each tested for what it refuses (sending the week stays with the person for now)
-- [ ] A manager's actions; publishing, deleting and permissions wait for approval inside the app (tested)
+- [x] An agent asks to publish a week (`request_publish_week`) and learns the answer (`action_status`); nothing is published until approved in the app (tested)
+- [ ] The rest of a manager's actions; deleting and permissions wait for approval inside the app (tested)
 
 ## 18. Reading the code
 
