@@ -170,6 +170,22 @@ def my_shifts(agent: TestClient, access: str, **arguments: Any) -> dict[str, Any
     return result
 
 
+def tool(agent: TestClient, access: str, name: str, **arguments: Any) -> dict[str, Any]:
+    response = mcp(agent, access, "tools/call", {"name": name, "arguments": arguments})
+    assert response.status_code == 200, response.text
+    result: dict[str, Any] = response.json()["result"]
+    return result
+
+
+def this_week() -> str:
+    """The demonstration's published week; the week after it is open and unpublished."""
+    return local_time.week_start_of(local_time.today()).isoformat()
+
+
+def next_week() -> str:
+    return (local_time.week_start_of(local_time.today()) + timedelta(days=7)).isoformat()
+
+
 def works(agent: TestClient, access: str) -> bool:
     response = mcp(agent, access, "tools/list", {})
     assert response.status_code in (200, 401), response.text
@@ -266,7 +282,7 @@ def test_a_connected_agent_reads_its_persons_shifts(
     assert tokens["token_type"] == "Bearer" and tokens["expires_in"] == 3600
 
     listed = mcp(agent, tokens["access_token"], "tools/list", {}).json()["result"]["tools"]
-    assert [tool["name"] for tool in listed] == ["my_shifts"]
+    assert [tool["name"] for tool in listed] == ["my_shifts", "my_week", "published_roster"]
     result = my_shifts(agent, tokens["access_token"], limit=50)
     assert not result.get("isError")
     seen = result["structuredContent"]["shifts"]
@@ -287,6 +303,91 @@ def test_shifts_come_in_pages(agent: TestClient, worker: TestClient) -> None:
 
     assert first["shifts"] + second["shifts"] == whole
     assert second["next_before"] is None
+
+
+def test_an_agent_reads_the_published_roster_as_the_screen_shows_it(
+    agent: TestClient, worker: TestClient
+) -> None:
+    access = connect(agent, worker).access
+
+    result = tool(agent, access, "published_roster", week_start=this_week())
+
+    assert not result.get("isError"), result
+    on_screen = worker.get(f"/api/weeks/{this_week()}/public-shifts").json()
+    seen = result["structuredContent"]["shifts"]
+    assert seen and [s["shift_id"] for s in seen] == [s["id"] for s in on_screen]
+    # Names are shown, as on the roster screen; nothing else about a person.
+    named = [p["person"] for shift in seen for p in shift["positions"] if p["person"]]
+    assert named and all(isinstance(name, str) for name in named)
+    assert set(seen[0]["positions"][0]) == {"job_role", "position", "person"}
+
+
+def test_a_week_nobody_published_cannot_be_read(agent: TestClient, worker: TestClient) -> None:
+    access = connect(agent, worker).access
+
+    assert tool(agent, access, "published_roster", week_start=next_week())["isError"]
+    assert worker.get(f"/api/weeks/{next_week()}/public-shifts").status_code == 404
+
+
+def test_an_agent_reads_only_its_persons_own_week(
+    agent: TestClient, worker: TestClient, web: Starlette
+) -> None:
+    mine = connect(agent, worker).access
+    other = connect(agent, client_of(web, "worker2")).access
+
+    first = tool(agent, mine, "my_week", week_start=next_week())["structuredContent"]
+    second = tool(agent, other, "my_week", week_start=next_week())["structuredContent"]
+
+    screen = worker.get(f"/api/me/weeks/{next_week()}").json()
+    assert [c["reason"] for c in first["constraints"]] == [
+        c["reason"] for c in screen["constraints"]
+    ]
+    assert [d["day"] for d in first["preferred_days"]] == [d["day"] for d in screen["preferences"]]
+    assert (first["submitted"], first["editable"]) == (screen["submitted"], screen["editable"])
+    # The demonstration gave the two workers different entries.
+    assert first != second
+
+
+def test_an_agent_reads_a_preferred_day_that_has_no_note(
+    agent: TestClient, worker: TestClient
+) -> None:
+    access = connect(agent, worker).access
+    day = next_week()  # a Sunday is also a day of that week
+    added = worker.post("/api/preferences", json={"day": day})
+    assert added.status_code == 201, added.text
+
+    result = tool(agent, access, "my_week", week_start=next_week())
+
+    assert not result.get("isError"), result
+    days = result["structuredContent"]["preferred_days"]
+    assert {"day": day, "note": None} in days
+
+
+@pytest.mark.parametrize(
+    "week_start",
+    ["", "tomorrow", "2027-01-04", "9999-12-31", "0001-01-03", "2027-1-3", "x" * 500],
+    ids=["empty", "word", "a-monday", "far-future", "far-past", "unpadded", "very-long"],
+)
+@pytest.mark.parametrize("name", ["my_week", "published_roster"])
+def test_the_week_tools_refuse_a_day_that_is_not_a_week_start(
+    agent: TestClient, worker: TestClient, name: str, week_start: str
+) -> None:
+    access = connect(agent, worker).access
+
+    assert tool(agent, access, name, week_start=week_start)["isError"]
+
+
+@pytest.mark.parametrize("name", ["my_week", "published_roster"])
+def test_the_week_tools_stop_when_the_person_disconnects(
+    agent: TestClient, worker: TestClient, name: str
+) -> None:
+    connection = connect(agent, worker)
+    assert not tool(agent, connection.access, name, week_start=this_week()).get("isError")
+
+    [mine] = worker.get("/api/agents").json()
+    assert worker.post(f"/api/agents/{mine['id']}/disconnect", json={}).status_code == 204
+
+    assert not works(agent, connection.access)
 
 
 @pytest.mark.parametrize("arguments", [{"limit": 0}, {"limit": 51}, {"before": "yesterday"}])
