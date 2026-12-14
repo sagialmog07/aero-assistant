@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.agents.provider import in_database
 from app.models import Employee
-from app.services import agent_access
+from app.services import agent_access, agent_planning
 from app.services.people.permissions import NotAManagerError, NotOwnerError, require_manager
 from app.services.planning import (
     drafts,
@@ -160,11 +160,15 @@ class PublishedRoster(BaseModel):
 class PlanPosition(RosterPosition):
     # For `employee_week`. Null when the position is missing.
     employee_id: int | None
+    # For `assign_person`.
+    slot_id: int | None
 
 
 class PlanShift(BaseModel):
     shift_id: int
     tool: str
+    # For `add_priority`.
+    tool_id: int | None
     location: str
     report_at: datetime
     end_at: datetime
@@ -192,6 +196,8 @@ class PersonStatus(BaseModel):
 class WeekStatus(BaseModel):
     week_start: date
     deadline: datetime | None
+    # For `set_deadline`.
+    deadline_version: int | None
     people: list[PersonStatus]
 
 
@@ -431,6 +437,9 @@ def register(server: MCPServer) -> None:
         def work(session: Session, employee: Employee) -> WeekPlan:
             roster = publication.plan_copy(session, employee, week)
             names = publication.names_in(session, roster)
+            slots, tools_of = agent_planning.positions_of(
+                session, employee, [shift["shift_id"] for shift in roster]
+            )
             return WeekPlan(
                 week_start=week,
                 published=publication.get_publication(session, week) is not None,
@@ -438,6 +447,7 @@ def register(server: MCPServer) -> None:
                     PlanShift(
                         shift_id=shift["shift_id"],
                         tool=shift["tool"],
+                        tool_id=tools_of.get(shift["shift_id"]),
                         location=shift["location"],
                         report_at=datetime.fromisoformat(shift["report_at"]),
                         end_at=datetime.fromisoformat(shift["end_at"]),
@@ -448,6 +458,9 @@ def register(server: MCPServer) -> None:
                                 position=position["position"],
                                 person=names.get(position["employee_id"]),
                                 employee_id=position["employee_id"],
+                                slot_id=slots.get(
+                                    (shift["shift_id"], position["job_role"], position["position"])
+                                ),
                             )
                             for position in shift["positions"]
                         ],
@@ -470,6 +483,7 @@ def register(server: MCPServer) -> None:
             return WeekStatus(
                 week_start=week,
                 deadline=None if overview.deadline is None else _local(overview.deadline),
+                deadline_version=overview.deadline_version,
                 people=[
                     PersonStatus(
                         employee_id=row.employee.id,

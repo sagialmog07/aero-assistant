@@ -387,10 +387,20 @@ def _require_usable(session: Session, grant: AgentGrant) -> Employee:
     return employee
 
 
+def person_of(session: Session, grant: AgentGrant) -> Employee:
+    """Who a connection acts for, if it may be used now. Locks nothing."""
+    return _require_usable(session, grant)
+
+
 def owner_of(session: Session, grant_id: int) -> tuple[AgentGrant, Employee]:
     """A live connection and the person it acts for, locked until the transaction ends, so
     that it cannot be disconnected while something is done in its name.
     """
+    # The account first: a block and a password change lock it before the connection, so
+    # taking them in the same order means the two cannot deadlock.
+    account_id = session.scalar(select(AgentGrant.account_id).where(AgentGrant.id == grant_id))
+    if account_id is not None:
+        session.get(UserAccount, account_id, with_for_update={"key_share": True})
     grant = session.get(AgentGrant, grant_id, with_for_update=True)
     if grant is None:
         raise NotAllowedError
