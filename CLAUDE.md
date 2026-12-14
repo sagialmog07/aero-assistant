@@ -27,6 +27,7 @@ uv sync                                    # install dependencies from uv.lock
 cp .env.example .env                       # local config (first time only)
 docker compose up -d db                    # local Postgres
 uv run pytest                              # backend tests (needs the db container running)
+uv run pytest -n 4                         # the same in four processes, as CI runs them
 uv run ruff check . && uv run ruff format --check .
 uv run mypy app tests comparison
 uv run python -m comparison.run            # exact solver against greedy: the table in README (D24)

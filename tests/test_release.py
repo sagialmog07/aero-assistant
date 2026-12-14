@@ -7,8 +7,10 @@ from sqlalchemy import Engine, create_engine, make_url, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.release import UnsafeRoleError, main, prepare_app_role
+from tests.conftest import WORKER
 
-ROLE = "aero_app_release_test"
+# Roles are shared by every database of the server, so each parallel worker has its own.
+ROLE = f"aero_app_release_{WORKER}test"
 # A quote and a percent sign: both must survive being put into the statement.
 PASSWORD = "p'ss-100%-Long-enough"
 

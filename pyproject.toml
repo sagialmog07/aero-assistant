@@ -24,6 +24,7 @@ dev = [
     "mypy",
     "hypothesis>=6.170.26",
     "httpx2>=2.18.0",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.ruff]
