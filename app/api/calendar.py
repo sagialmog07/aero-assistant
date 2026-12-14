@@ -5,17 +5,17 @@ own; asking for someone else's gets the same "not found" as a missing one.
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
-from app.api.inputs import AfterId, Day, Limit, Moment
+from app.api.inputs import AfterId, Day, Limit
 from app.models import (
     Absence,
     ApprovalStatus,
@@ -25,15 +25,11 @@ from app.models import (
 )
 from app.services import calendar
 from app.services.people.approvals import AlreadyDecidedError
+from app.services.record_inputs import ChangedEvent, EventFields, NewAbsence
 
 router = APIRouter(tags=["calendar"])
 managers_router = APIRouter(tags=["managers"])
 
-TITLE_LENGTH = 100
-DESCRIPTION_LENGTH = 1000
-# The same lengths as a weekly constraint's reason and details.
-REASON_LENGTH = 100
-DETAILS_LENGTH = 500
 # About two months: enough for a month view with the days around it.
 MAX_RANGE_DAYS = 62
 
@@ -45,33 +41,6 @@ Version = Annotated[int, Query()]
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-
-class _Period(_Strict):
-    start_at: Moment
-    end_at: Moment
-
-    @model_validator(mode="after")
-    def _ends_after_start(self) -> Self:
-        if self.end_at <= self.start_at:
-            raise ValueError("end_at must be after start_at")
-        return self
-
-
-class EventFields(_Period):
-    title: str = Field(min_length=1, max_length=TITLE_LENGTH)
-    description: str | None = Field(default=None, max_length=DESCRIPTION_LENGTH)
-
-
-class ChangedEvent(EventFields):
-    version: int
-
-
-class NewAbsence(_Period):
-    reason: str = Field(min_length=1, max_length=REASON_LENGTH)
-    details: str | None = Field(default=None, max_length=DETAILS_LENGTH)
-    # Empty means "for me". A manager names the employee, and the absence is approved at once.
-    employee_id: int | None = None
 
 
 # Responses

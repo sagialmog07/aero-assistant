@@ -172,6 +172,51 @@ def register(server: MCPServer) -> None:
         """For general managers: ask to split a two-tool mission (`shift_details`)."""
         return await _ask("unlink_shifts", {"mission_id": mission_id})
 
+    @server.tool(annotations=waits)
+    async def request_delete_shift_type(type_id: int) -> Requested:
+        """For general managers: ask to delete a shift type."""
+        return await _ask("delete_shift_type", {"record_id": type_id})
+
+    @server.tool(annotations=waits)
+    async def request_retire_site(site_id: int) -> Requested:
+        """For general managers: ask to retire a site."""
+        return await _ask("retire_site", {"record_id": site_id})
+
+    @server.tool(annotations=waits)
+    async def request_retire_tool(tool_id: int) -> Requested:
+        """For general managers: ask to retire a tool."""
+        return await _ask("retire_tool", {"record_id": tool_id})
+
+    @server.tool(annotations=waits)
+    async def request_retire_vehicle(vehicle_id: int) -> Requested:
+        """For general managers: ask to retire a vehicle."""
+        return await _ask("retire_vehicle", {"record_id": vehicle_id})
+
+    @server.tool(annotations=waits)
+    async def request_delete_event(event_id: int) -> Requested:
+        """For general managers: ask to delete a calendar announcement."""
+        return await _ask("delete_event", {"record_id": event_id})
+
+    @server.tool(annotations=waits)
+    async def request_cancel_absence(absence_id: int) -> Requested:
+        """Ask to cancel an absence (`calendar_entries`)."""
+        return await _ask("cancel_absence", {"record_id": absence_id})
+
+    @server.tool(annotations=waits)
+    async def request_withdraw_swap(swap_id: int) -> Requested:
+        """Ask to take back the user's own swap request (`open_swaps`)."""
+        return await _ask("withdraw_swap", {"record_id": swap_id})
+
+    @server.tool(annotations=waits)
+    async def request_step_back_from_swap(swap_id: int) -> Requested:
+        """Ask to take back an offer to cover a shift."""
+        return await _ask("step_back_from_swap", {"record_id": swap_id})
+
+    @server.tool(annotations=waits)
+    async def request_approve_swap(swap_id: int, replacement_id: int) -> Requested:
+        """For general managers: ask to approve a swap with one of its volunteers."""
+        return await _ask("approve_swap", {"record_id": swap_id, "replacement_id": replacement_id})
+
     @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def action_status(action_id: int) -> ActionStatus:
         """What became of a request this connection made. Kept for a week after it expires."""

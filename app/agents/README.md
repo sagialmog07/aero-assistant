@@ -11,6 +11,8 @@ A user may connect their own agent (a program outside the app) to act for them, 
 | `planning_tools.py` | A general manager's planning: run the scheduler, assign, deadline, priorities, drafts. |
 | `shift_tools.py` | A general manager's shifts: add, change, vehicles, two-tool missions. |
 | `lookup_tools.py` | Reading what other tools need to name: shift details, shift types, sites, tools, vehicles. |
+| `record_tools.py` | A general manager's sites, tools, vehicles, shift types and calendar events. |
+| `request_tools.py` | Absences, kilometer readings, swaps and the user's own messages. |
 | `action_tools.py` | What a connected agent can ask for that waits for its person's approval in the app, and what became of it. |
 
 Adding a tool: write it in one of the tool files, through `as_person`, add a test in `tests/test_agents.py` for what it refuses (CLAUDE.md rule 16), and never let a dangerous action run without the person's approval in the app (`app/services/agent_actions.py`).

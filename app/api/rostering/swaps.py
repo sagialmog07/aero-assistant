@@ -1,36 +1,25 @@
 """Swap requests (D28): ask to be replaced, volunteer, and the manager's approval."""
 
 from datetime import datetime
-from typing import Annotated
 
 from fastapi import APIRouter, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app import local_time
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
-from app.api.inputs import EmptyIsNone
 from app.api.rostering.shifts import (
     ASSIGNMENT_REFUSALS,
     PersonOut,
     assignment_refusal,
 )
-from app.models import SWAP_NOTE_LENGTH, Employee, JobRole, RosterSlot, ShiftDemand, SwapRequest
+from app.models import Employee, JobRole, RosterSlot, ShiftDemand, SwapRequest
+from app.services.record_inputs import NewSwap
 from app.services.rostering import swaps
 
 router = APIRouter(tags=["swaps"])
 managers_router = APIRouter(tags=["managers"])
-
-Note = Annotated[str, Field(max_length=SWAP_NOTE_LENGTH), EmptyIsNone]
-
-
-class NewSwap(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    shift_id: int
-    suggested_employee_id: int | None = None
-    note: Note | None = None
 
 
 class SwapOut(BaseModel):

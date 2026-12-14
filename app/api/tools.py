@@ -1,29 +1,19 @@
 """Tools and their colors: the manager's sidebar screen. General managers only."""
 
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.api.people.employees import still_assigned
-from app.models import TOOL_NAME_LENGTH, Employee, JobRole, Tool, UserAccount
+from app.models import Employee, JobRole, Tool, UserAccount
 from app.services import tools
 from app.services.people import accounts, certifications, employees
+from app.services.record_inputs import ChangedTool, ToolFields
 
 router = APIRouter(tags=["managers"])
-
-
-class ToolFields(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    name: str = Field(min_length=1, max_length=TOOL_NAME_LENGTH)
-    color: str = Field(pattern="^#[0-9a-fA-F]{6}$")
-
-
-class ChangedTool(ToolFields):
-    version: int
 
 
 class ToolOut(BaseModel):
