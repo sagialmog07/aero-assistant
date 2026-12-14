@@ -97,8 +97,10 @@ jobs:
       - name: Type check
         run: uv run mypy app tests comparison
 
+      # Four processes, one per processor of the runner, each with its own databases
+      # (tests/conftest.py).
       - name: Tests
-        run: uv run pytest
+        run: uv run pytest -n 4
 
       # The frontend's types come from this file. A changed request must update it.
       - name: API description is up to date

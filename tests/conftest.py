@@ -22,6 +22,14 @@ os.environ["SUGGESTIONS_ENABLED"] = "false"
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
+# With `pytest -n`, each worker process gets databases of its own, so that no test erases
+# what another is reading. The names still end in "_test" (`check_safe_to_erase`).
+WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
+if WORKER:
+    _url = make_url(get_settings().test_database_url)
+    _name = f"{(_url.database or '').removesuffix('_test')}_{WORKER}_test"
+    os.environ["TEST_DATABASE_URL"] = _url.set(database=_name).render_as_string(hide_password=False)
+
 
 @pytest.fixture(autouse=True)
 def no_background_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
