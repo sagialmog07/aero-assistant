@@ -87,9 +87,6 @@ def request(session: Session, grant_id: int, kind: str, arguments: dict[str, Any
     Refused like the action itself would be if the person may not do it. Asking again for
     what already waits returns the same row.
     """
-    account_id = session.scalar(select(AgentGrant.account_id).where(AgentGrant.id == grant_id))
-    if account_id is not None:
-        _lock_account(session, account_id)
     grant, person = agent_access.owner_of(session, grant_id)
     found, parsed = _parse(kind, arguments)
     description = found.describe(session, person, parsed)

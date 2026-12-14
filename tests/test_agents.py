@@ -308,6 +308,11 @@ def test_a_connected_agent_reads_its_persons_shifts(
         "add_preferred_day",
         "change_preferred_day",
         "set_desired_shifts",
+        "run_scheduler",
+        "assign_person",
+        "set_deadline",
+        "add_priority",
+        "save_draft",
         "request_publish_week",
         "action_status",
     ]
