@@ -25,7 +25,8 @@ from app.models import (
     UserAccount,
 )
 from app.services import agent_access, audit
-from app.services.agent_action_kinds import KINDS, Description, Kind
+from app.services.agent_action_kinds import KINDS
+from app.services.agent_kind import Description, ImpossibleError, Kind, NoSuchThingError
 from app.services.messaging import notifications
 from app.services.people.permissions import NotAManagerError
 
@@ -173,7 +174,7 @@ def waiting(session: Session, account_id: int, person: Employee) -> list[Waiting
         try:
             found, arguments = _parse(action.kind, action.arguments)
             description = found.describe(session, person, arguments)
-        except (InvalidActionError, NotAManagerError):
+        except (InvalidActionError, NotAManagerError, NoSuchThingError, ImpossibleError):
             description = None
         listed.append(
             Waiting(
@@ -215,12 +216,15 @@ def approve(
     """
     action = _locked(session, account_id, action_id)
     found, arguments = _parse(action.kind, action.arguments)
-    found.describe(session, person, arguments)  # permission first, before locking more
-    found.hold(session, arguments)
-    description = found.describe(session, person, arguments)
-    if description.fingerprint != fingerprint:
-        raise ActionChangedError
-    found.run(session, person, arguments)
+    try:
+        found.describe(session, person, arguments)  # permission first, before locking more
+        found.hold(session, arguments)
+        description = found.describe(session, person, arguments)
+        if description.fingerprint != fingerprint:
+            raise ActionChangedError
+        found.run(session, person, arguments)
+    except (NoSuchThingError, ImpossibleError):
+        raise InvalidActionError from None
     action.status = ApprovalStatus.APPROVED
     action.decided_at = local_time.now()
     _record(session, audit.Action.AGENT_ACTION_APPROVED, person, action, description.subject)

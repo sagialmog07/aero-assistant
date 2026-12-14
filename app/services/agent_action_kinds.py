@@ -4,68 +4,16 @@ the words the person reads and the service call that runs if they approve.
 The words are built here from the data as it is now. Nothing the agent wrote is in them.
 """
 
-import json
-from dataclasses import dataclass
-from datetime import date, timedelta
-from hashlib import sha256
+from datetime import timedelta
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy.orm import Session
 
 from app.models import Employee
+from app.services.agent_kind import Description, Kind, WeekArguments, fingerprint
+from app.services.agent_planning_kinds import PLANNING_KINDS
 from app.services.people.permissions import require_manager
 from app.services.planning import publication, shortfalls
-from app.services.planning.weeks import require_week_start
-
-
-@dataclass(frozen=True)
-class Description:
-    """What the person is asked to approve."""
-
-    title: str
-    lines: tuple[str, ...]
-    # Changes when what would happen changes, so an approval covers only what was shown.
-    fingerprint: str
-    # A short name for the audit log.
-    subject: str
-
-
-class Kind[Arguments: BaseModel]:
-    """One thing that can be asked. `describe` and `hold` change nothing."""
-
-    name: str
-    arguments: type[Arguments]
-
-    def describe(self, session: Session, person: Employee, arguments: Arguments) -> Description:
-        """Raises like the service would if this person may not do it."""
-        raise NotImplementedError
-
-    def hold(self, session: Session, arguments: Arguments) -> None:
-        """Lock what the description was built from, until the transaction ends."""
-        raise NotImplementedError
-
-    def run(self, session: Session, person: Employee, arguments: Arguments) -> None:
-        raise NotImplementedError
-
-
-def _fingerprint(value: Any) -> str:
-    return sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
-
-
-class WeekArguments(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    week_start: date
-
-    @field_validator("week_start")
-    @classmethod
-    def _a_week(cls, day: date) -> date:
-        # The limits of `api.inputs`: dates at the ends of the calendar overflow.
-        if not 2000 <= day.year <= 2100:
-            raise ValueError("the year must be between 2000 and 2100")
-        require_week_start(day)
-        return day
 
 
 class PublishWeek(Kind[WeekArguments]):
@@ -96,7 +44,7 @@ class PublishWeek(Kind[WeekArguments]):
         return Description(
             title=f"פרסום סידור העבודה לשבוע {dates}",
             lines=tuple(lines),
-            fingerprint=_fingerprint([roster, None if published is None else published.version]),
+            fingerprint=fingerprint([roster, None if published is None else published.version]),
             subject=week.isoformat(),
         )
 
@@ -108,4 +56,4 @@ class PublishWeek(Kind[WeekArguments]):
         publication.publish_week(session, person, arguments.week_start)
 
 
-KINDS: dict[str, Kind[Any]] = {kind.name: kind for kind in (PublishWeek(),)}
+KINDS: dict[str, Kind[Any]] = {kind.name: kind for kind in (PublishWeek(), *PLANNING_KINDS)}
