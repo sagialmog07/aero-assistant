@@ -11,7 +11,7 @@ from app.scheduler.problem import Period, Person, Problem, Result, Slot
 REST = timedelta(hours=12)
 
 
-def _qualified(person: Person, slot: Slot) -> bool:
+def qualified(person: Person, slot: Slot) -> bool:
     if slot.role == "operator":
         role_ok = person.is_operator
         lead_ok = person.is_shift_manager
@@ -22,7 +22,7 @@ def _qualified(person: Person, slot: Slot) -> bool:
     return role_ok and cert_ok and (slot.position != 1 or lead_ok)
 
 
-def _too_close(a: Period, b: Period) -> bool:
+def too_close(a: Period, b: Period) -> bool:
     """Overlapping, or less than 12 hours apart."""
     return a.start < b.end + REST and b.start < a.end + REST
 
@@ -39,7 +39,7 @@ def violations(problem: Problem, result: Result) -> list[str]:
     new: dict[int, list[Period]] = {person_id: [] for person_id in people}
     for slot_id, person_id in result.assignments.items():
         slot, person = slots[slot_id], people[person_id]
-        if not _qualified(person, slot):
+        if not qualified(person, slot):
             found.append(f"{person_id} is not qualified for slot {slot_id}")
         if person.only_shifts is not None and slot.shift_id not in person.only_shifts:
             found.append(f"{person_id} may not be placed on the shift of slot {slot_id}")
@@ -55,11 +55,11 @@ def violations(problem: Problem, result: Result) -> list[str]:
         for index, period in enumerate(periods):
             # Against what they held already, and against the other new ones.
             for other in [*person.booked, *periods[index + 1 :]]:
-                if _too_close(period, other):
+                if too_close(period, other):
                     found.append(f"{person_id} has overlapping or close shifts")
 
     for entry in result.missing:
         for person_id in entry.options:
-            if not _qualified(people[person_id], slots[entry.slot_id]):
+            if not qualified(people[person_id], slots[entry.slot_id]):
                 found.append(f"option {person_id} does not fit slot {entry.slot_id}")
     return found

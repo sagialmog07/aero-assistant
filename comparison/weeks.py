@@ -78,6 +78,18 @@ def week(size: Size, seed: int, time_limit_seconds: float = 10.0) -> Problem:
                 )
                 slots.append(new)
 
+    return Problem(
+        slots=tuple(slots),
+        people=people,
+        seed=seed,
+        time_limit_seconds=time_limit_seconds,
+        priorities=priorities(rng, size, days),
+    )
+
+
+def priorities(rng: random.Random, size: Size, days: list[datetime]) -> tuple[Priority, ...]:
+    """Made-up weekly wishes of the coordinator."""
+
     def priority() -> Priority:
         kind = rng.choice(
             (PERSON_ON_SHIFT, PERSON_NOT_ON_DAY, CERTIFIED_ON_SHIFT, NOT_DAYS_IN_A_ROW)
@@ -91,10 +103,4 @@ def week(size: Size, seed: int, time_limit_seconds: float = 10.0) -> Problem:
             return Priority(kind, person_id=person_id, day=rng.choice(days).date())
         return Priority(kind, person_id=person_id)
 
-    return Problem(
-        slots=tuple(slots),
-        people=people,
-        seed=seed,
-        time_limit_seconds=time_limit_seconds,
-        priorities=tuple(priority() for _ in range(size.priorities)),
-    )
+    return tuple(priority() for _ in range(size.priorities))
