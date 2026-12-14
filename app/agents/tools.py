@@ -269,6 +269,8 @@ class WeekWarnings(BaseModel):
 
 
 class Priority(BaseModel):
+    # For `request_remove_priority`.
+    id: int
     kind: str
     person: str | None
     # Null also when the shift was cancelled or left the week.
@@ -287,6 +289,8 @@ class WeekPriorities(BaseModel):
 
 
 class Draft(BaseModel):
+    # For `request_apply_draft` and `request_delete_draft`.
+    id: int
     name: str
     note: str | None
     saved_by: str
@@ -609,6 +613,7 @@ def register(server: MCPServer) -> None:
                 week_start=week,
                 priorities=[
                     Priority(
+                        id=entry.row.id,
                         kind=entry.row.kind.value,
                         person=None if entry.employee is None else _name(entry.employee),
                         shift_id=None if entry.shift is None else entry.shift.id,
@@ -639,6 +644,7 @@ def register(server: MCPServer) -> None:
                 week_start=week,
                 drafts=[
                     Draft(
+                        id=draft.id,
                         name=draft.name,
                         note=draft.note,
                         saved_by=_name(author),

@@ -314,6 +314,15 @@ def test_a_connected_agent_reads_its_persons_shifts(
         "add_priority",
         "save_draft",
         "request_publish_week",
+        "request_remove_person",
+        "request_share_lead",
+        "request_remove_priority",
+        "request_apply_draft",
+        "request_delete_draft",
+        "request_approve_shortfall",
+        "request_remove_shortfall_approval",
+        "request_delete_constraint",
+        "request_delete_preferred_day",
         "action_status",
     ]
     result = my_shifts(agent, tokens["access_token"], limit=50)
