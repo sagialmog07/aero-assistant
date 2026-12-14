@@ -45,6 +45,9 @@ class Kind[Arguments: BaseModel]:
         """Raises like the service would if this person may not do it."""
         raise NotImplementedError
 
+    def hold_first(self, session: Session, person: Employee, arguments: Arguments) -> None:
+        """Locks that must come before any other, for what other requests lock in turn."""
+
     def hold(self, session: Session, arguments: Arguments) -> None:
         """Lock what the description was built from, until the transaction ends."""
         raise NotImplementedError

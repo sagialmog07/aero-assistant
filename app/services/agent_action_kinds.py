@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Employee
 from app.services.agent_kind import Description, Kind, WeekArguments, fingerprint
+from app.services.agent_people_kinds import PEOPLE_KINDS
 from app.services.agent_planning_kinds import PLANNING_KINDS
 from app.services.agent_record_kinds import RECORD_KINDS
 from app.services.agent_shift_kinds import SHIFT_KINDS
@@ -59,5 +60,6 @@ class PublishWeek(Kind[WeekArguments]):
 
 
 KINDS: dict[str, Kind[Any]] = {
-    kind.name: kind for kind in (PublishWeek(), *PLANNING_KINDS, *RECORD_KINDS, *SHIFT_KINDS)
+    kind.name: kind
+    for kind in (PublishWeek(), *PLANNING_KINDS, *RECORD_KINDS, *PEOPLE_KINDS, *SHIFT_KINDS)
 }

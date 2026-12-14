@@ -24,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.agents import (
     action_tools,
     lookup_tools,
+    people_tools,
     planning_tools,
     record_tools,
     request_tools,
@@ -88,6 +89,7 @@ class AgentApp:
         lookup_tools.register(server)
         record_tools.register(server)
         request_tools.register(server)
+        people_tools.register(server)
         action_tools.register(server)
         inner = server.streamable_http_app(
             streamable_http_path=MCP_PATH,
