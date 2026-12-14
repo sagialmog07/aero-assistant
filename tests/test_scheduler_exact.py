@@ -1,6 +1,8 @@
 """The exact solver the app uses (`app/scheduler/exact.py`, D30), also against the greedy."""
 
+import csv
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
@@ -22,7 +24,7 @@ from app.scheduler.problem import (
 )
 from app.scheduler.rules import driver_shortage
 from comparison import run
-from comparison.measures import measure
+from comparison.measures import Measures, measure
 from comparison.weeks import SIZES, week
 from tests.scheduler_check import violations
 from tests.test_scheduler_engine import at, driven, operator, problems, slot
@@ -319,8 +321,57 @@ def test_both_solvers_are_measured_by_the_same_code() -> None:
 
 
 def test_it_prints_a_table() -> None:
-    text = run.table(SIZES[0], weeks=1, time_limit=10)
+    problems = [week(SIZES[0], 0, time_limit_seconds=10)]
+
+    text = run.table(SIZES[0], problems, run.solve_all(problems))
 
     assert [line.split("|")[1].strip() for line in text.splitlines()[-3:]] == [
         name for name, _ in run.SOLVERS
     ]
+
+
+def test_csv_option_adds_a_row_per_week_and_solver(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "SIZES", SIZES[:2])
+    path = tmp_path / "new folder" / "weeks.csv"
+
+    run.main(["--weeks", "2", "--csv", str(path)])
+
+    with path.open(newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    assert tuple(rows[0]) == run.CSV_COLUMNS
+    assert [(r["size"], r["seed"], r["solver"]) for r in rows] == [
+        (size.name, str(seed), name)
+        for size in SIZES[:2]
+        for seed in range(2)
+        for name, _ in run.SOLVERS
+    ]
+    measured = measure(week(SIZES[0], 1), solve(week(SIZES[0], 1)))
+    last = rows[5]  # the first size, seed 1, CP-SAT
+    assert int(last["missing"]) == measured.missing
+    assert int(last["missing_drivers"]) == measured.missing_drivers
+    assert {(r["solver"] == run.EXACT, r["status"]) for r in rows} == {
+        (True, "OPTIMAL"),
+        (False, ""),
+    }
+    printed = capsys.readouterr()
+    assert "proved OPTIMAL" not in printed.out
+    assert f"{SIZES[1].name}: CP-SAT proved OPTIMAL in 100.0% of weeks." in printed.err
+
+
+def test_the_summary_counts_the_weeks_greedy_fell_behind() -> None:
+    def found(missing: int, timed_out: bool = False) -> run.Run:
+        return run.Run(Measures(missing, 0, 0, 0, 0), 0.0, timed_out)
+
+    text = run.summary(
+        SIZES[0],
+        {
+            "Greedy": [found(3), found(5), found(2), found(7)],
+            run.EXACT: [found(3), found(2), found(2, timed_out=True), found(6)],
+        },
+    )
+
+    assert "proved OPTIMAL in 75.0% of weeks" in text
+    assert "matched CP-SAT on missing positions in 50.0% of weeks" in text
+    assert "mean 1.00, worst 3." in text
