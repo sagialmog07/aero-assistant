@@ -1,10 +1,9 @@
 """Vehicles and kilometer readings: everyone reports, managers decide and keep the list."""
 
 from datetime import datetime
-from typing import Annotated
 
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,31 +14,10 @@ from app.api.inputs import AfterId, Limit
 from app.models import ApprovalStatus, Employee, Vehicle, VehicleKmUpdate, VehicleLicense
 from app.services import vehicles
 from app.services.people.approvals import AlreadyDecidedError
+from app.services.record_inputs import ChangedVehicle, Km, NewVehicle
 
 router = APIRouter(tags=["vehicles"])
 managers_router = APIRouter(tags=["managers"])
-
-NAME_LENGTH = 100
-PLATE_LENGTH = 20
-MAX_KM = 10_000_000
-
-Km = Annotated[int, Field(ge=0, le=MAX_KM)]
-
-
-class VehicleDetails(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    name: str = Field(min_length=1, max_length=NAME_LENGTH)
-    plate_number: str = Field(min_length=1, max_length=PLATE_LENGTH)
-    license_required: VehicleLicense
-
-
-class NewVehicle(VehicleDetails):
-    km: Km
-
-
-class ChangedVehicle(VehicleDetails):
-    version: int
 
 
 class VehicleOut(BaseModel):

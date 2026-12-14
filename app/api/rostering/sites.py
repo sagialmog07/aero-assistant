@@ -1,40 +1,17 @@
 """Sites and their default times: the manager's sidebar screen. General managers only."""
 
-from typing import Self
-
 from fastapi import APIRouter, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
-from app.models import MAX_SITE_MINUTES, Site
+from app.models import Site
+from app.services.record_inputs import ChangedSite, SiteFields
 from app.services.rostering import sites
 
 router = APIRouter(tags=["managers"])
-
-# The name is copied into a shift's location, so it has the same limit.
-NAME_LENGTH = 100
-
-
-class SiteFields(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    name: str = Field(min_length=1, max_length=NAME_LENGTH)
-    to_takeoff_minutes: int = Field(ge=0, le=MAX_SITE_MINUTES)
-    flight_minutes: int = Field(ge=0, le=MAX_SITE_MINUTES)
-    to_end_minutes: int = Field(ge=0, le=MAX_SITE_MINUTES)
-
-    @model_validator(mode="after")
-    def _takes_some_time(self) -> Self:
-        if self.to_takeoff_minutes + self.flight_minutes + self.to_end_minutes == 0:
-            raise ValueError("a shift there must take some time")
-        return self
-
-
-class ChangedSite(SiteFields):
-    version: int
 
 
 class SiteOut(BaseModel):

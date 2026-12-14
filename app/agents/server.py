@@ -25,6 +25,8 @@ from app.agents import (
     action_tools,
     lookup_tools,
     planning_tools,
+    record_tools,
+    request_tools,
     shift_tools,
     tools,
     write_tools,
@@ -84,6 +86,8 @@ class AgentApp:
         planning_tools.register(server)
         shift_tools.register(server)
         lookup_tools.register(server)
+        record_tools.register(server)
+        request_tools.register(server)
         action_tools.register(server)
         inner = server.streamable_http_app(
             streamable_http_path=MCP_PATH,

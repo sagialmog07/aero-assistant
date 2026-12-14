@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -11,27 +11,10 @@ from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
 from app.models import ShiftType, Tool
 from app.services import tools
+from app.services.record_inputs import ChangedShiftType, ShiftTypeFields
 from app.services.rostering import shift_types
 
 router = APIRouter(tags=["managers"])
-
-NAME_LENGTH = 50
-# Far more than any real shift; stops a typo such as 300 from building 300 positions.
-MAX_CREW = 20
-
-
-class ShiftTypeFields(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    name: str = Field(min_length=1, max_length=NAME_LENGTH)
-    tool_id: int
-    # Both include the lead (shift manager, technical lead), so at least one each.
-    operators_required: int = Field(ge=1, le=MAX_CREW)
-    technicians_required: int = Field(ge=1, le=MAX_CREW)
-
-
-class ChangedShiftType(ShiftTypeFields):
-    version: int
 
 
 class ShiftTypeOut(BaseModel):
