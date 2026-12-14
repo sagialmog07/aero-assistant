@@ -3,17 +3,14 @@ cancelling and deleting them. General managers only: employees see shifts only i
 published roster.
 """
 
-from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin
 from app.api.errors import ApiError
-from app.api.inputs import Day, EmptyIsNone, Moment
+from app.api.inputs import Day
 from app.api.rostering.shifts.common import (
     find_shift,
     not_found,
@@ -29,167 +26,18 @@ from app.api.rostering.shifts.shapes import (
     in_israel,
     shifts_out,
 )
-from app.models import (
-    PROJECT_NUMBER_LENGTH,
-    SHIFT_NOTES_LENGTH,
-    VEHICLE_NOTE_LENGTH,
-    Employee,
-    SequenceType,
-    ShiftType,
-    Site,
-    Tool,
-    Vehicle,
-)
+from app.models import Employee
 from app.services import tools
-from app.services import vehicles as fleet
 from app.services.rostering import (
     assignments,
     available,
     shift_changes,
+    shift_inputs,
     shifts,
-    sites,
 )
+from app.services.rostering.shift_inputs import ChangedShift, ChangedVehicles, NewShift
 
 router = APIRouter()
-
-LOCATION_LENGTH = 100
-MAX_CREW = 20
-MAX_VEHICLES = 10
-
-
-# Request bodies
-
-
-def _check_times(report: datetime, takeoff: datetime, landing: datetime, end: datetime) -> None:
-    if not report <= takeoff <= landing <= end:
-        raise ValueError("times must be report <= takeoff <= landing <= end")
-    if report == end:
-        raise ValueError("a shift must last some time")
-
-
-ProjectNumber = Annotated[str, Field(max_length=PROJECT_NUMBER_LENGTH), EmptyIsNone]
-ShiftNotes = Annotated[str, Field(max_length=SHIFT_NOTES_LENGTH), EmptyIsNone]
-VehicleNote = Annotated[str, Field(max_length=VEHICLE_NOTE_LENGTH), EmptyIsNone]
-
-
-class VehicleChoice(BaseModel):
-    """A saved vehicle, with an optional note for this shift."""
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    vehicle_id: int
-    note: VehicleNote | None = None
-
-
-class NewShift(BaseModel):
-    """With `shift_type_id`, the type fills tool and crew; any given here override it.
-
-    Without it, `tool_id`, `operators` and `technicians` are required. Both counts
-    include the lead. At least one vehicle is required.
-    """
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    shift_type_id: int | None = None
-    tool_id: int | None = None
-    sequence_type: SequenceType = SequenceType.AIR
-    # Not in the weekly plan: everyone certified for the tool is told at once.
-    is_scramble: bool = False
-    operators: int | None = Field(default=None, ge=1, le=MAX_CREW)
-    technicians: int | None = Field(default=None, ge=1, le=MAX_CREW)
-    # Either a site, whose name becomes the location, or a location typed by hand.
-    site_id: int | None = None
-    location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
-    report_at: Moment
-    # With a site, a time left out is filled from the site's durations.
-    takeoff_at: Moment | None = None
-    landing_at: Moment | None = None
-    end_at: Moment | None = None
-    vehicles: list[VehicleChoice] = Field(min_length=1, max_length=MAX_VEHICLES)
-    project_number: ProjectNumber | None = None
-    notes: ShiftNotes | None = None
-
-    @model_validator(mode="after")
-    def _place_and_times(self) -> Self:
-        if (self.site_id is None) == (self.location is None):
-            raise ValueError("give site_id or location")
-        if self.takeoff_at and self.landing_at and self.end_at:
-            _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
-        elif self.site_id is None:
-            raise ValueError("without a site all the times are required")
-        return self
-
-
-class ChangedShift(BaseModel):
-    """Everything the shift form shows. Without `vehicles`, they stay as they are."""
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
-    version: int
-    tool_id: int
-    sequence_type: SequenceType | None = None  # left out, it stays
-    is_scramble: bool | None = None  # left out, it stays; turned on, it tells everyone
-    site_id: int | None = None
-    location: str | None = Field(default=None, min_length=1, max_length=LOCATION_LENGTH)
-    report_at: Moment
-    takeoff_at: Moment
-    landing_at: Moment
-    end_at: Moment
-    operators: int = Field(ge=1, le=MAX_CREW)
-    technicians: int = Field(ge=1, le=MAX_CREW)
-    project_number: ProjectNumber | None = None
-    notes: ShiftNotes | None = None
-    vehicles: list[VehicleChoice] | None = Field(
-        default=None, min_length=1, max_length=MAX_VEHICLES
-    )
-
-    @model_validator(mode="after")
-    def _place_and_times(self) -> Self:
-        if (self.site_id is None) == (self.location is None):
-            raise ValueError("give site_id or location")
-        _check_times(self.report_at, self.takeoff_at, self.landing_at, self.end_at)
-        return self
-
-
-class ChangedVehicles(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    version: int
-    vehicles: list[VehicleChoice] = Field(min_length=1, max_length=MAX_VEHICLES)
-
-
-def _vehicles(database: Session, choices: list[VehicleChoice]) -> list[Vehicle]:
-    result = []
-    for choice in choices:
-        vehicle = database.get(Vehicle, choice.vehicle_id)
-        if vehicle is None:
-            raise not_found()
-        result.append(vehicle)
-    return result
-
-
-def _vehicle_notes(choices: list[VehicleChoice]) -> dict[int, str]:
-    return {choice.vehicle_id: choice.note for choice in choices if choice.note}
-
-
-def _site(database: Session, site_id: int | None) -> Site | None:
-    if site_id is None:
-        return None
-    site = database.get(Site, site_id)
-    if site is None:
-        raise not_found()
-    return site
-
-
-def _found_tool(database: Session, tool_id: int) -> Tool:
-    tool = database.get(Tool, tool_id)
-    if tool is None:
-        raise not_found()
-    return tool
-
-
-def _tool(database: Session, tool_id: int | None) -> Tool | None:
-    return None if tool_id is None else _found_tool(database, tool_id)
 
 
 def _vehicle_twice() -> ApiError:
@@ -260,45 +108,12 @@ def get_shift(shift_id: int, login: ManagerLogin, database: DatabaseSession) -> 
 
 @router.post("/shifts", status_code=status.HTTP_201_CREATED)
 def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession) -> ShiftOut:
-    shift_type = None
-    if body.shift_type_id is not None:
-        shift_type = database.get(ShiftType, body.shift_type_id)
-        if shift_type is None:
-            raise not_found()
-    vehicles = _vehicles(database, body.vehicles)
-    tool = _tool(database, body.tool_id)
-    site = _site(database, body.site_id)
-    takeoff_at, landing_at, end_at = body.takeoff_at, body.landing_at, body.end_at
-    if site is not None:
-        times = sites.default_times(
-            site, body.report_at, takeoff_at=takeoff_at, landing_at=landing_at, end_at=end_at
-        )
-        takeoff_at, landing_at, end_at = times.takeoff_at, times.landing_at, times.end_at
-    assert takeoff_at and landing_at and end_at  # without a site NewShift requires them
-    if not body.report_at <= takeoff_at <= landing_at <= end_at or body.report_at == end_at:
-        # Only possible when some times were given and the others filled from the site.
-        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "times_out_of_order")
     try:
-        shift = shifts.create_shift(
-            database,
-            login.employee,
-            location=body.location or "",
-            site=site,
-            report_at=body.report_at,
-            takeoff_at=takeoff_at,
-            landing_at=landing_at,
-            end_at=end_at,
-            shift_type=shift_type,
-            tool=tool,
-            sequence_type=body.sequence_type,
-            is_scramble=body.is_scramble,
-            operators=body.operators,
-            technicians=body.technicians,
-            vehicles=vehicles,
-            vehicle_notes=_vehicle_notes(body.vehicles),
-            project_number=body.project_number,
-            notes=body.notes,
-        )
+        shift = shift_inputs.create(database, login.employee, body)
+    except shift_inputs.UnknownThingError:
+        raise not_found() from None
+    except shift_inputs.TimesOutOfOrderError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "times_out_of_order") from None
     except tools.RetiredToolError:
         raise ApiError(status.HTTP_409_CONFLICT, "tool_retired") from None
     except shifts.InvalidShiftError:
@@ -410,21 +225,10 @@ def change_shift(
     the people to ask, and applies to both shifts of a two-tool mission.
     """
     shift = find_shift(database, shift_id, body.version)
-    details = shift_changes.Details(
-        **body.model_dump(exclude={"version", "tool_id", "site_id", "location", "vehicles"}),
-        tool=_found_tool(database, body.tool_id),
-        location=body.location or "",
-        site=_site(database, body.site_id),
-    )
-    vehicles = None if body.vehicles is None else _vehicles(database, body.vehicles)
-    if vehicles is not None:
-        fleet.lock_for_use(database, vehicles)  # before the shift lock
     try:
-        change = shift_changes.change_shift(database, login.employee, shift, details)
-        if vehicles is not None:
-            assert body.vehicles is not None
-            notes = _vehicle_notes(body.vehicles)
-            shift_changes.replace_vehicles(database, login.employee, shift, vehicles, notes)
+        change = shift_inputs.change(database, login.employee, shift, body)
+    except shift_inputs.UnknownThingError:
+        raise not_found() from None
     except shift_changes.ChangeBlockedError as error:
         raise _blocked(error.blockers) from None
     except shift_changes.SameToolError:
@@ -463,10 +267,10 @@ def change_vehicles(
 ) -> ShiftOut:
     """Replace the shift's list of vehicles."""
     shift = find_shift(database, shift_id, body.version)
-    vehicles = _vehicles(database, body.vehicles)
     try:
-        notes = _vehicle_notes(body.vehicles)
-        shift_changes.replace_vehicles(database, login.employee, shift, vehicles, notes)
+        shift_inputs.set_vehicles(database, login.employee, shift, body.vehicles)
+    except shift_inputs.UnknownThingError:
+        raise not_found() from None
     except assignments.CancelledShiftError:
         raise _cancelled() from None
     except IntegrityError:

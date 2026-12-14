@@ -150,6 +150,28 @@ def register(server: MCPServer) -> None:
         """Ask to delete a preferred day (`my_week`; a general manager also `employee_week`)."""
         return await _ask("delete_preference", {"entry_id": preference_id})
 
+    @server.tool(annotations=waits)
+    async def request_cancel_shift(shift_id: int, hide: bool = False) -> Requested:
+        """For general managers: ask to cancel a shift; with `hide`, also take it off the
+        weekly plan.
+        """
+        return await _ask("cancel_shift", {"shift_id": shift_id, "hide": hide})
+
+    @server.tool(annotations=waits)
+    async def request_hide_shift(shift_id: int) -> Requested:
+        """For general managers: ask to take a cancelled shift off the weekly plan."""
+        return await _ask("hide_shift", {"shift_id": shift_id})
+
+    @server.tool(annotations=waits)
+    async def request_delete_shift(shift_id: int) -> Requested:
+        """For general managers: ask to delete a shift nobody was ever on."""
+        return await _ask("delete_shift", {"shift_id": shift_id})
+
+    @server.tool(annotations=waits)
+    async def request_unlink_shifts(mission_id: int) -> Requested:
+        """For general managers: ask to split a two-tool mission (`shift_details`)."""
+        return await _ask("unlink_shifts", {"mission_id": mission_id})
+
     @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     async def action_status(action_id: int) -> ActionStatus:
         """What became of a request this connection made. Kept for a week after it expires."""

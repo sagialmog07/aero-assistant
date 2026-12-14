@@ -26,8 +26,9 @@ from app.services.planning import constraints, submissions
 from app.services.planning.week_inputs import ConstraintFields, DesiredShifts, PreferenceFields
 from app.services.planning.weeks import DeadlinePassedError, WeekNotOpenError
 
+Id = Annotated[int, Field(ge=1, le=2**31 - 1)]
 # Leave out for the user's own week. Naming somebody else is for general managers.
-Person = Annotated[int | None, Field(ge=1, le=2**31 - 1)]
+Person = Id | None
 
 
 class Saved(BaseModel):
@@ -60,7 +61,7 @@ def refusals() -> Iterator[None]:
     except constraints.ReplacedEntryError:
         raise ToolError("There is no such entry.") from None
     except (agent_week.StaleEntryError, StaleDataError):
-        raise ToolError("This changed since you read it. Call `my_week` again.") from None
+        raise ToolError("This changed since you read it. Read it again.") from None
     except DeadlinePassedError:
         raise ToolError("The deadline for this week has passed.") from None
     except WeekNotOpenError:
@@ -73,7 +74,7 @@ def refusals() -> Iterator[None]:
         if "day_preference" in str(error.orig):
             raise ToolError("That day is already a preferred day.") from None
         if "uq_weekly_submission" in str(error.orig):
-            raise ToolError("This changed since you read it. Call `my_week` again.") from None
+            raise ToolError("This changed since you read it. Read it again.") from None
         raise
 
 

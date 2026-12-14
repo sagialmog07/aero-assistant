@@ -20,6 +20,8 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 |---|---|
 | `agent_access.py` | Permission for an agent to act for a person (D22): the data and rules behind OAuth. |
 | `agent_action_kinds.py` | What an agent may ask that needs approval: the words the person reads, and the service call it makes. |
+| `agent_changes.py` | A change an agent makes outside the week's entries: lock, service call, audit row. |
+| `agent_shift_kinds.py` | Shift actions that wait for approval: cancel, hide, delete, unlink. |
 | `agent_kind.py` | The shape of a thing an agent may ask that waits for approval. |
 | `agent_planning_kinds.py` | The planning actions that wait for approval: removing, sharing a lead, applying a draft, accepting a shortfall. |
 | `agent_actions.py` | Actions an agent asked for, waiting for its person's approval inside the app (D22). |
