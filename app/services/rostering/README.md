@@ -16,3 +16,4 @@ Start with `assignments.py`, then `swaps.py` (see `docs/learning-guide.md`).
 | `sites.py` | Rules for sites: the places the department works from. Managers only. |
 | `swap_close.py` | Closing swap requests whose position changed under them. Models only, so that the services that change the roster can call it without a circular import. |
 | `swaps.py` | Swap requests (D28): a worker asks to be replaced, qualified people volunteer, and a general manager picks one. |
+| `shift_inputs.py` | What may be entered for a shift and how it becomes service calls, shared by the screens and the agent tools. |

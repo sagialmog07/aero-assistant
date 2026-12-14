@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.agents.tools import a_week
-from app.agents.write_tools import checked, write
+from app.agents.write_tools import Id, checked, write
 from app.models import DRAFT_NAME_LENGTH, DRAFT_NOTE_LENGTH, MAX_CERTIFIED_COUNT, PriorityKind
 from app.services import agent_planning
 from app.services import tools as tool_rules
@@ -21,8 +21,6 @@ from app.services.inputs import Day, Moment
 from app.services.planning import drafts, priorities, scheduling
 from app.services.planning.week_inputs import Strict
 from app.services.rostering import assignments
-
-Id = Annotated[int, Field(ge=1, le=2**31 - 1)]
 
 
 class _Deadline(Strict):
