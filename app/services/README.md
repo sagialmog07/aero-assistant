@@ -23,6 +23,7 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `agent_changes.py` | A change an agent makes outside the week's entries: lock, service call, audit row. |
 | `agent_shift_kinds.py` | Shift actions that wait for approval: cancel, hide, delete, unlink. |
 | `agent_record_kinds.py` | Waiting for approval: deleting settings, cancelling absences and swap requests, approving a swap. |
+| `agent_people_kinds.py` | Waiting for approval: sign-ups, blocking, deactivating, permissions and certifications. |
 | `record_inputs.py` | What may be sent for sites, tools, vehicles, shift types, events, absences and swaps, by a screen or an agent. |
 | `agent_kind.py` | The shape of a thing an agent may ask that waits for approval. |
 | `agent_planning_kinds.py` | The planning actions that wait for approval: removing, sharing a lead, applying a draft, accepting a shortfall. |

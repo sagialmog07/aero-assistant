@@ -206,6 +206,24 @@ def _locked(session: Session, account_id: int, action_id: int) -> AgentAction:
     return action
 
 
+def _hold_first(session: Session, account_id: int, person: Employee, action_id: int) -> None:
+    """`Kind.hold_first`, read without a lock: these locks come before the account's own."""
+    query = (
+        select(AgentAction.kind, AgentAction.arguments)
+        .join(AgentAction.grant)
+        .where(AgentAction.id == action_id, *_of_account(account_id))
+    )
+    asked = session.execute(query).first()
+    if asked is None:
+        return  # `_locked` refuses it
+    found, arguments = _parse(asked.kind, asked.arguments)
+    try:
+        found.describe(session, person, arguments)  # permission first
+        found.hold_first(session, person, arguments)
+    except (NoSuchThingError, ImpossibleError):
+        raise InvalidActionError from None
+
+
 def approve(
     session: Session, account_id: int, person: Employee, action_id: int, fingerprint: str
 ) -> None:
@@ -214,6 +232,7 @@ def approve(
     The caller has checked that the person is logged in to the app and may use it. A
     refusal by the service leaves the action waiting; the caller then commits nothing.
     """
+    _hold_first(session, account_id, person, action_id)
     action = _locked(session, account_id, action_id)
     found, arguments = _parse(action.kind, action.arguments)
     try:
