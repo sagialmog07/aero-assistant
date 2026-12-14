@@ -206,6 +206,13 @@ jobs:
         working-directory: frontend
         run: npx vite preview --port 5173 &
 
+      # `--with-deps` runs `apt-get update`, which fails if any repository on the runner is
+      # down. Microsoft's is preinstalled, has answered 403, and nothing here needs it.
+      - name: Remove the runner's Microsoft package repositories
+        run: >-
+          { grep -rl packages.microsoft.com /etc/apt/sources.list.d || true; }
+          | xargs -r sudo rm -v
+
       - name: Install Playwright browsers
         working-directory: frontend
         run: npx playwright install --with-deps chromium
