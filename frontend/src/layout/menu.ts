@@ -43,7 +43,7 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
       {
         title: "שבוע הבא",
         items: [
-          { label: "דרישות לקוח", path: "/weeks/next/demand" },
+          { label: "דרישות מחלקה", path: "/weeks/next/demand" },
           { label: "תכנון שבועי", path: "/weeks/next/plan" },
           { label: "אילוצי עובדים", path: "/weeks/next/constraints" },
           { label: "המשמרות שלי", path: "/weeks/next/mine" },

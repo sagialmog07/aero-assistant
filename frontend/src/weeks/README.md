@@ -19,6 +19,7 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `NeededDays.tsx` | How hard each day of the week is to staff. |
 | `NotSubmitted.tsx` | Who has not sent their constraints for the week, and what that means for the roster. |
 | `LodgingControls.tsx` | "(לינה)" next to a name, and a manager's switch to give a person a paid room or take it back. |
+| `OfficeDuties.tsx` | Office work (אנשי משרד): requirements per day on the demand page, and the light orange box in the weekly plan with who is on each. |
 | `NoVehicleBadge.tsx` | Red when a shift has no vehicle, or a place for one that was never chosen. |
 | `OptionCard.tsx` | One possible roster: how it compares, and whom it would place. |
 | `PreferenceBadges.tsx` | The preferred days of a week, each removable where the viewer may. |

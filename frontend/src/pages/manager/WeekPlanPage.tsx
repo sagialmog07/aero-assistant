@@ -41,6 +41,7 @@ import { useWeekView } from "../../weeks/weekView";
 import { WeekViewSwitch } from "../../weeks/WeekViewSwitch";
 import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
 import { formatTime, roleName } from "../../weeks/shiftText";
+import { OfficePlanBox, OfficeWeek } from "../../weeks/OfficeDuties";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
@@ -258,9 +259,14 @@ export function WeekPlanPage() {
                 ))}
               </Stack>
             )}
+            <OfficePlanBox weekStart={weekStart} day={day} readOnly={past} />
           </div>
         );
       })}
+
+      {view === "columns" && (
+        <OfficeWeek weekStart={weekStart} days={days} readOnly={past} />
+      )}
 
       {me.data && !past && <PrioritiesPanel weekStart={weekStart} shifts={shifts} />}
 
