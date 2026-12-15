@@ -71,6 +71,7 @@ Done means:
 - [x] Aircraft (D35): a manager adds, renames, retires and restores aircraft by tail number and tool type; everyone reads the list and each aircraft's page (start of the logbook) (tested)
 - [x] Office work, backend (D39): a manager adds office requirements for a day and staffs them by hand; never beside a shift or another duty (checked by the database); the automatic run treats them as busy time with the 12 hours of rest (tested)
 - [x] Office work, screens (D39): "דרישות לקוח" is now "דרישות מחלקה" with a "דרישת משרד" form per day (role, number, project, hours 09:00 to 18:00), and a light orange office box under each day of the weekly plan to staff it by hand (tested)
+- [x] Weekly recap, backend (D40): `GET /weeks/{week_start}/recap` gives a week's flight hours by platform, shifts that went out by project and platform, cancellations, scrambles, rooms, top-three lists and office work (tested)
 - [x] Lodging (D38): a manager marks a person on a shift as given a paid room; shown as "(לינה)" next to the name for managers and for the person themselves, kept in the published copy, audited (tested)
 - [x] Aircraft screen grouped by type and the aircraft logbook: four flights a page, oldest first, page hours and accumulated hours, `GET /aircraft/{id}/logbook` (tested)
 - [x] Sortie records (D36): any worker writes, corrects, deletes and reads flights (shift, aircraft, crew, who took off and landed, payload, antenna); one aircraft is never in two flights at once; a cancelled shift gets none; removed with the shift after two years (tested)

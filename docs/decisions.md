@@ -528,3 +528,15 @@ Tracked in section 4 of `docs/spec.md`.
 - **For the automatic run it is busy time:** `as_people` adds the office hours to the person's booked periods, so the run never overlaps it and keeps the 12 hours of rest around it. **Open question:** the owner's answer and the option text disagreed on whether it also counts toward the number of shifts the person asked for. The safe version does **not** count it (the person may still get all the shifts they asked for). Changing this means adding it to `already` in `as_people`.
 - **Removed with the old data** after two years, with the nightly cleanup.
 - **Not built yet:** showing a worker their office posts in "my shifts" and in the published roster, and a copy of office posts in the published week.
+
+## D40. The weekly recap is a read computed on request, with these definitions
+
+**Decided:** 2026-12-16, from the owner's drawing; the definitions are the developer's, easy to change in `app/services/planning/recap.py`.
+
+- **Nothing is stored.** `GET /weeks/{week_start}/recap` (managers only) reads shifts, assignments, flights, rooms and office work each time, so a correction to a flight or an assignment shows at once. A week has a few dozen shifts, so no cache is needed.
+- **"Went out"** means: not cancelled, and somebody was on it. A shift nobody was on is neither out nor cancelled, and is not listed. A cancelled shift is listed with its kind and reason whether or not it is hidden from the plan.
+- **The week** of a shift is the week of its report time, in local time (a Saturday night shift that ends on Sunday belongs to its Saturday). The week of a flight is the week of its takeoff.
+- **Flight hours** are the sortie records, summed per platform of the aircraft, in minutes (the screen shows hours). The top flight hours are per the operator of the record.
+- **Top three** lists: hours on shifts that went out for shift managers (operator position 1), other operators and technicians; flight hours; takeoffs and landings by who took off and landed. Ties go by name, then id, so the order does not change between requests.
+- **Not built:** the faults and unusual events section (waits for the unusual event record), and the pink note in the owner's drawing, which is not known.
+- **Office work** of the week is listed with who is on it, as entered (D39).

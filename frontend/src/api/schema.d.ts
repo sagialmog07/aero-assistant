@@ -2388,6 +2388,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Week Recap */
+        get: operations["week_recap_weeks__week_start__recap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/schedule": {
         parameters: {
             query?: never;
@@ -2739,6 +2756,22 @@ export interface components {
             notice_minutes: number;
             /** Workers */
             workers: components["schemas"]["CancelledWorkerOut"][];
+        };
+        /** CancelledShift */
+        CancelledShift: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Kind */
+            kind: string | null;
+            /** Note */
+            note: string | null;
+            /** Shift Id */
+            shift_id: number;
+            /** Tool Name */
+            tool_name: string;
         };
         /** CancelledWorkerOut */
         CancelledWorkerOut: {
@@ -3469,6 +3502,18 @@ export interface components {
             /** Lodging */
             lodging: boolean;
         };
+        /** LodgingEntry */
+        LodgingEntry: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Site */
+            site: string;
+        };
         /** LogEntry */
         LogEntry: {
             /** Action */
@@ -3918,6 +3963,31 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** OfficeEntry */
+        OfficeEntry: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: string[];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** OfficePersonOut */
         OfficePersonOut: {
             /** Employee Id */
@@ -4329,6 +4399,13 @@ export interface components {
             /** Public Key */
             public_key: string | null;
         };
+        /** Ranked */
+        Ranked: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+        };
         /** ReadUpTo */
         ReadUpTo: {
             /** Up To Id */
@@ -4358,6 +4435,42 @@ export interface components {
          * @enum {string}
          */
         Reason: "asked_for_fewer" | "not_available" | "position_free" | "no_position_left";
+        /** Recap */
+        Recap: {
+            /** Cancelled */
+            cancelled: components["schemas"]["CancelledShift"][];
+            /** Flight Minutes By Platform */
+            flight_minutes_by_platform: components["schemas"]["Slice"][];
+            /** Lodging */
+            lodging: components["schemas"]["LodgingEntry"][];
+            /** Office */
+            office: components["schemas"]["OfficeEntry"][];
+            /** Scrambles */
+            scrambles: components["schemas"]["ScrambleShift"][];
+            /** Shifts By Platform */
+            shifts_by_platform: components["schemas"]["Slice"][];
+            /** Shifts By Project */
+            shifts_by_project: components["schemas"]["Slice"][];
+            /** Shifts Out */
+            shifts_out: number;
+            /** Top Flight Hours */
+            top_flight_hours: components["schemas"]["Ranked"][];
+            /** Top Landings */
+            top_landings: components["schemas"]["Ranked"][];
+            /** Top Operators */
+            top_operators: components["schemas"]["Ranked"][];
+            /** Top Shift Managers */
+            top_shift_managers: components["schemas"]["Ranked"][];
+            /** Top Takeoffs */
+            top_takeoffs: components["schemas"]["Ranked"][];
+            /** Top Technicians */
+            top_technicians: components["schemas"]["Ranked"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** RemovedFrom */
         RemovedFrom: {
             /**
@@ -4432,6 +4545,20 @@ export interface components {
             fingerprint: string;
             /** Seed */
             seed: number;
+        };
+        /** ScrambleShift */
+        ScrambleShift: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Project Number */
+            project_number: string | null;
+            /** Shift Id */
+            shift_id: number;
+            /** Tool Name */
+            tool_name: string;
         };
         /**
          * SequenceType
@@ -4686,6 +4813,18 @@ export interface components {
             to_takeoff_minutes: number;
             /** Version */
             version: number;
+        };
+        /**
+         * Slice
+         * @description One part of a donut chart. `key` is a tool name, or a project number ("" for none).
+         */
+        Slice: {
+            /** Color */
+            color: string | null;
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
         };
         /** SortieDefaults */
         SortieDefaults: {
@@ -10215,6 +10354,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_recap_weeks__week_start__recap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recap"];
                 };
             };
             /** @description Validation Error */

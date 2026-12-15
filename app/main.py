@@ -23,7 +23,7 @@ from app.api import (
 )
 from app.api.messaging import notifications, push
 from app.api.people import auth, employees, users
-from app.api.planning import availability, drafts, priorities, publication, scheduling
+from app.api.planning import availability, drafts, priorities, publication, recap, scheduling
 from app.api.protection import RequestProtection
 from app.api.rostering import office, shift_types, shifts, sites, swaps
 from app.config import get_settings
@@ -59,6 +59,7 @@ app.include_router(availability.router)
 app.include_router(shift_types.router)
 app.include_router(shifts.router)
 app.include_router(sites.router)
+app.include_router(recap.router)
 app.include_router(office.router)
 app.include_router(tools.router)
 app.include_router(aircraft.router)
