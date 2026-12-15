@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AuditEntry, ShiftDemand
+from app.services.agent_action_kinds import KINDS
 from tests.test_agent_planning import access, boss
 from tests.test_agent_planning_approvals import approve
 from tests.test_agents import (
@@ -20,6 +21,7 @@ from tests.test_agents import (
     agent,
     clock,
     connect,
+    mcp,
     next_week,
     people,
     refusal,
@@ -72,30 +74,39 @@ def test_a_managers_agent_adds_and_changes_a_shift(
     ]
 
 
-def test_cancelling_and_deleting_a_shift_wait_for_approval(
+def test_deleting_a_shift_waits_for_approval(
     agent: TestClient, access: str, boss: TestClient, session: Session
 ) -> None:
-    first = seen_by(agent, access, "create_shift", shift=new_shift(agent, access))["id"]
-    second = seen_by(agent, access, "create_shift", shift=new_shift(agent, access, 10))["id"]
+    shift = seen_by(agent, access, "create_shift", shift=new_shift(agent, access))["id"]
 
-    cancel = seen_by(
-        agent, access, "request_cancel_shift", shift_id=first, kind="within_24", note="הלקוח ביטל"
-    )
-    delete = seen_by(agent, access, "request_delete_shift", shift_id=second)
+    delete = seen_by(agent, access, "request_delete_shift", shift_id=shift)
     session.expire_all()
-    assert session.get_one(ShiftDemand, first).cancelled_at is None
-    # The person sees the kind and the agent's description, quoted, before approving.
-    [shown] = [a for a in boss.get("/api/agent-actions").json() if a["id"] == cancel["action_id"]]
-    assert "סוג הביטול: ביטול 24" in shown["lines"]
-    assert any('"הלקוח ביטל"' in line for line in shown["lines"])
-    approve(boss, cancel["action_id"])
+    assert session.get(ShiftDemand, shift) is not None
     approve(boss, delete["action_id"])
 
     session.expire_all()
-    cancelled = session.get_one(ShiftDemand, first)
-    assert cancelled.cancelled_at is not None and cancelled.hidden_at is not None
-    assert (cancelled.cancel_kind, cancelled.cancel_note) == ("within_24", "הלקוח ביטל")
-    assert session.get(ShiftDemand, second) is None
+    assert session.get(ShiftDemand, shift) is None
+
+
+def test_no_agent_can_cancel_a_shift(agent: TestClient, access: str, boss: TestClient) -> None:
+    """A hard rule (D34): cancelling is a manager's, in the app, with a reason of their own."""
+    listed = mcp(agent, access, "tools/list", {}).json()["result"]["tools"]
+    assert not [t["name"] for t in listed if "cancel_shift" in t["name"]]
+    assert "cancel_shift" not in KINDS
+
+    # Asking for it by name anyway gets nothing, and nothing waits for approval.
+    shift = seen_by(agent, access, "create_shift", shift=new_shift(agent, access))["id"]
+    answer = mcp(
+        agent,
+        access,
+        "tools/call",
+        {
+            "name": "request_cancel_shift",
+            "arguments": {"shift_id": shift, "kind": "cancelled", "note": "x"},
+        },
+    ).json()
+    assert "error" in answer or answer["result"].get("isError")
+    assert boss.get("/api/agent-actions").json() == []
 
 
 def test_a_mission_is_linked_at_once_and_split_only_after_approval(
@@ -127,7 +138,6 @@ def test_a_mission_is_linked_at_once_and_split_only_after_approval(
         ("list_vehicles", {}),
         ("link_shifts", {"first_shift_id": 1, "second_shift_id": 2}),
         ("set_shift_vehicles", {"shift_id": 1, "version": 1, "vehicles": [{"vehicle_id": 1}]}),
-        ("request_cancel_shift", {"shift_id": 1, "kind": "cancelled", "note": "סיבה"}),
         ("request_hide_shift", {"shift_id": 1}),
         ("request_delete_shift", {"shift_id": 1}),
         ("request_unlink_shifts", {"mission_id": 1}),
