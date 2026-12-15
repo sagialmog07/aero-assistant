@@ -30,7 +30,7 @@ from app.services import calendar, vehicles
 from app.services.people.permissions import NotAManagerError
 from app.services.planning import constraints
 from app.services.rostering import assignments, missions, shift_changes, shifts
-from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
+from tests.factories import CANCEL_BODY, SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -196,7 +196,9 @@ def test_times_out_of_order_are_refused(session: Session, office: TestClient) ->
 
 def test_a_cancelled_shift_cannot_be_changed(session: Session, office: TestClient) -> None:
     shift = create(office)
-    office.post(f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]})
+    office.post(
+        f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
 
     change = put(session, office, shift["id"], location="north")
     cars = office.put(
@@ -468,7 +470,7 @@ def test_a_cancelled_partner_keeps_its_hours(
 ) -> None:
     live_id, cancelled_id = mission.shift_ids
     version = office.get(f"/shifts/{cancelled_id}").json()["version"]
-    office.post(f"/shifts/{cancelled_id}/cancel", params={"version": version})
+    office.post(f"/shifts/{cancelled_id}/cancel", params={"version": version}, json=CANCEL_BODY)
 
     response = put(session, office, live_id, **hours(REPORT + timedelta(hours=1)))
 

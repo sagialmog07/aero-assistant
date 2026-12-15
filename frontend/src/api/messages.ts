@@ -75,6 +75,7 @@ export const messages: Record<string, string> = {
   schedule_running: "שיבוץ אחר רץ כרגע. נסו שוב בעוד רגע",
   server_error: "תקלה בשרת. נסו שוב מאוחר יותר",
   shift_cancelled: "המשמרת בוטלה",
+  invalid_cancel_note: "צריך לכתוב פירוט לביטול, עד 100 תווים",
   swap_not_published: "אפשר לבקש חילוף רק במשמרת שהסידור שלה פורסם",
   swap_shift_over: "המשמרת כבר התחילה או בוטלה, ואי אפשר לבקש חילוף",
   swap_already_open: "כבר יש בקשת חילוף פתוחה לעמדה הזו",

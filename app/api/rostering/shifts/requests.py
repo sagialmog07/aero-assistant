@@ -6,6 +6,7 @@ published roster.
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import DatabaseSession, ManagerLogin
@@ -26,7 +27,7 @@ from app.api.rostering.shifts.shapes import (
     in_israel,
     shifts_out,
 )
-from app.models import Employee
+from app.models import CANCEL_NOTE_LENGTH, Employee
 from app.services import tools
 from app.services.rostering import (
     assignments,
@@ -126,22 +127,32 @@ def create_shift(body: NewShift, login: ManagerLogin, database: DatabaseSession)
     return result
 
 
+class CancelRequest(BaseModel):
+    """What the manager calls the cancellation, and why (D34)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: shifts.CancelLabel
+    note: Annotated[str, Field(min_length=1, max_length=CANCEL_NOTE_LENGTH)]
+
+
 @router.post("/shifts/{shift_id}/cancel")
 def cancel_shift(
     shift_id: int,
     version: Annotated[int, Query()],
+    body: CancelRequest,
     login: ManagerLogin,
     database: DatabaseSession,
-    hide: Annotated[bool, Query()] = False,
 ) -> ShiftOut:
-    """Keeps the shift, marked cancelled, and frees everyone on it. Returns how long
-    before the report time it was cancelled, and who was on it. With `hide`, also takes
-    it off the weekly plan, in the same transaction.
+    """Keeps the shift, marked cancelled with its kind and description, frees everyone on
+    it and takes it off the weekly plan. Returns how long before the report time it was
+    cancelled, and who was on it.
     """
     shift = find_shift(database, shift_id, version)
-    shifts.cancel_shift(database, login.employee, shift)
-    if hide:
-        shifts.hide_shift(database, login.employee, shift)
+    try:
+        shifts.cancel_shift(database, login.employee, shift, body.kind, body.note)
+    except shifts.InvalidCancelNoteError:
+        raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cancel_note") from None
     database.flush()
     [result] = shifts_out(database, [shift])
     database.commit()

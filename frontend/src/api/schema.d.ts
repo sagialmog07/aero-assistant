@@ -1111,9 +1111,9 @@ export interface paths {
         put?: never;
         /**
          * Cancel Shift
-         * @description Keeps the shift, marked cancelled, and frees everyone on it. Returns how long
-         *     before the report time it was cancelled, and who was on it. With `hide`, also takes
-         *     it off the weekly plan, in the same transaction.
+         * @description Keeps the shift, marked cancelled with its kind and description, frees everyone on
+         *     it and takes it off the weekly plan. Returns how long before the report time it was
+         *     cancelled, and who was on it.
          */
         post: operations["cancel_shift_shifts__shift_id__cancel_post"];
         delete?: never;
@@ -2411,9 +2411,20 @@ export interface components {
         /**
          * CancelLabel
          * @description How the department names a cancellation, by how short the notice was.
+         *
+         *     Also the kind a manager chooses when cancelling (D34), where "cancelled" means "other".
          * @enum {string}
          */
         CancelLabel: "within_12" | "within_24" | "cancelled";
+        /**
+         * CancelRequest
+         * @description What the manager calls the cancellation, and why (D34).
+         */
+        CancelRequest: {
+            kind: components["schemas"]["CancelLabel"];
+            /** Note */
+            note: string;
+        };
         /** CancellationOut */
         CancellationOut: {
             /**
@@ -3967,6 +3978,7 @@ export interface components {
             shift_type_id: number | null;
             /** Site Id */
             site_id: number | null;
+            suggested_cancel_kind: components["schemas"]["CancelLabel"] | null;
             /**
              * Takeoff At
              * Format: date-time
@@ -6799,7 +6811,6 @@ export interface operations {
         parameters: {
             query: {
                 version: number;
-                hide?: boolean;
             };
             header?: never;
             path: {
@@ -6809,7 +6820,11 @@ export interface operations {
                 aero_session?: string | null;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

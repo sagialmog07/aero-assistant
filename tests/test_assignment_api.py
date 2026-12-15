@@ -18,7 +18,7 @@ from app.models import Assignment, AuditEntry, Employee, PermissionRole, RosterS
 from app.services import audit, calendar
 from app.services.planning import constraints
 from app.services.rostering import assignments
-from tests.factories import TOOL_3B, make_employee
+from tests.factories import CANCEL_BODY, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -186,7 +186,9 @@ def test_two_shifts_at_once_are_refused(office: TestClient, aviv: Employee) -> N
 
 def test_a_cancelled_shift_is_refused(office: TestClient, aviv: Employee) -> None:
     shift = create(office)
-    office.post(f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]})
+    office.post(
+        f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
 
     assert code(put_on(office, shift, aviv)) == (409, "shift_cancelled")
 
@@ -447,7 +449,7 @@ def test_a_linked_or_cancelled_shift_cannot_be_linked(office: TestClient) -> Non
     link(office, first, second)
     third = create(office, tool_id=TOOL_3B)
     cancelled = create(office, tool_id=TOOL_3B)
-    office.post(f"/shifts/{cancelled['id']}/cancel", params={"version": 1})
+    office.post(f"/shifts/{cancelled['id']}/cancel", params={"version": 1}, json=CANCEL_BODY)
     fourth = create(office)
 
     assert code(link(office, first, third)) == (409, "already_linked")

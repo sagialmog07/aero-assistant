@@ -141,7 +141,9 @@ def test_managers_the_deactivated_and_those_asking_for_nothing_are_not_free(
 
 
 def test_cancelled_shifts_do_not_count(session: Session, boss: Employee) -> None:
-    shifts.cancel_shift(session, boss, add_shift(session, boss))
+    shifts.cancel_shift(
+        session, boss, add_shift(session, boss), shifts.CancelLabel.CANCELLED, "סיבה"
+    )
 
     assert needed_days(session, boss, WEEK) == []
 

@@ -462,3 +462,14 @@ Tracked in section 4 of `docs/spec.md`.
 - **Examined:** general managers read it in the app ("כניסות למערכת", `GET /login-records`, newest first, in pages, by username or outcome). Nothing in the app changes it.
 - **Bounded:** each wrong attempt costs one small row, and the address limit allows 30 in 15 minutes per address.
 
+## D34. A cancellation has a kind and a reason, and leaves the plan at once
+
+**Decided:** 2026-12-15, with the owner, for the weekly recap.
+
+- **The manager names the kind:** ביטול 12, ביטול 24 or "other" (stored as `within_12`, `within_24`, `cancelled`). The dialog pre-selects the kind the notice gives, by the same rule as the red tag, and the manager may change it. The real notice stays computable (`report_at - cancelled_at`), so the recap can show both.
+- **A description is required for every kind**, 1 to 100 letters after trimming. The database checks the length, that a kind exists only on a cancelled shift, and that the kind and the description come together. Shifts cancelled before this keep both empty, so the previous app version keeps working on the new schema.
+- **The description stays out of the audit log**, which records the kind and the notice. It is free text and may name people, like an absence reason.
+- **Cancelling takes the shift off the plan in the same transaction** (it reuses `hide_shift`, which writes its own audit row). Workers stop seeing it at once, in the plan, the published roster and "המשמרות שלי"; they are told by the existing notification. Who was on it stays in `cancelled_assignment` for compensation. The separate "take off the plan" step remains only for shifts cancelled before this.
+- **Agents:** a manager's agent may ask to cancel with a kind and a description. This is the one place an agent's own words are stored (D22 otherwise stores only kinds, ids and dates): the description is what will be saved, so the approval screen shows it quoted and labelled as the agent's, and the approval fingerprint covers it.
+- **Cancelling twice keeps the first time, kind and description.** There is no undoing a cancellation.
+

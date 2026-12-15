@@ -86,7 +86,7 @@ def add_busy_week(session: Session, boss: Employee, number: int) -> None:
     add(PriorityKind.CERTIFIED_ON_SHIFT, shift_id=shift.id, certification_tool_id=TOOL_3B, count=1)
     add(PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=worker.id)
     if number % 2 == 0:
-        shifts.cancel_shift(session, boss, shift)
+        shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.CANCELLED, "סיבה")
     session.commit()
 
 

@@ -20,6 +20,7 @@ from app.models import (
     UserAccount,
 )
 from app.services.planning import publication, shortfalls
+from tests.factories import CANCEL_BODY
 from tests.test_scramble import add_shift, block, operator, technician, told
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_client, new_user
 
@@ -138,7 +139,9 @@ def test_a_cancelled_shift_cannot_be_swapped(
     session: Session, office: TestClient, crew: Crew
 ) -> None:
     shift = office.get(f"/shifts/{crew.shift_id}").json()
-    office.post(f"/shifts/{crew.shift_id}/cancel", params={"version": shift["version"]})
+    office.post(
+        f"/shifts/{crew.shift_id}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
 
     # Cancelling freed the person, so the shift is no longer theirs.
     assert crew.ask().status_code == 404
@@ -459,7 +462,9 @@ def test_a_cancelled_shift_closes_the_request(
     request_id(crew)
     shift = office.get(f"/shifts/{crew.shift_id}").json()
 
-    office.post(f"/shifts/{crew.shift_id}/cancel", params={"version": shift["version"]})
+    office.post(
+        f"/shifts/{crew.shift_id}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
 
     session.expire_all()
     assert session.scalars(select(SwapRequest.status)).one() == "expired"

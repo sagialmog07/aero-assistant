@@ -126,7 +126,7 @@ def test_the_shift_must_be_in_the_week_and_not_cancelled(session: Session, boss:
     dana = lead(session, "dana")
     later = add_shift(session, boss, MONDAY + timedelta(days=7))
     cancelled = add_shift(session, boss)
-    shifts.cancel_shift(session, boss, cancelled)
+    shifts.cancel_shift(session, boss, cancelled, shifts.CancelLabel.CANCELLED, "סיבה")
 
     for shift in (later, cancelled):
         with pytest.raises(priorities.ShiftNotInWeekError):
@@ -320,7 +320,7 @@ def test_a_cancelled_shift_is_gone(session: Session, boss: Employee) -> None:
     dana = lead(session, "dana")
     shift = add_shift(session, boss)
     on_shift(session, boss, dana, shift)
-    shifts.cancel_shift(session, boss, shift)
+    shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.CANCELLED, "סיבה")
 
     [entry] = priorities.week_priorities(session, boss, WEEK)
 

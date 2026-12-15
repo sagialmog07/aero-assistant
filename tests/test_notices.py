@@ -211,7 +211,7 @@ def test_cancelling_tells_each_worker_how_late_it_was(
     shift = staffed(session, boss, dana)
     set_now(SUNDAY - timedelta(hours=18))
 
-    shifts.cancel_shift(session, boss, shift)
+    shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.CANCELLED, "סיבה")
 
     assert inbox(session, dana) == ["shift_cancelled"]
     assert values(session, dana)[0]["notice_minutes"] == 18 * 60

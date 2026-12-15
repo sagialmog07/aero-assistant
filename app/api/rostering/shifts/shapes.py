@@ -90,6 +90,8 @@ class ShiftOut(BaseModel):
     positions: list[PositionOut]
     vehicles: list[ShiftVehicleOut]
     cancellation: CancellationOut | None
+    # For a shift not cancelled: the kind the cancel dialog pre-selects (D34).
+    suggested_cancel_kind: shifts.CancelLabel | None
 
 
 class FreePersonOut(PersonOut):
@@ -246,6 +248,9 @@ def shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                     for v in shift.vehicles
                 ],
                 cancellation=_cancellation_out(cancellations.get(shift.id), people),
+                suggested_cancel_kind=None
+                if shift.cancelled_at is not None
+                else shifts.suggested_cancel_kind(shift),
             )
         )
     return result

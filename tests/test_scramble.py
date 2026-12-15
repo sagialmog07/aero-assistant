@@ -16,6 +16,7 @@ from app.models import (
     PermissionRole,
     UserAccount,
 )
+from tests.factories import CANCEL_BODY
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_client, new_user
 
 pytestmark = pytest.mark.usefixtures("shift_car")
@@ -283,7 +284,9 @@ def test_a_filled_position_is_not_listed(session: Session, office: TestClient) -
 def test_a_cancelled_shift_has_nobody_to_ring(session: Session, office: TestClient) -> None:
     operator(session, "pilot")
     shift = add_shift(office, is_scramble=True)
-    office.post(f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]})
+    office.post(
+        f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
 
     response = office.get(f"/shifts/{shift['id']}/free")
 

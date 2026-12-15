@@ -155,7 +155,13 @@ def test_cancelled_shifts_do_not_count_and_started_ones_do(
     session: Session, boss: Employee, set_now: Callable[[datetime], None]
 ) -> None:
     lead_shift(session, boss)
-    shifts.cancel_shift(session, boss, lead_shift(session, boss, MONDAY + timedelta(days=1)))
+    shifts.cancel_shift(
+        session,
+        boss,
+        lead_shift(session, boss, MONDAY + timedelta(days=1)),
+        shifts.CancelLabel.CANCELLED,
+        "סיבה",
+    )
     dana = add_person(session, "dana")
     block(session, boss, dana, hours=48)
     set_now(MONDAY + timedelta(days=3))

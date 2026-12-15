@@ -276,7 +276,7 @@ def test_a_tick_is_cleared_when_a_shift_is_cancelled(session: Session, boss: Emp
     put(session, boss, shift, dana)
     tick(session, boss, found(session, boss)["dana"])
 
-    shifts.cancel_shift(session, boss, shift)
+    shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.CANCELLED, "סיבה")
 
     assert found(session, boss)["dana"].approval is None
 
