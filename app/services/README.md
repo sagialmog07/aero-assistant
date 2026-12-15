@@ -31,6 +31,7 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `agent_planning.py` | A general manager's planning done through an agent, recorded in the audit log (D22). |
 | `agent_week.py` | What an agent may change in a week's entries, recorded in the audit log (D22). |
 | `audit.py` | The security audit log (D9). |
+| `login_records.py` | The record of logins, kept two years (D16, regulation 10): what is written, and what is left out on purpose. |
 | `calendar.py` | The calendar: general events from managers, and personal absences. |
 | `cleanup.py` | The nightly cleanup (spec: retention). Personal data and audit rows are kept two years, and a login unused for 400 days is removed. |
 | `devices.py` | A short description of a device from the browser's self-description (`User-Agent`). |

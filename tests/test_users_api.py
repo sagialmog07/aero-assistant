@@ -162,6 +162,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/users/{user}/block", None),
     ("POST", "/users/{user}/unblock", None),
     ("GET", "/audit-log", None),
+    ("GET", "/login-records", None),
     ("GET", "/weeks/{week}/publications", None),
     ("GET", "/weeks/{week}/publications/{number}", None),
     ("POST", "/users/{user}/deactivate", None),

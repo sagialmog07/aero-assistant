@@ -1,5 +1,5 @@
-"""The nightly cleanup (spec: retention). Personal data and audit rows are kept two years,
-and a login unused for 400 days is removed.
+"""The nightly cleanup (spec: retention). Personal data, audit rows and login records are kept
+two years, and a login unused for 400 days is removed.
 
 Employees, vehicles and their kilometer readings stay: they are the department's records,
 and a vehicle's current reading is one of those rows.
@@ -28,6 +28,7 @@ from app.models import (
     EmployeeConstraint,
     Job,
     JointMission,
+    LoginRecord,
     Notification,
     RosterPublication,
     RosterPublicationVersion,
@@ -113,6 +114,11 @@ def remove_old_data(session: Session) -> dict[str, int]:
         (
             "audit rows",
             delete(AuditEntry).where(AuditEntry.at < func.now() - text("interval '2 years'")),
+        ),
+        # Likewise by the database's clock: its trigger refuses an earlier deletion.
+        (
+            "login records",
+            delete(LoginRecord).where(LoginRecord.at < func.now() - text("interval '2 years'")),
         ),
         ("sessions", delete(UserSession).where(UserSession.last_used_at < now - UNUSED_SESSION)),
         (

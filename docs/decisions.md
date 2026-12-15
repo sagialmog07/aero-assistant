@@ -202,7 +202,7 @@ About 45 users, 5 of them general managers: names, user names, certifications, a
 | 6, 12, 13 | Physical protection, portable devices, maintained systems | host and organization |
 | 7 | Screening and training of users, training again every two years | organization |
 | 8, 9 | Permissions by role, a list of who holds them, identification rules, removal when a role ends | app and organization |
-| 10 | Automatic records of access to the database systems, kept 24 months and examined | app and host |
+| 10 | Automatic records of access to the database systems, kept 24 months and examined | app and host. **Done (2026-12-15):** `login_record`, see below |
 | 11 | Recording security incidents; a severe one is reported to the Registrar at once | organization |
 | 14 | Protection and encryption on public networks; remote access with a means under the user's own control | app and host |
 | 15 | A risk check and a written agreement with every outside service provider | organization |
@@ -445,4 +445,19 @@ Tracked in section 4 of `docs/spec.md`.
 - The service and the job have separate identities, and only the job can read the database owner's password.
 - The app reaches Cloud SQL through Cloud Run's built-in socket, so the database needs no open network address of its own for the app.
 - **Open:** the price (likely over the $30 of D12), whether a no-guarantee shared machine is acceptable, where request logs are kept, and a rehearsal with made-up data.
+
+## D33. The record of logins: what it keeps and what it leaves out
+
+**Decided:** 2026-12-15. Carries out regulation 10 of D16 (automatic records of access, kept 24 months).
+
+- **One append-only table, `login_record`**, protected exactly like the audit log (D9): triggers refuse every change, and refuse deletion until the row is two years old by the database's clock. The nightly cleanup removes it then. It is a table of its own and not audit rows, because a login is not an action a manager took, and one busy morning would bury the audit log.
+- **Written:** every attempt that reaches the password check: success, wrong password, unknown user, and a right password for an account that may not enter (pending, blocked, deactivated). Each has the time (the database's clock), the account and username when the account exists, and the browser's name cut to 300 characters.
+- **Not written, by choice:**
+  - *Requests the limits turn away* (a locked username, a locked address). They never reach the password check, and writing them would let anyone fill a table that cannot be emptied for two years. The attempt that starts a lock is written, as a wrong password.
+  - *The network address.* The app keeps addresses only for minutes, for the limits (D13). Keeping one for two years would be a new kind of personal data, and the privacy officer should decide it. **Open:** if the officer wants it, it is one column and one line in `login_records.add`.
+  - *What was typed as the username, when no such user exists.* People sometimes type their password into that field, and a record that cannot be changed would keep it for two years.
+- **No foreign key.** A rejected sign-up deletes its account, and a change to a protected row is refused. The username is copied into the row.
+- **Failures are saved at once** (the login commits before it raises), and a success is saved together with its session, so a record never describes a session that was not created.
+- **Examined:** general managers read it in the app ("כניסות למערכת", `GET /login-records`, newest first, in pages, by username or outcome). Nothing in the app changes it.
+- **Bounded:** each wrong attempt costs one small row, and the address limit allows 30 in 15 minutes per address.
 

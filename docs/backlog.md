@@ -39,6 +39,7 @@ Done means:
 - [x] A user changes their own password; a manager can set a temporary one; a command creates the first manager
 - [x] Login, logout, "who am I" and password change requests; a pending account cannot log in
 - [x] 5 wrong passwords block login for 15 minutes (also covering the current password on a password change); a manager can unlock
+- [x] Record of logins kept two years, append-only, readable by managers; no network address and no typed username for unknown users (D33)
 - [x] A sign-up request
 - [x] A session in an `httpOnly` cookie that does not expire and is cancelled immediately by logout, a password change or reset (tested)
 - [x] A manager can block and unblock a user; blocking cancels their sessions immediately

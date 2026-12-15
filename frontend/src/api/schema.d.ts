@@ -675,6 +675,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/login-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Login Records */
+        get: operations["read_login_records_login_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/assignments": {
         parameters: {
             query?: never;
@@ -3062,6 +3079,28 @@ export interface components {
             /** Next Older Than Id */
             next_older_than_id: number | null;
         };
+        /** LoginRecordEntry */
+        LoginRecordEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Id */
+            id: number;
+            outcome: components["schemas"]["Outcome"];
+            /** User Agent */
+            user_agent: string | null;
+            /** Username */
+            username: string | null;
+        };
+        /** LoginRecordPage */
+        LoginRecordPage: {
+            /** Entries */
+            entries: components["schemas"]["LoginRecordEntry"][];
+            /** Next Older Than Id */
+            next_older_than_id: number | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -3423,6 +3462,11 @@ export interface components {
              */
             week_start: string;
         };
+        /**
+         * Outcome
+         * @enum {string}
+         */
+        Outcome: "success" | "wrong_password" | "unknown_user" | "pending" | "blocked" | "deactivated";
         /** PasswordResetRequest */
         PasswordResetRequest: {
             /**
@@ -5822,6 +5866,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_login_records_login_records_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                older_than_id?: number | null;
+                username?: string | null;
+                outcome?: components["schemas"]["Outcome"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginRecordPage"];
+                };
             };
             /** @description Validation Error */
             422: {

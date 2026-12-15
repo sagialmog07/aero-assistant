@@ -277,3 +277,43 @@ describe("AuditLogPage", () => {
     });
   });
 });
+
+describe("LoginRecordsPage", () => {
+  it("redirects non-manager to home", async () => {
+    fakeServer({ "GET /auth/me": { body: WORKER } });
+    openApp("/login-records");
+    await waitFor(() => expect(screen.queryByText("כניסות למערכת")).not.toBeInTheDocument());
+  });
+
+  it("shows how each attempt ended", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /login-records": {
+        body: {
+          entries: [
+            { id: 2, at: "2026-06-01T10:00:00Z", username: "dana", outcome: "wrong_password", user_agent: "Safari" },
+            { id: 1, at: "2026-06-01T09:00:00Z", username: null, outcome: "unknown_user", user_agent: null },
+          ],
+          next_older_than_id: null,
+        },
+      },
+    });
+
+    openApp("/login-records");
+
+    await waitFor(() => expect(screen.getByText("סיסמה שגויה")).toBeInTheDocument());
+    expect(screen.getByText("dana")).toBeInTheDocument();
+    expect(screen.getByText("שם משתמש לא קיים")).toBeInTheDocument();
+  });
+
+  it("empty state shows message", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /login-records": { body: { entries: [], next_older_than_id: null } },
+    });
+
+    openApp("/login-records");
+
+    await waitFor(() => expect(screen.getByText("אין רשומות")).toBeInTheDocument());
+  });
+});

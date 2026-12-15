@@ -6,7 +6,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Employee, UserAccount
+from app.services import login_records
 from app.services.limits.login_limit import clear_attempts, count_attempt
+from app.services.login_records import Outcome
 from app.services.people.passwords import hash_password, verify_password
 from app.services.people.sessions import create_session
 
@@ -48,15 +50,22 @@ def login(
         # Spend the same time as a real check, so that response times do not reveal
         # which usernames exist.
         verify_password(_decoy_hash(), password)
+        login_records.add_and_commit(session, Outcome.UNKNOWN_USER, None, user_agent)
         raise InvalidCredentialsError
     if not verify_password(account.password_hash, password):
+        login_records.add_and_commit(session, Outcome.WRONG_PASSWORD, account, user_agent)
         raise InvalidCredentialsError
     clear_attempts(session, username)
     # Checked after the password, so only its owner learns the account's state.
     if account.employee_id is None:
+        login_records.add_and_commit(session, Outcome.PENDING, account, user_agent)
         raise PendingAccountError
     if session.get_one(Employee, account.employee_id).deactivated_at is not None:
+        login_records.add_and_commit(session, Outcome.DEACTIVATED, account, user_agent)
         raise DeactivatedAccountError
     if account.blocked_at is not None:
+        login_records.add_and_commit(session, Outcome.BLOCKED, account, user_agent)
         raise BlockedAccountError
+    # Saved with the session by the caller's commit.
+    login_records.add(session, Outcome.SUCCESS, account, user_agent)
     return account, create_session(session, account.id, user_agent)
