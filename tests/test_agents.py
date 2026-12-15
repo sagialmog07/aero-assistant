@@ -324,7 +324,6 @@ def test_a_connected_agent_reads_its_persons_shifts(
             "request_remove_shortfall_approval",
             "request_delete_constraint",
             "request_delete_preferred_day",
-            "request_cancel_shift",
             "request_hide_shift",
             "request_delete_shift",
             "request_unlink_shifts",
