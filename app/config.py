@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     run_jobs: bool = False
     # The interactive API description at /docs. Off unless turned on, so production never has it.
     docs_enabled: bool = False
+    # Personal agents (MCP, D22) are on unless this is turned off. Off removes the agent
+    # connection addresses, the requests behind the agent screens, and the screens themselves.
+    agents_enabled: bool = True
     # How many proxies in front of the app add to X-Forwarded-For. 0 ignores the header.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # After this long, a scheduler run stops and leaves the remaining positions missing.

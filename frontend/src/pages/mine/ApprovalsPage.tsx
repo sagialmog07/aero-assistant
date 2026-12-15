@@ -7,7 +7,10 @@ import { Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconChecklist } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Navigate } from "react-router";
+
 import { api, unwrap } from "../../api/client";
+import { useMe } from "../../auth/session";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { formatDateTime } from "../../lib/dates";
@@ -17,8 +20,14 @@ type Action = components["schemas"]["WaitingAction"];
 const WAITING = ["agent-actions"] as const;
 
 export function ApprovalsPage() {
+  const { data: me } = useMe();
   const queryClient = useQueryClient();
-  const waiting = useQuery({ queryKey: WAITING, queryFn: () => unwrap(api.GET("/agent-actions")) });
+  const waiting = useQuery({
+    queryKey: WAITING,
+    queryFn: () => unwrap(api.GET("/agent-actions")),
+    // With agents switched off the request does not exist.
+    enabled: me?.agents_enabled !== false,
+  });
   const answer = useMutation({
     mutationFn: ({ action, approve }: { action: Action; approve: boolean }) => {
       const params = { path: { action_id: action.id } };
@@ -35,6 +44,8 @@ export function ApprovalsPage() {
     // An approved action changes what other screens show.
     onSettled: () => queryClient.invalidateQueries(),
   });
+
+  if (me && !me.agents_enabled) return <Navigate to="/" replace />;
 
   return (
     <Stack maw={700}>

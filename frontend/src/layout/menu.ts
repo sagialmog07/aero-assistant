@@ -10,7 +10,17 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
-export function menuFor(manager: boolean): MenuGroup[] {
+/** `agents` is false when the server has personal agents switched off (AGENTS_ENABLED). */
+export function menuFor(manager: boolean, agents = true): MenuGroup[] {
+  const groups = menuWithAgents(manager);
+  if (agents) return groups;
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => item.path !== "/approvals"),
+  }));
+}
+
+function menuWithAgents(manager: boolean): MenuGroup[] {
   if (manager) {
     return [
       {

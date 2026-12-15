@@ -6,7 +6,7 @@ In development this file is not used: Vite serves the pages and forwards `/api` 
 """
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -54,11 +54,14 @@ def create_app(dist: Path = DIST, lifespan: Lifespan[Starlette] | None = None) -
     A mounted app's startup and shutdown hooks do not run, so what must run beside the API
     (the job worker) is given to this outer app as `lifespan`.
     """
-    agents = AgentApp(get_settings().app_origin)
+    settings = get_settings()
+    # With agents switched off nothing of them is built: their addresses answer 404 like
+    # any other unknown path, and no agent session manager is started.
+    agents = AgentApp(settings.app_origin) if settings.agents_enabled else None
 
     @asynccontextmanager
     async def everything(app: Starlette) -> AsyncIterator[None]:
-        async with agents.running():
+        async with agents.running() if agents else nullcontext():
             if lifespan is None:
                 yield
                 return
@@ -68,7 +71,7 @@ def create_app(dist: Path = DIST, lifespan: Lifespan[Starlette] | None = None) -
     return Starlette(
         routes=[
             Mount("/api", app=api),
-            *agents.routes(),
+            *(agents.routes() if agents else []),
             Mount("/", app=WebApp(directory=dist, html=True)),
         ],
         middleware=[Middleware(RequestLog), Middleware(SecurityHeaders, api_prefix="/api")],

@@ -1251,6 +1251,10 @@
       "CurrentUser": {
         "description": "What the app needs to know about the logged-in user. Never the password hash.",
         "properties": {
+          "agents_enabled": {
+            "title": "Agents Enabled",
+            "type": "boolean"
+          },
           "employee_id": {
             "title": "Employee Id",
             "type": "integer"
@@ -1276,7 +1280,8 @@
           "employee_id",
           "first_name",
           "last_name",
-          "permission_role"
+          "permission_role",
+          "agents_enabled"
         ],
         "title": "CurrentUser",
         "type": "object"

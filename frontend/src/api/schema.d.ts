@@ -2750,6 +2750,8 @@ export interface components {
          * @description What the app needs to know about the logged-in user. Never the password hash.
          */
         CurrentUser: {
+            /** Agents Enabled */
+            agents_enabled: boolean;
             /** Employee Id */
             employee_id: number;
             /** First Name */

@@ -18,6 +18,14 @@ describe("menuFor", () => {
     expect(labels(false)).not.toContain("דרישות לקוח");
   });
 
+  it("leaves out the agent approvals when agents are switched off", () => {
+    const paths = (manager: boolean, agents: boolean) =>
+      menuFor(manager, agents).flatMap((group) => group.items.map((item) => item.path));
+    expect(paths(true, true)).toContain("/approvals");
+    expect(paths(true, false)).not.toContain("/approvals");
+    expect(paths(true, false)).toContain("/audit-log");
+  });
+
   it("never repeats a path", () => {
     for (const manager of [true, false]) {
       const paths = menuFor(manager).flatMap((group) => group.items.map((item) => item.path));

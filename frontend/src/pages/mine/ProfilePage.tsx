@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { api, unwrap } from "../../api/client";
+import { useMe } from "../../auth/session";
 import type { components } from "../../api/schema";
 import { formatDateTime } from "../../lib/dates";
 import { ErrorNote } from "../../layout/ErrorNote";
@@ -48,6 +49,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function ProfilePage() {
+  const { data: me } = useMe();
   const profile = useQuery({
     queryKey: ["profile"],
     queryFn: () => unwrap(api.GET("/me/profile")),
@@ -100,7 +102,7 @@ export function ProfilePage() {
         החלפת סיסמה
       </Button>
       <MyDevices />
-      <ConnectedAgents />
+      {me?.agents_enabled && <ConnectedAgents />}
     </Stack>
   );
 }

@@ -63,8 +63,11 @@ app.include_router(swaps.router)
 app.include_router(swaps.managers_router)
 app.include_router(notifications.router)
 app.include_router(push.router)
-app.include_router(agents.router)
-app.include_router(agent_actions.router)
+# Personal agents (D22) are on by default and can be switched off (AGENTS_ENABLED). When this
+# file is run to print the API description, they are described either way.
+if __name__ == "__main__" or get_settings().agents_enabled:
+    app.include_router(agents.router)
+    app.include_router(agent_actions.router)
 # Optional add-ons, each switched on by its own setting. When this file is run to print
 # the API description, all of them are described, so the frontend has their types.
 if __name__ == "__main__":
