@@ -8,6 +8,7 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | `agent.py` | Agents people connect to act for them over MCP (D22), and `AgentAction`: what one asked that waits for approval. |
 | `assignment.py` | `Assignment`: a person on a roster slot. The database rejects two overlapping assignments for one person. |
 | `audit.py` | `AuditEntry`: the security audit log. Rows are only added. |
+| `login_record.py` | `LoginRecord`: one row per login attempt that reached the password check. Rows are only added. |
 | `availability.py` | What an employee tells the system about their week: constraints and preferences. |
 | `calendar.py` | `CalendarEvent` (a manager's announcement) and `Absence` (a personal absence that needs approval). |
 | `common.py` | Types shared by several models. |

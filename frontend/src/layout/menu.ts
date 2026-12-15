@@ -60,6 +60,7 @@ export function menuFor(manager: boolean): MenuGroup[] {
           { label: "סוגי משמרות", path: "/shift-types" },
           { label: "אישורים לסוכן", path: "/approvals" },
           { label: "יומן פעולות", path: "/audit-log" },
+          { label: "כניסות למערכת", path: "/login-records" },
         ],
       },
     ];

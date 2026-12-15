@@ -2128,6 +2128,81 @@
         "title": "LogPage",
         "type": "object"
       },
+      "LoginRecordEntry": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "username",
+          "outcome",
+          "user_agent"
+        ],
+        "title": "LoginRecordEntry",
+        "type": "object"
+      },
+      "LoginRecordPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LoginRecordEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_older_than_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Older Than Id"
+          }
+        },
+        "required": [
+          "entries",
+          "next_older_than_id"
+        ],
+        "title": "LoginRecordPage",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "password": {
@@ -3101,6 +3176,18 @@
         ],
         "title": "OptionsOut",
         "type": "object"
+      },
+      "Outcome": {
+        "enum": [
+          "success",
+          "wrong_password",
+          "unknown_user",
+          "pending",
+          "blocked",
+          "deactivated"
+        ],
+        "title": "Outcome",
+        "type": "string"
       },
       "PasswordResetRequest": {
         "properties": {
@@ -8535,6 +8622,118 @@
           }
         },
         "summary": "Reject Reading",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/login-records": {
+      "get": {
+        "operationId": "read_login_records_login_records_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "older_than_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Older Than Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "username",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Username"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Outcome"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginRecordPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Login Records",
         "tags": [
           "managers"
         ]

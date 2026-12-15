@@ -23,6 +23,7 @@ from app.models.draft import DRAFT_NAME_LENGTH, DRAFT_NOTE_LENGTH, RosterDraft
 from app.models.employee import Certification, DriverLicense, Employee, PermissionRole
 from app.models.jobs import Job, Notification
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
+from app.models.login_record import LoginRecord
 from app.models.priority import MAX_CERTIFIED_COUNT, PriorityKind, SchedulePriority
 from app.models.publication import RosterPublication, RosterPublicationVersion
 from app.models.push import PushSubscription
@@ -87,6 +88,7 @@ __all__ = [
     "JobRole",
     "JointMission",
     "LoginAttempt",
+    "LoginRecord",
     "MAX_CERTIFIED_COUNT",
     "MAX_SITE_MINUTES",
     "PROJECT_NUMBER_LENGTH",

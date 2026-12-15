@@ -9,6 +9,7 @@ import { SignupPage } from "./auth/SignupPage";
 import { Shell } from "./layout/Shell";
 import { ApprovalsPage } from "./pages/mine/ApprovalsPage";
 import { AuditLogPage } from "./pages/manager/AuditLogPage";
+import { LoginRecordsPage } from "./pages/manager/LoginRecordsPage";
 import { CalendarPage } from "./pages/shared/CalendarPage";
 import { ComingSoon } from "./pages/shared/ComingSoon";
 import { EmployeeConstraintsPage } from "./pages/manager/EmployeeConstraintsPage";
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
           { path: "sites", element: <SitesPage /> },
           { path: "tools", element: <ToolsPage /> },
           { path: "audit-log", element: <AuditLogPage /> },
+          { path: "login-records", element: <LoginRecordsPage /> },
           { path: "approvals", element: <ApprovalsPage /> },
           { path: "*", element: <ComingSoon /> },
         ],
