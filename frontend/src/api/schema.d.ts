@@ -1258,6 +1258,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shifts/{shift_id}/positions/{slot_id}/lodging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Lodging
+         * @description Give the person on a position a paid room (לינה), or take it back.
+         */
+        put: operations["change_lodging_shifts__shift_id__positions__slot_id__lodging_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shifts/{shift_id}/positions/{slot_id}/person": {
         parameters: {
             query?: never;
@@ -3315,6 +3335,13 @@ export interface components {
             last_name: string;
             open_days: components["schemas"]["OpenDaysOut"];
         };
+        /** LodgingChange */
+        LodgingChange: {
+            /** Employee Id */
+            employee_id: number;
+            /** Lodging */
+            lodging: boolean;
+        };
         /** LogEntry */
         LogEntry: {
             /** Action */
@@ -3906,6 +3933,8 @@ export interface components {
         /** PositionOut */
         PositionOut: {
             job_role: components["schemas"]["JobRole"];
+            /** Lodging */
+            lodging: boolean;
             /** Missing */
             missing: boolean;
             person: components["schemas"]["PersonOut"] | null;
@@ -7569,6 +7598,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_lodging_shifts__shift_id__positions__slot_id__lodging_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+                slot_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LodgingChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
             };
             /** @description Validation Error */
             422: {

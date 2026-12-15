@@ -210,6 +210,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("DELETE", "/shifts/{shift}/positions/{slot}/person?employee_id=1", None),
     ("POST", "/shifts/{shift}/positions/{slot}/person", {"employee_id": 1}),
     ("POST", "/shifts/{shift}/positions/{slot}/shared-lead", {"employee_id": 1}),
+    ("PUT", "/shifts/{shift}/positions/{slot}/lodging", {"employee_id": 1, "lodging": True}),
     ("POST", "/missions", {"shift_ids": [1, 2]}),
     ("DELETE", "/missions/{mission}", None),
     ("GET", "/users/{user}", None),

@@ -28,6 +28,7 @@ import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
+import { LodgingBadge, LodgingToggle } from "../../weeks/LodgingControls";
 import { PrioritiesPanel } from "../../weeks/Priorities";
 import { PublicationVersionsButton } from "../../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../../weeks/RunScheduler";
@@ -137,6 +138,28 @@ export function WeekPlanPage() {
     },
   });
 
+  // A paid room for the person on a position (לינה), or taking it back.
+  const lodgingMutation = useMutation({
+    mutationFn: ({
+      shift,
+      slot,
+      lodging,
+    }: {
+      shift: ShiftOut;
+      slot: PositionOut;
+      lodging: boolean;
+    }) =>
+      unwrap(
+        api.PUT("/shifts/{shift_id}/positions/{slot_id}/lodging", {
+          params: { path: { shift_id: shift.id, slot_id: slot.slot_id } },
+          body: { employee_id: slot.person!.employee_id, lodging },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] }),
+  });
+  const changeLodging = (shift: ShiftOut, slot: PositionOut, lodging: boolean) =>
+    lodgingMutation.mutate({ shift, slot, lodging });
+
   const days = weekDays(weekStart);
   const shifts = shiftsQuery.data ?? [];
 
@@ -200,6 +223,7 @@ export function WeekPlanPage() {
           shifts={shifts}
           onAssign={past ? undefined : (shift, slot) => setAssignTarget({ shift, slot })}
           onRemove={past ? undefined : (shift, slot) => setRemoveTarget({ shift, slot })}
+          onLodging={past ? undefined : changeLodging}
           onCancel={past ? undefined : setCancelTarget}
           onHide={setHideTarget}
           onFree={past ? undefined : setFreeTarget}
@@ -226,6 +250,7 @@ export function WeekPlanPage() {
                     shift={shift}
                     onAssign={(slot) => setAssignTarget({ shift, slot })}
                     onRemove={(slot) => setRemoveTarget({ shift, slot })}
+                    onLodging={(slot, lodging) => changeLodging(shift, slot, lodging)}
                     onCancel={() => setCancelTarget(shift)}
                     onHide={() => setHideTarget(shift)}
                     onFree={() => setFreeTarget(shift)}
@@ -338,6 +363,7 @@ function ShiftPlanCard({
   readOnly,
   onAssign,
   onRemove,
+  onLodging,
   onCancel,
   onHide,
   onFree,
@@ -346,6 +372,7 @@ function ShiftPlanCard({
   readOnly: boolean;
   onAssign: (slot: PositionOut) => void;
   onRemove: (slot: PositionOut) => void;
+  onLodging: (slot: PositionOut, lodging: boolean) => void;
   onCancel: () => void;
   onHide: () => void;
   onFree: () => void;
@@ -417,6 +444,7 @@ function ShiftPlanCard({
               readOnly={readOnly}
               onAssign={() => onAssign(pos)}
               onRemove={() => onRemove(pos)}
+              onLodging={(lodging) => onLodging(pos, lodging)}
             />
           ),
         )}
@@ -430,11 +458,13 @@ function PositionRow({
   readOnly,
   onAssign,
   onRemove,
+  onLodging,
 }: {
   pos: PositionOut;
   readOnly: boolean;
   onAssign: () => void;
   onRemove: () => void;
+  onLodging: (lodging: boolean) => void;
 }) {
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" ps="xs">
@@ -444,8 +474,9 @@ function PositionRow({
       {pos.person ? (
         <Group gap={4} wrap="nowrap" style={{ flex: 1 }}>
           <Text size="sm" style={{ flex: 1 }}>
-            {pos.person.first_name} {pos.person.last_name}
+            {pos.person.first_name} {pos.person.last_name} <LodgingBadge position={pos} />
           </Text>
+          {!readOnly && <LodgingToggle position={pos} onToggle={onLodging} />}
           {!readOnly && (
             <Tooltip label="הסר מהמשמרת">
               <ActionIcon

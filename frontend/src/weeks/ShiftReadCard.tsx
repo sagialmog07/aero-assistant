@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
 import { SwapBadge } from "../swaps/SwapBadge";
+import { LodgingBadge } from "./LodgingControls";
 import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { ShiftExtras } from "./ShiftExtras";
@@ -121,7 +122,7 @@ function ReadPositionRow({
       ) : pos.person ? (
         <Text size="sm" fw={own ? 700 : 400} style={{ flex: 1 }}>
           {pos.person.first_name} {pos.person.last_name}{" "}
-          <SwapBadge position={pos} />
+          <LodgingBadge position={pos} /> <SwapBadge position={pos} />
         </Text>
       ) : pos.missing ? (
         <Badge color="red" variant="light" style={{ flex: 1 }}>

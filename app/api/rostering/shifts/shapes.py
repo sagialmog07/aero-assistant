@@ -41,6 +41,7 @@ class PositionOut(BaseModel):
     person: PersonOut | None
     missing: bool  # shown in red as "חסר"
     swap_requested: bool  # the person on it asked to be replaced
+    lodging: bool  # a room is paid for; shown to managers and to the person themselves
 
 
 class ShiftVehicleOut(BaseModel):
@@ -171,8 +172,14 @@ def _cancellation_out(
     )
 
 
-def shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
-    """Built with one query per kind of row, not one per shift."""
+def shifts_out(
+    database: Session, rows: list[ShiftDemand], *, lodging_only_of: int | None = None
+) -> list[ShiftOut]:
+    """Built with one query per kind of row, not one per shift.
+
+    Lodging is shown for everyone, as managers see it. A worker-facing caller passes
+    `lodging_only_of`, the worker's own id: a room is paid compensation, so others' stays hidden.
+    """
     shift_ids = [shift.id for shift in rows]
     on_shifts = (
         list(database.scalars(select(Assignment).where(Assignment.shift_demand_id.in_(shift_ids))))
@@ -215,6 +222,9 @@ def shifts_out(database: Session, rows: list[ShiftDemand]) -> list[ShiftOut]:
                     ),
                     missing=person is None and shift.cancelled_at is None,
                     swap_requested=slot.id in swapping,
+                    lodging=assignment is not None
+                    and assignment.lodging
+                    and (lodging_only_of is None or assignment.employee_id == lodging_only_of),
                 )
             )
         result.append(

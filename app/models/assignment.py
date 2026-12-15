@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -54,6 +55,10 @@ class Assignment(Base):
     # `is_shared`. Without this, two shared rows could point at each other.
     is_shared: Mapped[bool] = mapped_column(Computed("shared_with_id IS NOT NULL", persisted=True))
     target_is_shared: Mapped[bool] = mapped_column(Computed("false", persisted=True))
+
+    # The company pays for a room, so the person can make two shifts close together (לינה).
+    # Set by a manager, usually before publishing; shown next to the name and in the recap.
+    lodging: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     version: Mapped[int] = mapped_column()
 
