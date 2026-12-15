@@ -85,3 +85,27 @@ describe("approving what an agent asked", () => {
     expect(screen.queryByRole("button", { name: "אישור" })).not.toBeInTheDocument();
   });
 });
+
+describe("with agents switched off", () => {
+  it("leaves the screen and never asks for the agents' requests", async () => {
+    const sent = fakeServer({ "GET /auth/me": { body: { ...MANAGER, agents_enabled: false } } });
+
+    openApp("/approvals");
+
+    await waitFor(() => expect(screen.queryByText("אישורים לסוכן")).not.toBeInTheDocument());
+    expect(sent.some((request) => request.path.includes("/agent-actions"))).toBe(false);
+  });
+
+  it("does not show the connected agents on the profile", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: { ...MANAGER, agents_enabled: false } },
+      "GET /me/profile": { status: 500 },
+    });
+
+    openApp("/profile");
+
+    await screen.findByRole("heading", { name: "הפרופיל שלי" });
+    expect(screen.queryByText("סוכנים מחוברים")).not.toBeInTheDocument();
+    expect(sent.some((request) => request.path === "/agents")).toBe(false);
+  });
+});

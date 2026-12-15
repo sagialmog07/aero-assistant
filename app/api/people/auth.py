@@ -23,6 +23,7 @@ from app.api.deps import (
     set_session_cookie,
 )
 from app.api.errors import ApiError
+from app.config import get_settings
 from app.models import PermissionRole
 from app.services import devices
 from app.services.limits import address_limit, login_limit, signup_limit
@@ -93,6 +94,8 @@ class CurrentUser(BaseModel):
     first_name: str
     last_name: str
     permission_role: PermissionRole
+    # Whether personal agents are switched on (AGENTS_ENABLED), so the screens can hide them.
+    agents_enabled: bool
 
 
 def _weak_password(error: WeakPasswordError) -> ApiError:
@@ -114,6 +117,7 @@ def _current_user(login: Login) -> CurrentUser:
         first_name=login.employee.first_name,
         last_name=login.employee.last_name,
         permission_role=login.employee.permission_role,
+        agents_enabled=get_settings().agents_enabled,
     )
 
 

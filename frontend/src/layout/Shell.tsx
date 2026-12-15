@@ -61,7 +61,7 @@ export function Shell() {
 
       <AppShell.Navbar p="xs" aria-label="תפריט ראשי" className="aero-menu">
         <ScrollArea>
-          {menuFor(isManager(me)).map((group, index) => (
+          {menuFor(isManager(me), me.agents_enabled).map((group, index) => (
             <Fragment key={index}>
               {group.title && (
                 <>

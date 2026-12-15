@@ -56,6 +56,7 @@ export const MANAGER = {
   first_name: "רונית",
   last_name: "כהן",
   permission_role: "manager",
+  agents_enabled: true,
 };
 
 export const WORKER = { ...MANAGER, username: "dana", first_name: "דנה", permission_role: "employee" };

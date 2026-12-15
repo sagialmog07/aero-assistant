@@ -92,6 +92,7 @@ def test_log_in_and_ask_who_am_i(client: TestClient, account: UserAccount) -> No
         "first_name": "Dana",
         "last_name": "Levi",
         "permission_role": "employee",
+        "agents_enabled": True,
     }
 
 

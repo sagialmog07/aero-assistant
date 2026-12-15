@@ -324,6 +324,7 @@ AWS and Google were chosen in the government's Nimbus tender and build regions i
 - **What leaves the app:** whatever the agent reads goes to the company that runs it. Fine for made-up data (D21); before real staff, the organization must approve it, reasons included (D16).
 - **Not yet verified:** that the agent the owner wants (Instinct) connects; it has no official documentation for this. Checked with the official MCP client.
 - **Rules out:** personal API keys, tools that reach the database without a service, and a dangerous action that happens without the person's approval.
+- **On by default, with one switch to turn it off** (decided 2026-12-15): `AGENTS_ENABLED=false` removes the agent addresses (`/mcp`, the sign-in and registration paths, which then answer like any unknown address), the requests behind the agent screens, and the screens themselves (the connected agents on the profile, the approvals menu entry and page). Nothing agent-related is started. The setting belongs to the deployment, so whoever runs it for an organization turns agents off for everyone there; a person's own choice not to connect an agent needs no switch, because nothing connects without their approval. **Not built:** a switch a manager flips inside the app.
 
 ## D23. Saved drafts of a roster
 
