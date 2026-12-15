@@ -473,3 +473,12 @@ Tracked in section 4 of `docs/spec.md`.
 - **Agents:** a manager's agent may ask to cancel with a kind and a description. This is the one place an agent's own words are stored (D22 otherwise stores only kinds, ids and dates): the description is what will be saved, so the approval screen shows it quoted and labelled as the agent's, and the approval fingerprint covers it.
 - **Cancelling twice keeps the first time, kind and description.** There is no undoing a cancellation.
 
+## D35. Aircraft are separate from tools, and a tail number is one machine for good
+
+**Decided:** 2026-12-15, with the owner, as the base for sortie records and the weekly recap.
+
+- **A tool is a type (2C); an aircraft is one machine of that type**, told apart by tail number, so maintenance and flying hours can be kept per machine.
+- **A tail number is unique across all aircraft, retired ones too, ignoring case** (a unique index on `lower(tail_number)`). A retired aircraft keeps its history, and a number that comes back is the same machine; two managers adding one number at once give one row and a 409 (tested).
+- **Retire, never delete,** like tools and vehicles. The aircraft table is not touched by the nightly cleanup. An aircraft can move to another type (a wrong entry), and the audit row records both values.
+- **Everyone may read, managers change.** The list holds no personal data.
+

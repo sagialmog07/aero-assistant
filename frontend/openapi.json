@@ -68,6 +68,71 @@
         "title": "AbsenceOut",
         "type": "object"
       },
+      "AircraftFields": {
+        "additionalProperties": false,
+        "properties": {
+          "tail_number": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Tail Number",
+            "type": "string"
+          },
+          "tool_id": {
+            "minimum": 1.0,
+            "title": "Tool Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tool_id",
+          "tail_number"
+        ],
+        "title": "AircraftFields",
+        "type": "object"
+      },
+      "AircraftOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "tail_number": {
+            "title": "Tail Number",
+            "type": "string"
+          },
+          "tool_color": {
+            "title": "Tool Color",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "tool_id",
+          "tool_name",
+          "tool_color",
+          "tail_number",
+          "retired"
+        ],
+        "title": "AircraftOut",
+        "type": "object"
+      },
       "Algorithm": {
         "enum": [
           "greedy",
@@ -703,6 +768,33 @@
           "new_password"
         ],
         "title": "ChangePasswordRequest",
+        "type": "object"
+      },
+      "ChangedAircraft": {
+        "additionalProperties": false,
+        "properties": {
+          "tail_number": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Tail Number",
+            "type": "string"
+          },
+          "tool_id": {
+            "minimum": 1.0,
+            "title": "Tool Id",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tool_id",
+          "tail_number",
+          "version"
+        ],
+        "title": "ChangedAircraft",
         "type": "object"
       },
       "ChangedConstraint": {
@@ -7216,6 +7308,385 @@
         "summary": "Disconnect Agent",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/aircraft": {
+      "get": {
+        "description": "By type, then tail number. Few enough that no paging is needed.",
+        "operationId": "list_aircraft_aircraft_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "retired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Retired",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AircraftOut"
+                  },
+                  "title": "Response List Aircraft Aircraft Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Aircraft",
+        "tags": [
+          "aircraft"
+        ]
+      },
+      "post": {
+        "operationId": "create_aircraft_aircraft_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AircraftFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Aircraft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}": {
+      "get": {
+        "operationId": "aircraft_details_aircraft__aircraft_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aircraft Details",
+        "tags": [
+          "aircraft"
+        ]
+      },
+      "put": {
+        "operationId": "change_aircraft_aircraft__aircraft_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedAircraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Aircraft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}/restore": {
+      "post": {
+        "operationId": "restore_aircraft_aircraft__aircraft_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Aircraft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}/retire": {
+      "post": {
+        "operationId": "retire_aircraft_aircraft__aircraft_id__retire_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retire Aircraft",
+        "tags": [
+          "managers"
         ]
       }
     },

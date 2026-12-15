@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import features, worker
-from app.api import agent_actions, agents, audit, calendar, errors, tools, vehicles
+from app.api import agent_actions, agents, aircraft, audit, calendar, errors, tools, vehicles
 from app.api.messaging import notifications, push
 from app.api.people import auth, employees, users
 from app.api.planning import availability, drafts, priorities, publication, scheduling
@@ -50,6 +50,8 @@ app.include_router(shift_types.router)
 app.include_router(shifts.router)
 app.include_router(sites.router)
 app.include_router(tools.router)
+app.include_router(aircraft.router)
+app.include_router(aircraft.managers_router)
 app.include_router(vehicles.router)
 app.include_router(vehicles.managers_router)
 app.include_router(calendar.router)

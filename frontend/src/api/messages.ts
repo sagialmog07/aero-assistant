@@ -102,6 +102,7 @@ export const messages: Record<string, string> = {
   site_retired: "האתר יצא משימוש",
   tool_name_taken: "כבר יש כלי פעיל בשם הזה",
   tool_retired: "הכלי יצא משימוש, ואי אפשר לבחור בו מחדש",
+  aircraft_tail_number_taken: "מספר הזנב הזה כבר שייך למטוס (גם אם יצא משימוש)",
   times_out_of_order: "סדר השעות לא תקין: התייצבות, המראה, נחיתה, סיום",
   vehicle_twice: "אותו רכב נבחר פעמיים למשמרת",
   weak_password: "הסיסמה לא עומדת בכללים",

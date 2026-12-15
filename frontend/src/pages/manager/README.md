@@ -4,6 +4,7 @@ The screens only a general manager reaches, and the pieces used by them alone. R
 
 | File | What it is |
 |---|---|
+| `AircraftAdminPage.tsx`       | "ניהול מטוסים": the aircraft by tail number and type, add, rename, retire, restore.                           |
 | `ToolsAndSitesPage.tsx` | "הגדרת כלים ואתרים": the tools and sites lists as two tabs of one page; `/tools` and `/sites` redirect here. |
 | `LoginRecordsPage.tsx` | The record of logins (D16): who, when and how each attempt ended. |
 | `AuditLogPage.tsx` | The security audit log, with one Hebrew label for every action in `app/services/audit.py`. |

@@ -4,6 +4,7 @@ Screens that managers and employees both open, and the small helpers used by scr
 
 | File | What it is |
 |---|---|
+| `AircraftPage.tsx`        | The aircraft in use, a card each, and one aircraft's own page (the start of its logbook). |
 | `CalendarPage.tsx` | The calendar: managers' events, absences and shifts, month by month. |
 | `ComingSoon.tsx` | A placeholder for a menu entry whose screen does not exist yet. |
 | `HistoryPage.tsx` | Looking back: past published rosters, and one's own shifts. |

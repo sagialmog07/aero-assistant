@@ -10,6 +10,7 @@ import { Shell } from "./layout/Shell";
 import { ApprovalsPage } from "./pages/mine/ApprovalsPage";
 import { AuditLogPage } from "./pages/manager/AuditLogPage";
 import { LoginRecordsPage } from "./pages/manager/LoginRecordsPage";
+import { AircraftDetailPage, AircraftPage } from "./pages/shared/AircraftPage";
 import { CalendarPage } from "./pages/shared/CalendarPage";
 import { ComingSoon } from "./pages/shared/ComingSoon";
 import { EmployeeConstraintsPage } from "./pages/manager/EmployeeConstraintsPage";
@@ -23,6 +24,7 @@ import { PublishedRosterPage } from "./pages/shared/PublishedRosterPage";
 import { ShiftReportPage } from "./pages/mine/ShiftReportPage";
 import { ShiftTypesPage } from "./pages/manager/ShiftTypesPage";
 import { SignupsPage } from "./pages/manager/SignupsPage";
+import { AircraftAdminPage } from "./pages/manager/AircraftAdminPage";
 import { ToolsAndSitesPage } from "./pages/manager/ToolsAndSitesPage";
 import { UsersPage } from "./pages/manager/UsersPage";
 import { VehiclesPage } from "./pages/shared/VehiclesPage";
@@ -60,6 +62,9 @@ export const routes: RouteObject[] = [
           { path: "signups", element: <SignupsPage /> },
           { path: "users", element: <UsersPage /> },
           { path: "shift-types", element: <ShiftTypesPage /> },
+          { path: "settings/aircraft", element: <AircraftAdminPage /> },
+          { path: "aircraft", element: <AircraftPage /> },
+          { path: "aircraft/:aircraftId", element: <AircraftDetailPage /> },
           { path: "settings/tools-sites", element: <ToolsAndSitesPage /> },
           // The old addresses, kept for bookmarks.
           { path: "tools", element: <Navigate to="/settings/tools-sites?tab=tools" replace /> },
