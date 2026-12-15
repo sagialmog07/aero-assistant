@@ -1,14 +1,14 @@
-import { AppShell, Burger, Button, Divider, Group, NavLink, ScrollArea, Text, Title } from "@mantine/core";
+import { AppShell, Box, Burger, Button, Group, NavLink, ScrollArea, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconLogout } from "@tabler/icons-react";
-import { Fragment } from "react";
+import { IconChevronDown, IconLogout } from "@tabler/icons-react";
+import { Fragment, useState } from "react";
 import { Outlet, NavLink as RouterLink, useLocation } from "react-router";
 
 import { isManager, useMe } from "../auth/session";
 import { LogoMark } from "../brand/Logo";
 import { useLogout } from "../auth/useLogout";
 import { NotificationBell } from "../notifications/NotificationBell";
-import { menuFor } from "./menu";
+import { type MenuGroup, menuFor } from "./menu";
 
 /** The frame around every screen after logging in: a header and the side menu. */
 export function Shell() {
@@ -61,29 +61,28 @@ export function Shell() {
 
       <AppShell.Navbar p="xs" aria-label="תפריט ראשי" className="aero-menu">
         <ScrollArea>
-          {menuFor(isManager(me), me.agents_enabled).map((group, index) => (
-            <Fragment key={index}>
-              {group.title && (
-                <>
-                  <Divider mt="sm" />
-                  <Text size="md" fw={800} c="orange" mt="xs" mb={2} px="sm">
-                    {group.title}
-                  </Text>
-                </>
-              )}
-              {group.items.map((item) => (
-                <NavLink
-                  key={item.path}
-                  component={RouterLink}
-                  to={item.path}
-                  viewTransition
-                  label={item.label}
-                  active={location.pathname === item.path}
-                  onClick={close}
-                />
-              ))}
-            </Fragment>
-          ))}
+          {menuFor(isManager(me), me.agents_enabled).map((group, index) =>
+            group.title ? (
+              <MenuSection
+                key={group.title}
+                group={group}
+                title={group.title}
+                path={location.pathname}
+                onChoose={close}
+              />
+            ) : (
+              <Fragment key={index}>
+                {group.items.map((item) => (
+                  <MenuLink
+                    key={item.path}
+                    item={item}
+                    active={location.pathname === item.path}
+                    onChoose={close}
+                  />
+                ))}
+              </Fragment>
+            ),
+          )}
         </ScrollArea>
       </AppShell.Navbar>
 
@@ -91,5 +90,77 @@ export function Shell() {
         <Outlet />
       </AppShell.Main>
     </AppShell>
+  );
+}
+
+function MenuLink({
+  item,
+  active,
+  onChoose,
+}: {
+  item: MenuGroup["items"][number];
+  active: boolean;
+  onChoose: () => void;
+}) {
+  return (
+    <NavLink
+      component={RouterLink}
+      to={item.path}
+      viewTransition
+      label={item.label}
+      active={active}
+      onClick={onChoose}
+    />
+  );
+}
+
+/**
+ * An orange title that opens and closes its group. The group holding the current screen is
+ * open until the user closes it.
+ */
+function MenuSection({
+  group,
+  title,
+  path,
+  onChoose,
+}: {
+  group: MenuGroup;
+  title: string;
+  path: string;
+  onChoose: () => void;
+}) {
+  const holdsCurrent = group.items.some((item) => item.path === path);
+  // Empty until the user clicks the title; then their choice wins.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const opened = chosen ?? holdsCurrent;
+  return (
+    <>
+      <NavLink
+        component="button"
+        label={
+          <Text size="md" fw={800} c="orange">
+            {title}
+          </Text>
+        }
+        rightSection={
+          <IconChevronDown
+            size={16}
+            aria-hidden
+            style={{ transform: opened ? "rotate(180deg)" : undefined, transition: "transform 150ms" }}
+          />
+        }
+        aria-expanded={opened}
+        onClick={() => setChosen(!opened)}
+        mt={4}
+      />
+      {/* Drawn only while open, so a closed group's links are not in the page at all. */}
+      {opened && (
+        <Box ps="sm">
+          {group.items.map((item) => (
+            <MenuLink key={item.path} item={item} active={path === item.path} onChoose={onChoose} />
+          ))}
+        </Box>
+      )}
+    </>
   );
 }

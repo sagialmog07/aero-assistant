@@ -58,7 +58,8 @@ function ShiftCell({ shift }: { shift: ShiftOut }) {
         </Text>
       </Group>
       <Text size="xs" c="dimmed">
-        התייצבות {formatTime(shift.report_at)} · המראה {formatTime(shift.takeoff_at)}
+        מס״ד {shift.id} · התייצבות {formatTime(shift.report_at)} · המראה{" "}
+        {formatTime(shift.takeoff_at)}
       </Text>
       <Text size="xs" c="dimmed" mb={6}>
         נחיתה {formatTime(shift.landing_at)} · סיום {formatTime(shift.end_at)}

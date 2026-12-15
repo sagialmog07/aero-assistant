@@ -107,6 +107,8 @@ describe("my shifts", () => {
     page([]);
 
     const menu = await screen.findByRole("navigation", { name: "תפריט ראשי" });
+    // Next week's group is open on its own screen; the current week's is opened here.
+    await userEvent.click(within(menu).getByText("שבוע נוכחי"));
     const links = within(menu).getAllByRole("link", { name: "המשמרות שלי" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/weeks/current/mine",

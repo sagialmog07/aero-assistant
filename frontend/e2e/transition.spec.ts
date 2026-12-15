@@ -21,6 +21,8 @@ test.describe("Moving between screens from the side menu", () => {
     const count = () =>
       page.evaluate(() => (window as unknown as { __transitions: number }).__transitions);
 
+    // Opening the group is not a move between screens, so it starts no transition.
+    await menu.getByText("כלים נוספים").click();
     await menu.locator('a[href="/vehicles"]').click();
     await expect(page).toHaveURL(/\/vehicles$/);
     await expect.poll(count).toBe(1);
