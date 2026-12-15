@@ -37,5 +37,6 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `devices.py` | A short description of a device from the browser's self-description (`User-Agent`). |
 | `inputs.py` | Times and days accepted from outside, shared by requests and agent tools. |
 | `jobs.py` | A queue of timed work kept in Postgres (D8, D12). |
+| `aircraft.py` | Rules for aircraft: a tail number is one machine for good; retire instead of delete. Managers only. |
 | `tools.py` | Rules for tools: what shifts fly with. Managers only. |
 | `vehicles.py` | Rules for vehicles and kilometer updates. |

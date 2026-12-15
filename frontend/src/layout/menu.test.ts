@@ -41,7 +41,8 @@ describe("menuFor", () => {
         ?.items.map((item) => item.label);
     expect(group("שבוע הבא")).toEqual(["דרישות לקוח", "תכנון שבועי", "אילוצי עובדים", "המשמרות שלי"]);
     expect(group("כלים נוספים")).toEqual(["רכבים", "לוח שנה", "היסטוריה", "בקשות חילוף"]);
-    expect(group("ניהול פעילות")).toEqual(["דוח משמרת"]);
+    expect(group("ניהול פעילות")).toEqual(["מטוסים", "דוח משמרת", "אירוע חריג"]);
+    expect(group("ניהול")).toContain("ניהול מטוסים");
     expect(group("ניהול")).toContain("הגדרת כלים ואתרים");
   });
 

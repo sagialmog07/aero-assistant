@@ -27,5 +27,6 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | `site.py` | `Site`: a place the department works from, with default times. |
 | `submission.py` | `WeekDeadline` and `WeeklySubmission`: when constraints are due, and who sent theirs. |
 | `swap.py` | `SwapRequest` and `SwapVolunteer` (D28): a worker asks to be replaced, others volunteer. |
+| `aircraft.py` | `Aircraft`: one machine of a tool type, by tail number (unique ignoring case, retired ones too). |
 | `tool.py` | `Tool`: what shifts fly with (2C, 3B and any a manager adds). |
 | `vehicle.py` | `Vehicle`, `VehicleLicense` and `VehicleKmUpdate`: the fleet, and the kilometers workers report. |

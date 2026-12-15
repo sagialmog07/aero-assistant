@@ -473,3 +473,12 @@ Tracked in section 4 of `docs/spec.md`.
 - **Agents can never cancel a shift** (a hard rule set by the owner, 2026-12-15). There is no agent tool and no approvable action for it, so an agent cannot ask for it even to be approved: cancelling needs a person at the cancel dialog, choosing the kind and writing the reason. `tests/test_agent_shifts.py` fails if one appears. Hiding a shift that was cancelled earlier stays, with approval.
 - **Cancelling twice keeps the first time, kind and description.** There is no undoing a cancellation.
 
+## D35. Aircraft are separate from tools, and a tail number is one machine for good
+
+**Decided:** 2026-12-15, with the owner, as the base for sortie records and the weekly recap.
+
+- **A tool is a type (2C); an aircraft is one machine of that type**, told apart by tail number, so maintenance and flying hours can be kept per machine.
+- **A tail number is unique across all aircraft, retired ones too, ignoring case** (a unique index on `lower(tail_number)`). A retired aircraft keeps its history, and a number that comes back is the same machine; two managers adding one number at once give one row and a 409 (tested).
+- **Retire, never delete,** like tools and vehicles. The aircraft table is not touched by the nightly cleanup. An aircraft can move to another type (a wrong entry), and the audit row records both values.
+- **Everyone may read, managers change.** The list holds no personal data.
+

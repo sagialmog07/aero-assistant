@@ -58,6 +58,7 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
           { label: "משתמשים", path: "/users" },
           { label: "סוגי משמרות", path: "/shift-types" },
           { label: "הגדרת כלים ואתרים", path: "/settings/tools-sites" },
+          { label: "ניהול מטוסים", path: "/settings/aircraft" },
           { label: "אישורים לסוכן", path: "/approvals" },
           { label: "יומן פעולות", path: "/audit-log" },
           { label: "כניסות למערכת", path: "/login-records" },
@@ -99,8 +100,12 @@ const OTHER_TOOLS: MenuGroup = {
   ],
 };
 
-// The day's flying work. Aircraft and sortie records join it later.
+// The day's flying work. Sortie records join it later.
 const ACTIVITY: MenuGroup = {
   title: "ניהול פעילות",
-  items: [{ label: "דוח משמרת", path: "/report" }],
+  items: [
+    { label: "מטוסים", path: "/aircraft" },
+    { label: "דוח משמרת", path: "/report" },
+    { label: "אירוע חריג", path: "/incident" },
+  ],
 };

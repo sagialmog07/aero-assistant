@@ -14,6 +14,7 @@ from app.models.agent import (
     AgentRequest,
     AgentToken,
 )
+from app.models.aircraft import TAIL_NUMBER_LENGTH, Aircraft
 from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
 from app.models.audit import AuditEntry
 from app.models.availability import DayPreference, EmployeeConstraint
@@ -74,6 +75,8 @@ __all__ = [
     "LEAD_POSITION",
     "NO_OVERLAP_CONSTRAINT",
     "Absence",
+    "Aircraft",
+    "TAIL_NUMBER_LENGTH",
     "Algorithm",
     "ApprovalStatus",
     "Assignment",

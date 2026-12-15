@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models import (
     MAX_SITE_MINUTES,
     SWAP_NOTE_LENGTH,
+    TAIL_NUMBER_LENGTH,
     TOOL_NAME_LENGTH,
     VehicleLicense,
 )
@@ -78,6 +79,20 @@ class ToolFields(BaseModel):
 
 
 class ChangedTool(ToolFields):
+    version: int
+
+
+# From the screens' requests in `api/aircraft.py`.
+
+
+class AircraftFields(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    tool_id: Annotated[int, Field(ge=1)]
+    tail_number: str = Field(min_length=1, max_length=TAIL_NUMBER_LENGTH)
+
+
+class ChangedAircraft(AircraftFields):
     version: int
 
 

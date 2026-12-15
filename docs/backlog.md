@@ -68,6 +68,7 @@ Done means:
 - [x] Coordinator sets the editing deadline; employees can edit until it passes, and the server rejects later edits (tested)
 - [x] Coordinator endpoints: edit client shift demand (platform, location, times, crew), change a shift's vehicles, and remove a person from a position (tested)
 - [x] Cancelling a shift with people on it keeps it, marked cancelled, and records for each worker how long before the report time it was cancelled (for compensation); the workers are freed for other shifts. A shift with nobody on it can be deleted (tested)
+- [x] Aircraft (D35): a manager adds, renames, retires and restores aircraft by tail number and tool type; everyone reads the list and each aircraft's page (start of the logbook) (tested)
 - [x] A cancelled shift is marked in red on the week, the published roster and "my shifts": "ביטול 12", "ביטול 24" or "מבוטלת", decided by the server. A manager can take it off the weekly plan; it is kept for compensation (D25, tested)
 - [x] Cancelling asks for the kind (ביטול 12, ביטול 24 or other, pre-selected by the notice) and a description of up to 100 letters, and takes the shift off the plan and the workers' screens at once; both are kept for the weekly recap (D34, tested)
 - [x] A scramble shift (D26): a manager marks it; everyone certified for the tool is told at once, constraints or not; the coordinator sees who is free per position and assigns (tested)
