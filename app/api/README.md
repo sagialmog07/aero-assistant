@@ -22,5 +22,6 @@ Start with `deps.py`, then `rostering/swaps.py` as an example of a router. To fi
 | `request_log.py` | Production logs: one JSON line per record, each tied to the request that caused it. |
 | `security_headers.py` | Headers that tell the browser what this app never does (D9). Added in production. |
 | `aircraft.py` | Aircraft by tail number: everyone reads, general managers add, change and retire. |
+| `sorties.py` | Sortie records (תיעודי גיחה): any signed-in worker writes, changes, deletes and reads. |
 | `tools.py` | Tools and their colors: the manager's sidebar screen. General managers only. |
 | `vehicles.py` | Vehicles and kilometer readings: everyone reports, managers decide and keep the list. |

@@ -482,3 +482,17 @@ Tracked in section 4 of `docs/spec.md`.
 - **Retire, never delete,** like tools and vehicles. The aircraft table is not touched by the nightly cleanup. An aircraft can move to another type (a wrong entry), and the audit row records both values.
 - **Everyone may read, managers change.** The list holds no personal data.
 
+## D36. Flights are recorded on the server, which changes D15 for this part
+
+**Decided:** 2026-12-16, with the owner, for the weekly recap.
+
+- **What is stored:** one row per flight (`sortie`): shift, aircraft, the shift manager, the pilot, the technician, who took off and who landed, the payload type and serial, takeoff and landing, the ground station serial, the antenna type and serial, who wrote it and when. D15 kept the shift report on the device so that no flight data would sit on a server. The weekly recap (flight hours per aircraft and per person, takeoffs and landings) cannot be built from a device's local storage, so this part is now stored.
+- **What stays on the device:** the shift report (D15) is unchanged. A flight record is not the report: it holds no site, no free text, and no notes about people, only the fields above.
+- **Before real use,** the organization must approve it as part of D16: the rows name employees and record when they flew. It is kept two years with the shift (the nightly cleanup removes a shift's flights first), like assignments. `docs/approval-pack.he.md` lists it.
+- **Any worker writes, changes, deletes and reads any shift's flights.** The owner decided this for a small crew where one person writes up the shift. The list of people for the form (`GET /sorties/people`) returns only a name and the roles held.
+- **In the database:** one aircraft cannot be in two flights at once (an exclusion constraint like the one on assignments); landing is after takeoff and within 24 hours; a flight needs a pilot or a technician; the text is 1 to 40 characters; the antenna is MR or LR.
+- **Not decided for the owner, and easy to change:**
+  - Writes leave no audit rows. Any worker may write, and the row records who and when; the audit log is for approvals, permissions and the like.
+  - The aircraft's type need not match the shift's tool, and the times need not lie inside the shift's hours.
+  - A flight on a cancelled shift is refused.
+

@@ -1144,6 +1144,141 @@
         "title": "ChangedSite",
         "type": "object"
       },
+      "ChangedSortie": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_id": {
+            "minimum": 1.0,
+            "title": "Aircraft Id",
+            "type": "integer"
+          },
+          "antenna_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Antenna Serial",
+            "type": "string"
+          },
+          "antenna_type": {
+            "enum": [
+              "MR",
+              "LR"
+            ],
+            "title": "Antenna Type",
+            "type": "string"
+          },
+          "gcs_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Gcs Serial",
+            "type": "string"
+          },
+          "landing_at": {
+            "format": "date-time",
+            "title": "Landing At",
+            "type": "string"
+          },
+          "landing_by_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing By Id"
+          },
+          "manager_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Id"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
+          },
+          "payload_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Payload Serial",
+            "type": "string"
+          },
+          "payload_type": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Payload Type",
+            "type": "string"
+          },
+          "shift_id": {
+            "minimum": 1.0,
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "takeoff_at": {
+            "format": "date-time",
+            "title": "Takeoff At",
+            "type": "string"
+          },
+          "takeoff_by_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takeoff By Id"
+          },
+          "technician_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shift_id",
+          "aircraft_id",
+          "payload_type",
+          "payload_serial",
+          "takeoff_at",
+          "landing_at",
+          "gcs_serial",
+          "antenna_type",
+          "antenna_serial",
+          "version"
+        ],
+        "title": "ChangedSortie",
+        "type": "object"
+      },
       "ChangedTool": {
         "additionalProperties": false,
         "properties": {
@@ -1359,6 +1494,40 @@
           "version"
         ],
         "title": "ConstraintOut",
+        "type": "object"
+      },
+      "CrewMember": {
+        "description": "What the form needs to offer a person: a name and which roles they hold. Nothing else.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_operator": {
+            "title": "Is Operator",
+            "type": "boolean"
+          },
+          "is_shift_manager": {
+            "title": "Is Shift Manager",
+            "type": "boolean"
+          },
+          "is_technician": {
+            "title": "Is Technician",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_operator",
+          "is_technician",
+          "is_shift_manager"
+        ],
+        "title": "CrewMember",
         "type": "object"
       },
       "CurrentUser": {
@@ -5258,6 +5427,413 @@
           "retired"
         ],
         "title": "SiteOut",
+        "type": "object"
+      },
+      "SortieDefaults": {
+        "properties": {
+          "manager_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Id"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
+          },
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "technician_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Id"
+          }
+        },
+        "required": [
+          "shift_id",
+          "manager_id",
+          "operator_id",
+          "technician_id"
+        ],
+        "title": "SortieDefaults",
+        "type": "object"
+      },
+      "SortieFields": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_id": {
+            "minimum": 1.0,
+            "title": "Aircraft Id",
+            "type": "integer"
+          },
+          "antenna_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Antenna Serial",
+            "type": "string"
+          },
+          "antenna_type": {
+            "enum": [
+              "MR",
+              "LR"
+            ],
+            "title": "Antenna Type",
+            "type": "string"
+          },
+          "gcs_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Gcs Serial",
+            "type": "string"
+          },
+          "landing_at": {
+            "format": "date-time",
+            "title": "Landing At",
+            "type": "string"
+          },
+          "landing_by_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing By Id"
+          },
+          "manager_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Id"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
+          },
+          "payload_serial": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Payload Serial",
+            "type": "string"
+          },
+          "payload_type": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Payload Type",
+            "type": "string"
+          },
+          "shift_id": {
+            "minimum": 1.0,
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "takeoff_at": {
+            "format": "date-time",
+            "title": "Takeoff At",
+            "type": "string"
+          },
+          "takeoff_by_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takeoff By Id"
+          },
+          "technician_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Id"
+          }
+        },
+        "required": [
+          "shift_id",
+          "aircraft_id",
+          "payload_type",
+          "payload_serial",
+          "takeoff_at",
+          "landing_at",
+          "gcs_serial",
+          "antenna_type",
+          "antenna_serial"
+        ],
+        "title": "SortieFields",
+        "type": "object"
+      },
+      "SortieList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SortieOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "total_minutes"
+        ],
+        "title": "SortieList",
+        "type": "object"
+      },
+      "SortieOut": {
+        "properties": {
+          "aircraft_id": {
+            "title": "Aircraft Id",
+            "type": "integer"
+          },
+          "antenna_serial": {
+            "title": "Antenna Serial",
+            "type": "string"
+          },
+          "antenna_type": {
+            "title": "Antenna Type",
+            "type": "string"
+          },
+          "gcs_serial": {
+            "title": "Gcs Serial",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "landing_at": {
+            "format": "date-time",
+            "title": "Landing At",
+            "type": "string"
+          },
+          "landing_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing By Id"
+          },
+          "landing_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing By Name"
+          },
+          "manager_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Id"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "operator_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Id"
+          },
+          "operator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Name"
+          },
+          "payload_serial": {
+            "title": "Payload Serial",
+            "type": "string"
+          },
+          "payload_type": {
+            "title": "Payload Type",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "tail_number": {
+            "title": "Tail Number",
+            "type": "string"
+          },
+          "takeoff_at": {
+            "format": "date-time",
+            "title": "Takeoff At",
+            "type": "string"
+          },
+          "takeoff_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takeoff By Id"
+          },
+          "takeoff_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takeoff By Name"
+          },
+          "technician_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Id"
+          },
+          "technician_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "shift_id",
+          "aircraft_id",
+          "tail_number",
+          "manager_id",
+          "manager_name",
+          "operator_id",
+          "operator_name",
+          "technician_id",
+          "technician_name",
+          "takeoff_by_id",
+          "takeoff_by_name",
+          "landing_by_id",
+          "landing_by_name",
+          "payload_type",
+          "payload_serial",
+          "takeoff_at",
+          "landing_at",
+          "minutes",
+          "gcs_serial",
+          "antenna_type",
+          "antenna_serial"
+        ],
+        "title": "SortieOut",
         "type": "object"
       },
       "Subscription": {
@@ -11864,6 +12440,408 @@
         "summary": "Retire Site",
         "tags": [
           "managers"
+        ]
+      }
+    },
+    "/sorties": {
+      "get": {
+        "operationId": "list_sorties_sorties_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "shift_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shift Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "aircraft_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aircraft Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sorties",
+        "tags": [
+          "sorties"
+        ]
+      },
+      "post": {
+        "operationId": "create_sortie_sorties_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SortieFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Sortie",
+        "tags": [
+          "sorties"
+        ]
+      }
+    },
+    "/sorties/defaults": {
+      "get": {
+        "description": "What the form starts with. Pass `shift_id` after the writer chose another shift.",
+        "operationId": "sortie_defaults_sorties_defaults_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "shift_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shift Id"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieDefaults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sortie Defaults",
+        "tags": [
+          "sorties"
+        ]
+      }
+    },
+    "/sorties/people": {
+      "get": {
+        "description": "The active employees who can be on a record, for the form's pickers.",
+        "operationId": "crew_members_sorties_people_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrewMember"
+                  },
+                  "title": "Response Crew Members Sorties People Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crew Members",
+        "tags": [
+          "sorties"
+        ]
+      }
+    },
+    "/sorties/{sortie_id}": {
+      "delete": {
+        "operationId": "delete_sortie_sorties__sortie_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sortie_id",
+            "required": true,
+            "schema": {
+              "title": "Sortie Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Sortie",
+        "tags": [
+          "sorties"
+        ]
+      },
+      "put": {
+        "operationId": "change_sortie_sorties__sortie_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sortie_id",
+            "required": true,
+            "schema": {
+              "title": "Sortie Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedSortie"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Sortie",
+        "tags": [
+          "sorties"
         ]
       }
     },

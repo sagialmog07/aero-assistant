@@ -12,6 +12,7 @@ import { AuditLogPage } from "./pages/manager/AuditLogPage";
 import { LoginRecordsPage } from "./pages/manager/LoginRecordsPage";
 import { AircraftDetailPage, AircraftPage } from "./pages/shared/AircraftPage";
 import { IncidentPage } from "./pages/shared/IncidentPage";
+import { SortiesPage } from "./pages/shared/SortiesPage";
 import { CalendarPage } from "./pages/shared/CalendarPage";
 import { ComingSoon } from "./pages/shared/ComingSoon";
 import { EmployeeConstraintsPage } from "./pages/manager/EmployeeConstraintsPage";
@@ -64,6 +65,7 @@ export const routes: RouteObject[] = [
           { path: "users", element: <UsersPage /> },
           { path: "shift-types", element: <ShiftTypesPage /> },
           { path: "settings/aircraft", element: <AircraftAdminPage /> },
+          { path: "sorties", element: <SortiesPage /> },
           { path: "incident", element: <IncidentPage /> },
           { path: "aircraft", element: <AircraftPage /> },
           { path: "aircraft/:aircraftId", element: <AircraftDetailPage /> },

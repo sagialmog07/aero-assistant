@@ -11,6 +11,7 @@ Screens that managers and employees both open, and the small helpers used by scr
 | `HomePage.tsx` | This week's roster, what is missing in it, and who has sent next week. |
 | `IncidentPage.tsx`        | "אירוע חריג": a placeholder, "feature to come", until it is planned.                   |
 | `PublishedRosterPage.tsx` | The published roster of a week, for every employee. |
+| `SortiesPage.tsx`         | Sortie records (תיעודי גיחה): the form with its starting values, and the latest flights with edit and delete. |
 | `SwapsPage.tsx` | Open requests to be replaced: ask, volunteer, and (for a manager) choose who replaces. |
 | `VehiclesPage.tsx` | Vehicles and kilometer readings. |
 | `certifications.ts` | The tools in use, and any the person already holds, which may since have been retired. |
