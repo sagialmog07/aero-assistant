@@ -19,6 +19,12 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # 9.9.x changes how a dropdown's options are exposed, and nine tests can no longer find
+      # them (PR 166). Skipped until the tests are fixed or a later release changes it back.
+      # Other Mantine versions, and security updates, still arrive.
+      - dependency-name: "@mantine/*"
+        versions: ["9.9.x"]
 
   - package-ecosystem: github-actions # the "uses:" lines in .github/workflows
     directory: /
