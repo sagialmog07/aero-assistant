@@ -30,6 +30,7 @@ from app.models import (
     JointMission,
     LoginRecord,
     Notification,
+    OfficeDuty,
     RosterPublication,
     RosterPublicationVersion,
     SchedulePriority,
@@ -72,6 +73,8 @@ def remove_old_data(session: Session) -> dict[str, int]:
             "cancellations",
             delete(CancelledAssignment).where(CancelledAssignment.shift_demand_id.in_(old_shifts)),
         ),
+        # The people on an office duty go with it.
+        ("office duties", delete(OfficeDuty).where(OfficeDuty.end_at < cutoff)),
         ("sorties", delete(Sortie).where(Sortie.shift_demand_id.in_(old_shifts))),
         # Assignments, positions and shift vehicles go with their shift.
         ("shifts", delete(ShiftDemand).where(ShiftDemand.end_at < cutoff)),

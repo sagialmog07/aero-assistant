@@ -24,7 +24,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from app.models import (
     LEAD_POSITION,
-    NO_OVERLAP_CONSTRAINT,
+    OVERLAP_CONSTRAINTS,
     Absence,
     Assignment,
     Employee,
@@ -386,7 +386,7 @@ def change_shift(
         session.flush()
     except IntegrityError as error:
         # Someone was put on an overlapping shift at this very moment.
-        if NO_OVERLAP_CONSTRAINT in str(error.orig):
+        if any(name in str(error.orig) for name in OVERLAP_CONSTRAINTS):
             raise OverlapError from error
         raise
 

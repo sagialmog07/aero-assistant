@@ -842,6 +842,56 @@
         "title": "ChangedConstraint",
         "type": "object"
       },
+      "ChangedDuty": {
+        "additionalProperties": false,
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "headcount": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Headcount",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_role",
+          "headcount",
+          "start_at",
+          "end_at",
+          "version"
+        ],
+        "title": "ChangedDuty",
+        "type": "object"
+      },
       "ChangedEvent": {
         "additionalProperties": false,
         "properties": {
@@ -1860,6 +1910,51 @@
         ],
         "title": "DriverLicense",
         "type": "string"
+      },
+      "DutyFields": {
+        "additionalProperties": false,
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "headcount": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Headcount",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_role",
+          "headcount",
+          "start_at",
+          "end_at"
+        ],
+        "title": "DutyFields",
+        "type": "object"
       },
       "EmployeeStatusOut": {
         "properties": {
@@ -3490,6 +3585,83 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "OfficeDutyOut": {
+        "properties": {
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "headcount": {
+            "title": "Headcount",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/OfficePersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "job_role",
+          "headcount",
+          "project_number",
+          "start_at",
+          "end_at",
+          "people"
+        ],
+        "title": "OfficeDutyOut",
+        "type": "object"
+      },
+      "OfficePersonOut": {
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "name"
+        ],
+        "title": "OfficePersonOut",
+        "type": "object"
+      },
       "OpenDaysOut": {
         "properties": {
           "weekdays": {
@@ -3753,6 +3925,25 @@
         ],
         "title": "PermissionRole",
         "type": "string"
+      },
+      "Person": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm_unavailable": {
+            "default": false,
+            "title": "Confirm Unavailable",
+            "type": "boolean"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "title": "Person",
+        "type": "object"
       },
       "PersonNotOnDayIn": {
         "additionalProperties": false,
@@ -10854,6 +11045,326 @@
         ]
       }
     },
+    "/office-duties": {
+      "post": {
+        "operationId": "create_duty_office_duties_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DutyFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDutyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Duty",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/office-duties/{duty_id}": {
+      "delete": {
+        "operationId": "delete_duty_office_duties__duty_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duty_id",
+            "required": true,
+            "schema": {
+              "title": "Duty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Duty",
+        "tags": [
+          "managers"
+        ]
+      },
+      "put": {
+        "operationId": "change_duty_office_duties__duty_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duty_id",
+            "required": true,
+            "schema": {
+              "title": "Duty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedDuty"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDutyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Duty",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/office-duties/{duty_id}/people": {
+      "post": {
+        "operationId": "add_person_office_duties__duty_id__people_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duty_id",
+            "required": true,
+            "schema": {
+              "title": "Duty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Person"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDutyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Person",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/office-duties/{duty_id}/people/{employee_id}": {
+      "delete": {
+        "operationId": "remove_person_office_duties__duty_id__people__employee_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duty_id",
+            "required": true,
+            "schema": {
+              "title": "Duty Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "employee_id",
+            "required": true,
+            "schema": {
+              "title": "Employee Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDutyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Person",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
     "/preferences": {
       "post": {
         "operationId": "add_preference_preferences_post",
@@ -15453,6 +15964,70 @@
         "summary": "Week Limiting Employees",
         "tags": [
           "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/office-duties": {
+      "get": {
+        "description": "The week's requirements by start, with the people on each.",
+        "operationId": "list_duties_weeks__week_start__office_duties_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OfficeDutyOut"
+                  },
+                  "title": "Response List Duties Weeks  Week Start  Office Duties Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Duties",
+        "tags": [
           "managers"
         ]
       }

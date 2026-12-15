@@ -37,12 +37,13 @@ from sqlalchemy.orm import Session, selectinload
 from app import local_time
 from app.config import get_settings
 from app.models import (
-    NO_OVERLAP_CONSTRAINT,
+    OVERLAP_CONSTRAINTS,
     Absence,
     Algorithm,
     Assignment,
     Employee,
     EmployeeConstraint,
+    OfficeAssignment,
     PermissionRole,
     PriorityKind,
     RosterSlot,
@@ -261,6 +262,26 @@ def assignments_around(
     return list(session.scalars(query))
 
 
+def office_periods_around(
+    session: Session, week_start: date, shifts: Sequence[ShiftDemand]
+) -> dict[int, list[Period]]:
+    """Office work per employee, for the same window as `assignments_around`. It is busy
+    time for the run: no overlap, and the 12 hours of rest count around it. It is not one of
+    the shifts the person asked for (D39).
+    """
+    begins = local_time.start_of_day(week_start)
+    ends = local_time.start_of_day(week_start + timedelta(days=7))
+    latest = max([ends, *(shift.end_at for shift in shifts)])
+    query = select(OfficeAssignment).where(
+        OfficeAssignment.start_at < latest + FULL_BREAK,
+        OfficeAssignment.end_at > begins - FULL_BREAK,
+    )
+    found: dict[int, list[Period]] = {}
+    for entry in session.scalars(query):
+        found.setdefault(entry.employee_id, []).append(Period(entry.start_at, entry.end_at))
+    return found
+
+
 def as_slot(
     shift: ShiftDemand,
     slot: RosterSlot,
@@ -292,7 +313,7 @@ def as_people(
     shifts: Sequence[ShiftDemand],
     held: Sequence[Assignment],
 ) -> tuple[Person, ...]:
-    """Each employee as the algorithm sees them.
+    """Each employee as the algorithm sees them. Their office work is busy time too.
 
     Constraints follow the submission rules of their own week (`week_entries_for`), so a
     shift running into the next week also respects that week. The shift count and the
@@ -309,6 +330,7 @@ def as_people(
     ends = local_time.start_of_day(week_start + timedelta(days=7))
 
     named = _shifts_named_on(session, week_start)
+    office = office_periods_around(session, week_start, shifts)
 
     result = []
     for employee in employees:
@@ -336,7 +358,10 @@ def as_people(
                 is_technical_lead=employee.is_technical_lead,
                 license=employee.driver_license.value,
                 busy=tuple(sorted(busy, key=lambda period: (period.start, period.end))),
-                booked=tuple(Period(a.start_at, a.end_at) for a in mine),
+                booked=(
+                    *(Period(a.start_at, a.end_at) for a in mine),
+                    *office.get(employee.id, ()),
+                ),
                 booked_days=frozenset(local_day(a.start_at) for a in mine),
                 preferred_days=frozenset(preference.day for preference in week.preferences),
                 cap=cap,
@@ -416,7 +441,7 @@ def save_assignments(
         with session.begin_nested():
             session.add_all(rows)
     except IntegrityError as error:
-        refusals = (NO_OVERLAP_CONSTRAINT, "uq_assignment_roster_slot_id")
+        refusals = (*OVERLAP_CONSTRAINTS, "uq_assignment_roster_slot_id")
         if any(name in str(error.orig) for name in refusals):
             raise RosterChangedError from error
         raise
