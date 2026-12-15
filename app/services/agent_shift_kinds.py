@@ -1,69 +1,22 @@
-"""Actions on shifts that wait for approval: cancelling, hiding, deleting, unlinking (D22)."""
+"""Actions on shifts that wait for approval: hiding, deleting, unlinking (D22).
 
-from typing import Annotated, Any
+Cancelling a shift is not here, and no agent can do it: that is a hard rule (D34).
+"""
 
-from pydantic import Field
-from sqlalchemy import func, select
+from typing import Any
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import CANCEL_NOTE_LENGTH, Assignment, Employee, JointMission, ShiftDemand
+from app.models import Employee, JointMission, ShiftDemand
 from app.services.agent_kind import Arguments, Description, ImpossibleError, Kind, NoSuchThingError
 from app.services.agent_planning_kinds import Id, _described, _get, _shift_line, _try
 from app.services.people.permissions import require_manager
 from app.services.rostering import missions, shifts
 
-KIND_NAMES = {
-    shifts.CancelLabel.WITHIN_12: "ביטול 12",
-    shifts.CancelLabel.WITHIN_24: "ביטול 24",
-    shifts.CancelLabel.CANCELLED: "אחר",
-}
-
 
 class ShiftArguments(Arguments):
     shift_id: Id
-
-
-class CancelArguments(ShiftArguments):
-    kind: shifts.CancelLabel
-    # The one piece of an agent's own text an action carries (D34): it is what will be saved,
-    # so the approval shows it, quoted, and its fingerprint covers it.
-    note: Annotated[str, Field(min_length=1, max_length=CANCEL_NOTE_LENGTH)]
-
-
-def _people_on(session: Session, shift: ShiftDemand) -> int:
-    query = select(func.count()).select_from(Assignment)
-    return session.scalar(query.where(Assignment.shift_demand_id == shift.id)) or 0
-
-
-class CancelShift(Kind[CancelArguments]):
-    name = "cancel_shift"
-    arguments = CancelArguments
-
-    def describe(
-        self, session: Session, person: Employee, arguments: CancelArguments
-    ) -> Description:
-        require_manager(person)
-        shift = _get(session, ShiftDemand, arguments.shift_id)
-        if shift.cancelled_at is not None:
-            raise ImpossibleError
-        lines = [
-            _shift_line(shift),
-            f"המשמרת תבוטל, ו-{_people_on(session, shift)} משובצים ישוחררו ממנה.",
-            "היא תוסר מהתוכנית השבועית ומהעובדים, ותישאר לסיכום השבועי.",
-            f"סוג הביטול: {KIND_NAMES[arguments.kind]}",
-            f'הפירוט שיישמר (נכתב על ידי הסוכן): "{arguments.note}"',
-        ]
-        return _described("ביטול משמרת", lines, f"{shift.id}", shift.version)
-
-    def hold(self, session: Session, arguments: CancelArguments) -> None:
-        session.get(ShiftDemand, arguments.shift_id, with_for_update=True)
-
-    def run(self, session: Session, person: Employee, arguments: CancelArguments) -> None:
-        shift = _get(session, ShiftDemand, arguments.shift_id)
-        _try(
-            lambda: shifts.cancel_shift(session, person, shift, arguments.kind, arguments.note),
-            shifts.InvalidCancelNoteError,
-        )
 
 
 class HideShift(Kind[ShiftArguments]):
@@ -137,4 +90,4 @@ class UnlinkShifts(Kind[MissionArguments]):
         missions.unlink_shifts(session, person, mission)
 
 
-SHIFT_KINDS: tuple[Kind[Any], ...] = (CancelShift(), HideShift(), DeleteShift(), UnlinkShifts())
+SHIFT_KINDS: tuple[Kind[Any], ...] = (HideShift(), DeleteShift(), UnlinkShifts())

@@ -151,14 +151,6 @@ def register(server: MCPServer) -> None:
         return await _ask("delete_preference", {"entry_id": preference_id})
 
     @server.tool(annotations=waits)
-    async def request_cancel_shift(shift_id: int, kind: str, note: str) -> Requested:
-        """For general managers: ask to cancel a shift. `kind` is "within_12" (ביטול 12),
-        "within_24" (ביטול 24) or "cancelled" (other); `note` says why, 1 to 100 letters.
-        The shift leaves the weekly plan and the workers' screens.
-        """
-        return await _ask("cancel_shift", {"shift_id": shift_id, "kind": kind, "note": note})
-
-    @server.tool(annotations=waits)
     async def request_hide_shift(shift_id: int) -> Requested:
         """For general managers: ask to take a cancelled shift off the weekly plan."""
         return await _ask("hide_shift", {"shift_id": shift_id})
