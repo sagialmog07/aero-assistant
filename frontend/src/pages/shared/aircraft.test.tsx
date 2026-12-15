@@ -83,3 +83,13 @@ describe("aircraft", () => {
     );
   });
 });
+
+describe("the unusual event entry", () => {
+  it("says the feature is still to come", async () => {
+    fakeServer({ "GET /auth/me": { body: MANAGER } });
+    openApp("/incident");
+
+    expect(await screen.findByRole("heading", { name: "אירוע חריג" })).toBeInTheDocument();
+    expect(screen.getByText("פיצ׳ר להמשך.")).toBeInTheDocument();
+  });
+});

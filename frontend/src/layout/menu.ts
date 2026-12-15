@@ -106,5 +106,6 @@ const ACTIVITY: MenuGroup = {
   items: [
     { label: "מטוסים", path: "/aircraft" },
     { label: "דוח משמרת", path: "/report" },
+    { label: "אירוע חריג", path: "/incident" },
   ],
 };
