@@ -15,7 +15,7 @@ import {
 import { IconSend, IconUserMinus, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -39,7 +39,7 @@ import { WarningsPanel } from "../../weeks/WarningsPanel";
 import { WeekNav } from "../../weeks/WeekNav";
 import { useWeekView } from "../../weeks/weekView";
 import { WeekViewSwitch } from "../../weeks/WeekViewSwitch";
-import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
+import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom, weekSegment } from "../../weeks/weekDates";
 import { formatTime, roleName } from "../../weeks/shiftText";
 import { OfficePlanBox, OfficeWeek } from "../../weeks/OfficeDuties";
 
@@ -207,6 +207,9 @@ export function WeekPlanPage() {
         <Group gap="xs">
           <WeekViewSwitch view={view} onChange={setView} />
           {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
+          <Button component={Link} to={`/weeks/${weekSegment(weekStart)}/recap`} variant="default" size="compact-sm">
+            סיכום שבועי
+          </Button>
         </Group>
       </Group>
       {past && (

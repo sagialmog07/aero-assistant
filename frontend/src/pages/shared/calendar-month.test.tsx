@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { touches } from "../../calendar/touches";
-import { fakeServer, openApp, WORKER } from "../../test/render";
+import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
 import { israelDay } from "../../weeks/weekDates";
 
 const today = israelDay(new Date());
@@ -44,5 +44,38 @@ describe("calendar month view", () => {
       end_at: "2027-01-10T00:00:00+02:00",
     };
     expect(touches(untilMidnight, "2027-01-10")).toBe(false);
+  });
+});
+
+describe("the weekly recap button of the calendar", () => {
+  async function monthTab() {
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: "חודש" }));
+  }
+
+  it("is for managers, and names the week of the chosen day", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /calendar/upcoming": { body: { entries: [], next_after: null } },
+      "GET /calendar": { body: { events: [], absences: [] } },
+      "GET /absences/pending": { body: { absences: [] } },
+    });
+    openApp("/calendar");
+    await monthTab();
+
+    expect(await screen.findByRole("link", { name: /סיכום שבועי/ })).toBeInTheDocument();
+  });
+
+  it("is not shown to a worker", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      "GET /calendar/upcoming": { body: { entries: [], next_after: null } },
+      "GET /calendar": { body: { events: [], absences: [] } },
+    });
+    openApp("/calendar");
+    await monthTab();
+
+    await screen.findByText(/אין אירועים או היעדרויות/);
+    expect(screen.queryByRole("link", { name: /סיכום שבועי/ })).not.toBeInTheDocument();
   });
 });

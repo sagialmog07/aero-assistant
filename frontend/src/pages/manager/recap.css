@@ -1,0 +1,14 @@
+/* "הורד כ-PDF" is the browser's print: only the recap is printed, on the whole page. */
+@media print {
+  .aero-header,
+  .aero-menu,
+  [data-no-print] {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding: 0 !important;
+  }
+  .recap-page {
+    max-width: none !important;
+  }
+}

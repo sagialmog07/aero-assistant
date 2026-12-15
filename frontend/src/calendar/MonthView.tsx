@@ -1,12 +1,13 @@
-import { Indicator, Loader, Stack, Text } from "@mantine/core";
+import { Button, Group, Indicator, Loader, Stack, Text } from "@mantine/core";
 import { Calendar } from "@mantine/dates";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
 
 import { api, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { ErrorNote } from "../layout/ErrorNote";
-import { israelDay, toLocalDate } from "../weeks/weekDates";
+import { formatWeekRange, israelDay, toLocalDate, weekOf, weekSegment } from "../weeks/weekDates";
 import { touches } from "./touches";
 
 export type CalendarEntry =
@@ -19,7 +20,14 @@ function monthBounds(day: string): [string, string] {
 }
 
 /** A month at a time, past or coming. Days with something are marked; choosing one lists it. */
-export function MonthView({ renderEntry }: { renderEntry: (entry: CalendarEntry) => ReactNode }) {
+export function MonthView({
+  renderEntry,
+  recap = false,
+}: {
+  renderEntry: (entry: CalendarEntry) => ReactNode;
+  /** Managers get a button to the weekly recap of the week of the chosen day. */
+  recap?: boolean;
+}) {
   const [shown, setShown] = useState(() => israelDay(new Date()));
   const [chosen, setChosen] = useState(() => israelDay(new Date()));
   const [from, to] = monthBounds(shown);
@@ -52,6 +60,18 @@ export function MonthView({ renderEntry }: { renderEntry: (entry: CalendarEntry)
           </Indicator>
         )}
       />
+      {recap && (
+        <Group>
+          <Button
+            component={Link}
+            to={`/weeks/${weekSegment(weekOf(chosen))}/recap`}
+            variant="light"
+            size="compact-sm"
+          >
+            סיכום שבועי: {formatWeekRange(weekOf(chosen))}
+          </Button>
+        </Group>
+      )}
       <ErrorNote error={month.error} />
       {month.isLoading && <Loader size="sm" />}
       {month.isSuccess && onChosen.length === 0 && (
