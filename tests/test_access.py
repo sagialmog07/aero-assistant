@@ -42,6 +42,7 @@ ANY_USER: set[Route] = {
     ("GET", "/vehicles"),
     ("GET", "/aircraft"),
     ("GET", "/aircraft/{aircraft_id}"),
+    ("GET", "/aircraft/{aircraft_id}/logbook"),
     ("GET", "/sorties"),
     ("GET", "/sorties/defaults"),
     ("GET", "/sorties/people"),

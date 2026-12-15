@@ -558,3 +558,114 @@ def test_a_shift_with_flights_cannot_be_deleted_by_accident(
 
 
 _ = (LOCAL_ZONE, PermissionRole)
+
+
+# The aircraft's logbook: four flights a page, oldest first
+
+
+def fly(client: TestClient, crew: dict[str, Any], start: float, hours: float = 1) -> None:
+    made(
+        client.post("/sorties", json=body(crew, takeoff_at=at(start), landing_at=at(start + hours)))
+    )
+
+
+def book(client: TestClient, crew: dict[str, Any], **query: int) -> dict[str, Any]:
+    return made(client.get(f"/aircraft/{crew['aircraft'].id}/logbook", params=query))
+
+
+def test_an_aircraft_with_no_flights_has_one_empty_page(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    found = book(pilot, crew)
+
+    assert (found["page"], found["pages"], found["flights"]) == (1, 1, [])
+    assert (found["page_minutes"], found["accumulated_minutes"]) == (0, 0)
+    assert found["aircraft"]["tail_number"] == "4X-AAA"
+
+
+def test_four_flights_fill_exactly_one_page(crew: dict[str, Any], pilot: TestClient) -> None:
+    for index in range(4):
+        fly(pilot, crew, index * 2)
+
+    found = book(pilot, crew)
+
+    assert (found["page"], found["pages"], len(found["flights"])) == (1, 1, 4)
+    assert found["page_minutes"] == found["accumulated_minutes"] == 240
+
+
+def test_the_fifth_flight_starts_a_second_page_and_the_newest_opens_first(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    for index in range(5):
+        fly(pilot, crew, index * 6, hours=index + 1)  # 1, 2, 3, 4 and 5 hours
+
+    newest = book(pilot, crew)
+    first = book(pilot, crew, page=1)
+
+    assert (newest["page"], newest["pages"]) == (2, 2)
+    assert [f["minutes"] for f in newest["flights"]] == [300]
+    assert (newest["page_minutes"], newest["accumulated_minutes"]) == (300, 300 + 600)
+    assert [f["minutes"] for f in first["flights"]] == [60, 120, 180, 240]
+    assert (first["page_minutes"], first["accumulated_minutes"]) == (600, 600)
+
+
+def test_flights_are_oldest_first_whatever_the_order_they_were_written(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    fly(pilot, crew, 6)
+    fly(pilot, crew, 2)
+    fly(pilot, crew, 4)
+
+    flights = book(pilot, crew)["flights"]
+
+    assert [f["takeoff_at"] for f in flights] == sorted(f["takeoff_at"] for f in flights)
+
+
+def test_a_page_past_the_end_is_the_newest_and_a_bad_page_is_refused(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    fly(pilot, crew, 2)
+
+    assert book(pilot, crew, page=9)["page"] == 1
+    assert code(pilot.get(f"/aircraft/{crew['aircraft'].id}/logbook", params={"page": 0})) == (
+        422,
+        "invalid_input",
+    )
+
+
+def test_the_logbook_shows_the_site_and_the_crew_of_each_flight(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    fly(pilot, crew, 2)
+
+    flight = book(pilot, crew)["flights"][0]
+
+    assert flight["site"] == "base"
+    assert (flight["manager_name"], flight["operator_name"]) == ("lead Levi", "pilot Levi")
+    assert flight["technician_name"] is None
+    assert (flight["payload_type"], flight["payload_serial"]) == ("EO", "P-1")
+    assert (flight["gcs_serial"], flight["antenna_type"], flight["antenna_serial"]) == (
+        "G-7",
+        "MR",
+        "A-3",
+    )
+
+
+def test_another_aircrafts_flights_stay_out_of_the_book(
+    session: Session, crew: dict[str, Any], pilot: TestClient
+) -> None:
+    other = Aircraft(tool_id=TOOL_2C, tail_number="4X-BBB")
+    session.add(other)
+    session.commit()
+    fly(pilot, crew, 2)
+    made(pilot.post("/sorties", json=body(crew, aircraft_id=other.id)))
+
+    assert len(book(pilot, crew)["flights"]) == 1
+
+
+def test_an_unknown_aircraft_has_no_logbook_and_a_logged_out_person_cannot_read_it(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    assert code(pilot.get("/aircraft/9999/logbook")) == (404, "not_found")
+    with new_client() as stranger:
+        assert stranger.get(f"/aircraft/{crew['aircraft'].id}/logbook").status_code == 401

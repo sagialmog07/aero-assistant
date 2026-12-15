@@ -496,3 +496,13 @@ Tracked in section 4 of `docs/spec.md`.
   - The aircraft's type need not match the shift's tool, and the times need not lie inside the shift's hours.
   - A flight on a cancelled shift is refused.
 
+## D37. The aircraft logbook is built from the sortie records, and holds nothing of its own yet
+
+**Decided:** 2026-12-16, from the owner's drawing.
+
+- **A page is four flights, oldest first,** by takeoff time and then id; the newest page opens first, like the last page written in a paper book. A page number past the end gives the newest page.
+- **Accumulated hours are summed by the database** over the first `4 × page` flights, each flight in whole minutes (floor), the same figure the page shows per flight. So the accumulated hours of a page always equal the sum of the page hours up to it. A total over the aircraft's whole life is not shown.
+- **The site comes from the shift** (`location`), not from the record, so a correction to the shift shows in the book. The "manager" under the grid is the shift manager of the flights on that page (several names if the page spans shifts).
+- **Everyone signed in reads it,** as with the aircraft list. It holds names of crew and times, nothing else, and is covered by D36.
+- **The other tabs (history, specifications, component fitness) say "feature to come".** The owner has not yet said what goes in them; building them is a later slice.
+
