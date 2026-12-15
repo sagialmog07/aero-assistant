@@ -13,6 +13,7 @@ from app.db import get_engine
 from app.local_time import LOCAL_ZONE
 from app.models import (
     Absence,
+    Aircraft,
     Assignment,
     AuditEntry,
     Employee,
@@ -27,6 +28,7 @@ from app.models import (
     SchedulePriority,
     ScheduleRun,
     ShiftDemand,
+    Sortie,
     UserSession,
     WeekDeadline,
     WeeklySubmission,
@@ -48,6 +50,7 @@ LATER = THEN.replace(year=2030)
 SetNow = Callable[[datetime], None]
 
 RECORDS = [
+    Sortie,
     ShiftDemand,
     Assignment,
     JointMission,
@@ -79,6 +82,25 @@ def history(session: Session, set_now: SetNow) -> Employee:
     second = make_shift(session, boss, TOOL_3B, SUNDAY)
     missions.link_shifts(session, boss, first, second)
     assignments.assign(session, boss, slot_of(first), dana)
+    # An aircraft stays (a department record); its flights go with their shift.
+    aircraft = Aircraft(tool_id=TOOL_2C, tail_number="4X-OLD")
+    session.add(aircraft)
+    session.flush()
+    session.add(
+        Sortie(
+            shift_demand_id=first.id,
+            aircraft_id=aircraft.id,
+            operator_id=dana.id,
+            takeoff_at=first.takeoff_at,
+            landing_at=first.takeoff_at + timedelta(hours=2),
+            payload_type="p",
+            payload_serial="1",
+            gcs_serial="2",
+            antenna_type="MR",
+            antenna_serial="3",
+            created_by_id=dana.id,
+        )
+    )
     cancelled = make_shift(session, boss, TOOL_2C, SUNDAY + timedelta(days=2))
     assignments.assign(session, boss, slot_of(cancelled), dana)
     shifts.cancel_shift(session, boss, cancelled, shifts.CancelLabel.CANCELLED, "סיבה")
@@ -143,6 +165,7 @@ def test_older_records_are_removed_and_people_stay(
         model.__name__: 0 for model in RECORDS
     }
     assert count(session, Employee) == people
+    assert count(session, Aircraft) == 1
 
 
 def test_audit_rows_are_removed_only_when_two_years_old_by_the_databases_clock(

@@ -28,5 +28,6 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | `submission.py` | `WeekDeadline` and `WeeklySubmission`: when constraints are due, and who sent theirs. |
 | `swap.py` | `SwapRequest` and `SwapVolunteer` (D28): a worker asks to be replaced, others volunteer. |
 | `aircraft.py` | `Aircraft`: one machine of a tool type, by tail number (unique ignoring case, retired ones too). |
+| `sortie.py` | `Sortie`: one flight of one aircraft in one shift, written by the crew. One aircraft is never in two flights at once. |
 | `tool.py` | `Tool`: what shifts fly with (2C, 3B and any a manager adds). |
 | `vehicle.py` | `Vehicle`, `VehicleLicense` and `VehicleKmUpdate`: the fleet, and the kilometers workers report. |

@@ -35,6 +35,7 @@ from app.models import (
     SchedulePriority,
     ScheduleRun,
     ShiftDemand,
+    Sortie,
     UserSession,
     WeekDeadline,
     WeeklySubmission,
@@ -71,6 +72,7 @@ def remove_old_data(session: Session) -> dict[str, int]:
             "cancellations",
             delete(CancelledAssignment).where(CancelledAssignment.shift_demand_id.in_(old_shifts)),
         ),
+        ("sorties", delete(Sortie).where(Sortie.shift_demand_id.in_(old_shifts))),
         # Assignments, positions and shift vehicles go with their shift.
         ("shifts", delete(ShiftDemand).where(ShiftDemand.end_at < cutoff)),
         (

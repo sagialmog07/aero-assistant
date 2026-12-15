@@ -1434,6 +1434,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sorties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sorties */
+        get: operations["list_sorties_sorties_get"];
+        put?: never;
+        /** Create Sortie */
+        post: operations["create_sortie_sorties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sorties/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sortie Defaults
+         * @description What the form starts with. Pass `shift_id` after the writer chose another shift.
+         */
+        get: operations["sortie_defaults_sorties_defaults_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sorties/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Crew Members
+         * @description The active employees who can be on a record, for the form's pickers.
+         */
+        get: operations["crew_members_sorties_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sorties/{sortie_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Sortie */
+        put: operations["change_sortie_sorties__sortie_id__put"];
+        post?: never;
+        /** Delete Sortie */
+        delete: operations["delete_sortie_sorties__sortie_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
         parameters: {
             query?: never;
@@ -2776,6 +2852,48 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ChangedSortie */
+        ChangedSortie: {
+            /** Aircraft Id */
+            aircraft_id: number;
+            /** Antenna Serial */
+            antenna_serial: string;
+            /**
+             * Antenna Type
+             * @enum {string}
+             */
+            antenna_type: "MR" | "LR";
+            /** Gcs Serial */
+            gcs_serial: string;
+            /**
+             * Landing At
+             * Format: date-time
+             */
+            landing_at: string;
+            /** Landing By Id */
+            landing_by_id?: number | null;
+            /** Manager Id */
+            manager_id?: number | null;
+            /** Operator Id */
+            operator_id?: number | null;
+            /** Payload Serial */
+            payload_serial: string;
+            /** Payload Type */
+            payload_type: string;
+            /** Shift Id */
+            shift_id: number;
+            /**
+             * Takeoff At
+             * Format: date-time
+             */
+            takeoff_at: string;
+            /** Takeoff By Id */
+            takeoff_by_id?: number | null;
+            /** Technician Id */
+            technician_id?: number | null;
+            /** Version */
+            version: number;
+        };
         /** ChangedTool */
         ChangedTool: {
             /** Color */
@@ -2861,6 +2979,22 @@ export interface components {
             start_at: string;
             /** Version */
             version: number;
+        };
+        /**
+         * CrewMember
+         * @description What the form needs to offer a person: a name and which roles they hold. Nothing else.
+         */
+        CrewMember: {
+            /** Id */
+            id: number;
+            /** Is Operator */
+            is_operator: boolean;
+            /** Is Shift Manager */
+            is_shift_manager: boolean;
+            /** Is Technician */
+            is_technician: boolean;
+            /** Name */
+            name: string;
         };
         /**
          * CurrentUser
@@ -4282,6 +4416,121 @@ export interface components {
             to_end_minutes: number;
             /** To Takeoff Minutes */
             to_takeoff_minutes: number;
+            /** Version */
+            version: number;
+        };
+        /** SortieDefaults */
+        SortieDefaults: {
+            /** Manager Id */
+            manager_id: number | null;
+            /** Operator Id */
+            operator_id: number | null;
+            /** Shift Id */
+            shift_id: number | null;
+            /** Technician Id */
+            technician_id: number | null;
+        };
+        /** SortieFields */
+        SortieFields: {
+            /** Aircraft Id */
+            aircraft_id: number;
+            /** Antenna Serial */
+            antenna_serial: string;
+            /**
+             * Antenna Type
+             * @enum {string}
+             */
+            antenna_type: "MR" | "LR";
+            /** Gcs Serial */
+            gcs_serial: string;
+            /**
+             * Landing At
+             * Format: date-time
+             */
+            landing_at: string;
+            /** Landing By Id */
+            landing_by_id?: number | null;
+            /** Manager Id */
+            manager_id?: number | null;
+            /** Operator Id */
+            operator_id?: number | null;
+            /** Payload Serial */
+            payload_serial: string;
+            /** Payload Type */
+            payload_type: string;
+            /** Shift Id */
+            shift_id: number;
+            /**
+             * Takeoff At
+             * Format: date-time
+             */
+            takeoff_at: string;
+            /** Takeoff By Id */
+            takeoff_by_id?: number | null;
+            /** Technician Id */
+            technician_id?: number | null;
+        };
+        /** SortieList */
+        SortieList: {
+            /** Items */
+            items: components["schemas"]["SortieOut"][];
+            /** Total */
+            total: number;
+            /** Total Minutes */
+            total_minutes: number;
+        };
+        /** SortieOut */
+        SortieOut: {
+            /** Aircraft Id */
+            aircraft_id: number;
+            /** Antenna Serial */
+            antenna_serial: string;
+            /** Antenna Type */
+            antenna_type: string;
+            /** Gcs Serial */
+            gcs_serial: string;
+            /** Id */
+            id: number;
+            /**
+             * Landing At
+             * Format: date-time
+             */
+            landing_at: string;
+            /** Landing By Id */
+            landing_by_id: number | null;
+            /** Landing By Name */
+            landing_by_name: string | null;
+            /** Manager Id */
+            manager_id: number | null;
+            /** Manager Name */
+            manager_name: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Operator Id */
+            operator_id: number | null;
+            /** Operator Name */
+            operator_name: string | null;
+            /** Payload Serial */
+            payload_serial: string;
+            /** Payload Type */
+            payload_type: string;
+            /** Shift Id */
+            shift_id: number;
+            /** Tail Number */
+            tail_number: string;
+            /**
+             * Takeoff At
+             * Format: date-time
+             */
+            takeoff_at: string;
+            /** Takeoff By Id */
+            takeoff_by_id: number | null;
+            /** Takeoff By Name */
+            takeoff_by_name: string | null;
+            /** Technician Id */
+            technician_id: number | null;
+            /** Technician Name */
+            technician_name: string | null;
             /** Version */
             version: number;
         };
@@ -7640,6 +7889,209 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SiteOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sorties_sorties_get: {
+        parameters: {
+            query?: {
+                shift_id?: number | null;
+                aircraft_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sortie_sorties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SortieFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sortie_defaults_sorties_defaults_get: {
+        parameters: {
+            query?: {
+                shift_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieDefaults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crew_members_sorties_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_sortie_sorties__sortie_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sortie_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedSortie"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sortie_sorties__sortie_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sortie_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

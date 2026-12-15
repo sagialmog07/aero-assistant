@@ -100,11 +100,12 @@ const OTHER_TOOLS: MenuGroup = {
   ],
 };
 
-// The day's flying work. Sortie records join it later.
+// The day's flying work.
 const ACTIVITY: MenuGroup = {
   title: "ניהול פעילות",
   items: [
     { label: "מטוסים", path: "/aircraft" },
+    { label: "תיעודי גיחה", path: "/sorties" },
     { label: "דוח משמרת", path: "/report" },
     { label: "אירוע חריג", path: "/incident" },
   ],

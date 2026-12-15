@@ -38,5 +38,6 @@ Start with `rostering/assignments.py` (a short, complete example), then `rosteri
 | `inputs.py` | Times and days accepted from outside, shared by requests and agent tools. |
 | `jobs.py` | A queue of timed work kept in Postgres (D8, D12). |
 | `aircraft.py` | Rules for aircraft: a tail number is one machine for good; retire instead of delete. Managers only. |
+| `sorties.py` | Rules for sortie records: who may be on one, the form's starting values, and the list with total flight time. Any worker. |
 | `tools.py` | Rules for tools: what shifts fly with. Managers only. |
 | `vehicles.py` | Rules for vehicles and kilometer updates. |

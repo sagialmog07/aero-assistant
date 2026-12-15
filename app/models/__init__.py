@@ -45,6 +45,7 @@ from app.models.shift import (
 from app.models.shift_type import ShiftType
 from app.models.shortfall import ContractShortfallApproval
 from app.models.site import MAX_SITE_MINUTES, Site
+from app.models.sortie import MAX_SORTIE_HOURS, SORTIE_TEXT_LENGTH, Sortie
 from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.swap import SWAP_NOTE_LENGTH, SwapRequest, SwapVolunteer
 from app.models.tool import TOOL_NAME_LENGTH, Tool
@@ -111,6 +112,9 @@ __all__ = [
     "ShiftVehicle",
     "SignupDay",
     "Site",
+    "Sortie",
+    "SORTIE_TEXT_LENGTH",
+    "MAX_SORTIE_HOURS",
     "TOOL_NAME_LENGTH",
     "Tool",
     "UserAccount",
