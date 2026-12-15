@@ -90,6 +90,7 @@ describe("the week as columns", () => {
     const text = column.textContent ?? "";
     const order = [
       "רצף קרקעי",
+      "מס״ד 30",
       "אביה לוי",
       "תמיר כץ",
       "מוביל טכני",

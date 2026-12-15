@@ -26,6 +26,35 @@ describe("menuFor", () => {
     expect(paths(true, false)).toContain("/audit-log");
   });
 
+  it("groups a manager's screens under the agreed orange titles", () => {
+    expect(menuFor(true).map((group) => group.title)).toEqual([
+      undefined,
+      "שבוע נוכחי",
+      "שבוע הבא",
+      "כלים נוספים",
+      "ניהול פעילות",
+      "ניהול",
+    ]);
+    const group = (title: string) =>
+      menuFor(true)
+        .find((g) => g.title === title)
+        ?.items.map((item) => item.label);
+    expect(group("שבוע הבא")).toEqual(["דרישות לקוח", "תכנון שבועי", "אילוצי עובדים", "המשמרות שלי"]);
+    expect(group("כלים נוספים")).toEqual(["רכבים", "לוח שנה", "היסטוריה", "בקשות חילוף"]);
+    expect(group("ניהול פעילות")).toEqual(["דוח משמרת"]);
+    expect(group("ניהול")).toContain("הגדרת כלים ואתרים");
+  });
+
+  it("gives workers the same groups without ניהול", () => {
+    expect(menuFor(false).map((group) => group.title)).toEqual([
+      undefined,
+      "שבוע נוכחי",
+      "שבוע הבא",
+      "כלים נוספים",
+      "ניהול פעילות",
+    ]);
+  });
+
   it("never repeats a path", () => {
     for (const manager of [true, false]) {
       const paths = menuFor(manager).flatMap((group) => group.items.map((item) => item.path));

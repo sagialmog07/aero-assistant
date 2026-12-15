@@ -48,6 +48,9 @@ export function ShiftReadCard({
           </Badge>
           <ScrambleBadge shift={shift} />
           <CancelBadge shift={shift} />
+          <Text size="xs" c="dimmed">
+            מס״ד {shift.id}
+          </Text>
         </Group>
         <Text size="sm" c="dimmed" truncate style={{ maxWidth: 200 }}>
           {shift.location}

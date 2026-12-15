@@ -1,5 +1,5 @@
 import { SwapsPage } from "./pages/shared/SwapsPage";
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 
 import { ChangePasswordPage } from "./auth/ChangePasswordPage";
 import { ConnectAgentPage } from "./auth/ConnectAgentPage";
@@ -23,8 +23,7 @@ import { PublishedRosterPage } from "./pages/shared/PublishedRosterPage";
 import { ShiftReportPage } from "./pages/mine/ShiftReportPage";
 import { ShiftTypesPage } from "./pages/manager/ShiftTypesPage";
 import { SignupsPage } from "./pages/manager/SignupsPage";
-import { SitesPage } from "./pages/manager/SitesPage";
-import { ToolsPage } from "./pages/manager/ToolsPage";
+import { ToolsAndSitesPage } from "./pages/manager/ToolsAndSitesPage";
 import { UsersPage } from "./pages/manager/UsersPage";
 import { VehiclesPage } from "./pages/shared/VehiclesPage";
 import { WeekConstraintsPage } from "./pages/manager/WeekConstraintsPage";
@@ -61,8 +60,10 @@ export const routes: RouteObject[] = [
           { path: "signups", element: <SignupsPage /> },
           { path: "users", element: <UsersPage /> },
           { path: "shift-types", element: <ShiftTypesPage /> },
-          { path: "sites", element: <SitesPage /> },
-          { path: "tools", element: <ToolsPage /> },
+          { path: "settings/tools-sites", element: <ToolsAndSitesPage /> },
+          // The old addresses, kept for bookmarks.
+          { path: "tools", element: <Navigate to="/settings/tools-sites?tab=tools" replace /> },
+          { path: "sites", element: <Navigate to="/settings/tools-sites?tab=sites" replace /> },
           { path: "audit-log", element: <AuditLogPage /> },
           { path: "login-records", element: <LoginRecordsPage /> },
           { path: "approvals", element: <ApprovalsPage /> },

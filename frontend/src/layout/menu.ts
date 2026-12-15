@@ -1,4 +1,7 @@
-/** The side menu of each mode (spec §3). Unknown addresses lead to a "coming soon" page. */
+/**
+ * The side menu of each mode (spec §3). A group with a title opens and closes when its title
+ * is clicked. Unknown addresses lead to a "coming soon" page.
+ */
 
 export interface MenuItem {
   label: string;
@@ -46,28 +49,15 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
           { label: "המשמרות שלי", path: "/weeks/next/mine" },
         ],
       },
-      {
-        items: [
-          { label: "רכבים", path: "/vehicles" },
-          { label: "לוח שנה", path: "/calendar" },
-          { label: "היסטוריה", path: "/history" },
-          { label: "דוח משמרת", path: "/report" },
-          { label: "בקשות חילוף", path: "/swaps" },
-        ],
-      },
-      {
-        title: "כלים ואתרים",
-        items: [
-          { label: "כלים", path: "/tools" },
-          { label: "אתרים", path: "/sites" },
-        ],
-      },
+      OTHER_TOOLS,
+      ACTIVITY,
       {
         title: "ניהול",
         items: [
           { label: "בקשות הרשמה", path: "/signups" },
           { label: "משתמשים", path: "/users" },
           { label: "סוגי משמרות", path: "/shift-types" },
+          { label: "הגדרת כלים ואתרים", path: "/settings/tools-sites" },
           { label: "אישורים לסוכן", path: "/approvals" },
           { label: "יומן פעולות", path: "/audit-log" },
           { label: "כניסות למערכת", path: "/login-records" },
@@ -93,14 +83,24 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
         { label: "האילוצים שלי", path: "/me/weeks/next" },
       ],
     },
-    {
-      items: [
-        { label: "רכבים", path: "/vehicles" },
-        { label: "לוח שנה", path: "/calendar" },
-          { label: "היסטוריה", path: "/history" },
-          { label: "דוח משמרת", path: "/report" },
-          { label: "בקשות חילוף", path: "/swaps" },
-      ],
-    },
+    OTHER_TOOLS,
+    ACTIVITY,
   ];
 }
+
+// The same for both modes.
+const OTHER_TOOLS: MenuGroup = {
+  title: "כלים נוספים",
+  items: [
+    { label: "רכבים", path: "/vehicles" },
+    { label: "לוח שנה", path: "/calendar" },
+    { label: "היסטוריה", path: "/history" },
+    { label: "בקשות חילוף", path: "/swaps" },
+  ],
+};
+
+// The day's flying work. Aircraft and sortie records join it later.
+const ACTIVITY: MenuGroup = {
+  title: "ניהול פעילות",
+  items: [{ label: "דוח משמרת", path: "/report" }],
+};

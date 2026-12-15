@@ -76,6 +76,7 @@ describe("the side menu", () => {
     openApp("/");
 
     const menu = await screen.findByRole("navigation", { name: "תפריט ראשי" });
+    await userEvent.click(within(menu).getByText("ניהול"));
 
     expect(within(menu).getByRole("link", { name: "בקשות הרשמה" })).toBeInTheDocument();
   });
@@ -85,9 +86,34 @@ describe("the side menu", () => {
     openApp("/");
 
     const menu = await screen.findByRole("navigation", { name: "תפריט ראשי" });
+    await userEvent.click(within(menu).getByText("שבוע נוכחי"));
+    await userEvent.click(within(menu).getByText("שבוע הבא"));
 
+    expect(within(menu).queryByText("ניהול")).toBeNull();
     expect(within(menu).queryByRole("link", { name: "בקשות הרשמה" })).toBeNull();
     expect(within(menu).getAllByRole("link", { name: "האילוצים שלי" })).toHaveLength(2);
+  });
+
+  it("keeps a group closed until its orange title is clicked, and closes it again", async () => {
+    fakeServer({ "GET /auth/me": { body: MANAGER } });
+    openApp("/");
+    const menu = await screen.findByRole("navigation", { name: "תפריט ראשי" });
+
+    expect(within(menu).queryByRole("link", { name: "רכבים" })).toBeNull();
+    await userEvent.click(within(menu).getByText("כלים נוספים"));
+    expect(within(menu).getByRole("link", { name: "רכבים" })).toBeInTheDocument();
+
+    await userEvent.click(within(menu).getByText("כלים נוספים"));
+    await waitFor(() => expect(within(menu).queryByRole("link", { name: "רכבים" })).toBeNull());
+  });
+
+  it("opens the group of the screen being shown", async () => {
+    fakeServer({ "GET /auth/me": { body: MANAGER }, "GET /calendar": { body: { events: [], absences: [] } } });
+    openApp("/calendar");
+    const menu = await screen.findByRole("navigation", { name: "תפריט ראשי" });
+
+    expect(within(menu).getByRole("link", { name: "לוח שנה" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("link", { name: "בקשות הרשמה" })).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ The screens only a general manager reaches, and the pieces used by them alone. R
 
 | File | What it is |
 |---|---|
+| `ToolsAndSitesPage.tsx` | "הגדרת כלים ואתרים": the tools and sites lists as two tabs of one page; `/tools` and `/sites` redirect here. |
 | `LoginRecordsPage.tsx` | The record of logins (D16): who, when and how each attempt ended. |
 | `AuditLogPage.tsx` | The security audit log, with one Hebrew label for every action in `app/services/audit.py`. |
 | `CertificationBoxes.tsx` | A checkbox for each tool: may this person fly it in this job role. |

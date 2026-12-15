@@ -133,6 +133,9 @@ function ShiftColumn({
         <Text size="xs" fw={600} ta="center">
           רצף {SEQUENCE[shift.sequence_type]}
         </Text>
+        <Text size="xs" ta="center">
+          מס״ד {shift.id}
+        </Text>
       </Box>
       <Stack gap={4} p={6}>
         <ScrambleBadge shift={shift} fullWidth />
