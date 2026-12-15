@@ -1,15 +1,22 @@
 """Actions on shifts that wait for approval: cancelling, hiding, deleting, unlinking (D22)."""
 
-from typing import Any
+from typing import Annotated, Any
 
+from pydantic import Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Assignment, Employee, JointMission, ShiftDemand
+from app.models import CANCEL_NOTE_LENGTH, Assignment, Employee, JointMission, ShiftDemand
 from app.services.agent_kind import Arguments, Description, ImpossibleError, Kind, NoSuchThingError
 from app.services.agent_planning_kinds import Id, _described, _get, _shift_line, _try
 from app.services.people.permissions import require_manager
 from app.services.rostering import missions, shifts
+
+KIND_NAMES = {
+    shifts.CancelLabel.WITHIN_12: "ביטול 12",
+    shifts.CancelLabel.WITHIN_24: "ביטול 24",
+    shifts.CancelLabel.CANCELLED: "אחר",
+}
 
 
 class ShiftArguments(Arguments):
@@ -17,7 +24,10 @@ class ShiftArguments(Arguments):
 
 
 class CancelArguments(ShiftArguments):
-    hide: bool = False
+    kind: shifts.CancelLabel
+    # The one piece of an agent's own text an action carries (D34): it is what will be saved,
+    # so the approval shows it, quoted, and its fingerprint covers it.
+    note: Annotated[str, Field(min_length=1, max_length=CANCEL_NOTE_LENGTH)]
 
 
 def _people_on(session: Session, shift: ShiftDemand) -> int:
@@ -39,9 +49,10 @@ class CancelShift(Kind[CancelArguments]):
         lines = [
             _shift_line(shift),
             f"המשמרת תבוטל, ו-{_people_on(session, shift)} משובצים ישוחררו ממנה.",
+            "היא תוסר מהתוכנית השבועית ומהעובדים, ותישאר לסיכום השבועי.",
+            f"סוג הביטול: {KIND_NAMES[arguments.kind]}",
+            f'הפירוט שיישמר (נכתב על ידי הסוכן): "{arguments.note}"',
         ]
-        if arguments.hide:
-            lines.append("היא גם תוסר מהתוכנית השבועית.")
         return _described("ביטול משמרת", lines, f"{shift.id}", shift.version)
 
     def hold(self, session: Session, arguments: CancelArguments) -> None:
@@ -49,9 +60,10 @@ class CancelShift(Kind[CancelArguments]):
 
     def run(self, session: Session, person: Employee, arguments: CancelArguments) -> None:
         shift = _get(session, ShiftDemand, arguments.shift_id)
-        shifts.cancel_shift(session, person, shift)
-        if arguments.hide:
-            shifts.hide_shift(session, person, shift)
+        _try(
+            lambda: shifts.cancel_shift(session, person, shift, arguments.kind, arguments.note),
+            shifts.InvalidCancelNoteError,
+        )
 
 
 class HideShift(Kind[ShiftArguments]):

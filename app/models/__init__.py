@@ -30,6 +30,7 @@ from app.models.push import PushSubscription
 from app.models.schedule import Algorithm, ScheduleRun
 from app.models.session import UserSession
 from app.models.shift import (
+    CANCEL_NOTE_LENGTH,
     LEAD_POSITION,
     PROJECT_NUMBER_LENGTH,
     SHIFT_NOTES_LENGTH,
@@ -98,6 +99,7 @@ __all__ = [
     "RosterPublicationVersion",
     "RosterSlot",
     "SHIFT_NOTES_LENGTH",
+    "CANCEL_NOTE_LENGTH",
     "SchedulePriority",
     "ScheduleRun",
     "SequenceType",

@@ -169,7 +169,7 @@ def test_what_is_never_allowed_stays_empty_and_is_listed(
         session.execute(delete(RosterSlot).where(RosterSlot.id == lead_slot(shift).id))
         session.expire(shift)
     else:
-        shifts.cancel_shift(session, boss, shift)
+        shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.CANCELLED, "סיבה")
     session.flush()
 
     seen = look(session, boss, draft)

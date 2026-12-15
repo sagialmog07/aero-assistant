@@ -13,6 +13,8 @@ LEAD_POSITION = 1
 
 PROJECT_NUMBER_LENGTH = 20
 SHIFT_NOTES_LENGTH = 300
+# The manager's description of why a shift was cancelled (D34).
+CANCEL_NOTE_LENGTH = 100
 VEHICLE_NOTE_LENGTH = 200
 
 
@@ -66,6 +68,10 @@ class ShiftDemand(Base):
     # depends on how long before the report time it was cancelled.
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancelled_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
+    # What the manager called it (ביטול 12, ביטול 24 or other) and why, for the weekly recap
+    # (D34). Empty on shifts cancelled before these existed.
+    cancel_kind: Mapped[str | None]
+    cancel_note: Mapped[str | None]
     # A manager may take a cancelled shift off the weekly plan. It is hidden, not
     # deleted, so who was on it and when it was cancelled are still known.
     hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -101,6 +107,16 @@ class ShiftDemand(Base):
         CheckConstraint(
             "(hidden_at IS NULL) = (hidden_by_id IS NULL)", name="hiding_records_who_and_when"
         ),
+        CheckConstraint(
+            "cancel_kind IS NULL OR cancelled_at IS NOT NULL", name="cancel_kind_only_if_cancelled"
+        ),
+        CheckConstraint(
+            "(cancel_kind IS NULL) = (cancel_note IS NULL)", name="cancel_kind_and_note_together"
+        ),
+        CheckConstraint(
+            "cancel_kind IN ('within_12', 'within_24', 'cancelled')", name="cancel_kind_known"
+        ),
+        _text_check("cancel_note", CANCEL_NOTE_LENGTH),
         CheckConstraint(
             "hidden_at IS NULL OR cancelled_at IS NOT NULL", name="only_cancelled_hidden"
         ),

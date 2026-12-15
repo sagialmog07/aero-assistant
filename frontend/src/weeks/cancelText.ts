@@ -11,6 +11,15 @@ export const CANCEL_LABEL: Record<CancelLabel, string> = {
   cancelled: "מבוטלת",
 };
 
+/** The kinds a manager chooses from when cancelling (D34), in the order shown. */
+export const CANCEL_KINDS: CancelLabel[] = ["within_12", "within_24", "cancelled"];
+
+export const CANCEL_KIND_LABEL: Record<CancelLabel, string> = {
+  within_12: "ביטול 12",
+  within_24: "ביטול 24",
+  cancelled: "אחר",
+};
+
 /** Who was on this position when the shift was cancelled. */
 export function cancelledWorker(shift: ShiftOut, position: PositionOut) {
   return shift.cancellation?.workers.find(

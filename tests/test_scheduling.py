@@ -309,7 +309,7 @@ def test_only_the_weeks_coming_shifts_are_filled(
     lead(session, "dana")
     started = add_shift(session, boss, MONDAY)
     cancelled = add_shift(session, boss, MONDAY + timedelta(days=2))
-    shifts.cancel_shift(session, boss, cancelled)
+    shifts.cancel_shift(session, boss, cancelled, shifts.CancelLabel.CANCELLED, "סיבה")
     coming = add_shift(session, boss, MONDAY + timedelta(days=4))
     add_shift(session, boss, MONDAY + timedelta(days=7))  # the next week
     set_now(MONDAY + timedelta(hours=1))

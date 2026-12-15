@@ -27,6 +27,7 @@ const SHIFT = {
   ],
   vehicles: [],
   cancellation: null,
+  suggested_cancel_kind: "within_24",
 };
 
 describe("WeekDemandPage", () => {
@@ -103,33 +104,65 @@ describe("WeekDemandPage", () => {
     await user.click(cancelBtn);
 
     // The dialog opens with a transition.
-    expect(await screen.findByText(/האם לבטל את המשמרת/)).toBeInTheDocument();
+    expect(await screen.findByText(/הביטול יפנה את כל העובדים/)).toBeInTheDocument();
   });
 
-  it("cancels and takes the shift off the week when asked", async () => {
+  it("sends the kind and the description, and starts from the suggested kind", async () => {
     const user = userEvent.setup();
-    const staffed = {
-      ...SHIFT,
-      positions: [
-        { slot_id: 1, job_role: "operator", position: 1, person: { employee_id: 5, first_name: "דנה", last_name: "לוי" }, missing: false },
-      ],
-    };
-    const sent = fakeServer({
-      "GET /auth/me": { body: MANAGER },
-      [`GET /weeks/${weekStart}/shifts`]: { body: [staffed] },
-      "GET /shift-types": { body: [] },
-      "POST /shifts/10/cancel": { body: staffed },
-    });
-    openApp("/weeks/next/demand");
+    const sent = cancelPage();
 
     await user.click(await screen.findByRole("button", { name: /בטל משמרת/ }));
-    await user.click(await screen.findByLabelText("להוריד מהתכנית השבועית"));
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "בטל משמרת" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("ביטול 24")).toBeChecked();
+    await user.click(within(dialog).getByLabelText("אחר"));
+    await user.type(within(dialog).getByLabelText(/פירוט/), "הלקוח ביטל");
+    await user.click(within(dialog).getByRole("button", { name: "בטל משמרת" }));
 
     await waitFor(() =>
       expect(sent).toContainEqual(
-        expect.objectContaining({ path: "/shifts/10/cancel", query: "?version=1&hide=true" }),
+        expect.objectContaining({
+          path: "/shifts/10/cancel",
+          query: "?version=1",
+          body: { kind: "cancelled", note: "הלקוח ביטל" },
+        }),
       ),
     );
   });
+
+  it("cannot cancel without a description, and stops it at 100 letters", async () => {
+    const user = userEvent.setup();
+    const sent = cancelPage();
+
+    await user.click(await screen.findByRole("button", { name: /בטל משמרת/ }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "בטל משמרת" });
+    expect(confirm).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/פירוט/), "   ");
+    expect(confirm).toBeDisabled();
+
+    const note = within(dialog).getByLabelText(/פירוט/);
+    await user.clear(note);
+    await user.click(note);
+    await user.paste("א".repeat(120));
+    expect(note).toHaveValue("א".repeat(100));
+    expect(within(dialog).getByText("100/100")).toBeInTheDocument();
+    expect(sent.some((request) => request.method === "POST")).toBe(false);
+  });
 });
+
+function cancelPage() {
+  const staffed = {
+    ...SHIFT,
+    positions: [
+      { slot_id: 1, job_role: "operator", position: 1, person: { employee_id: 5, first_name: "דנה", last_name: "לוי" }, missing: false },
+    ],
+  };
+  const sent = fakeServer({
+    "GET /auth/me": { body: MANAGER },
+    [`GET /weeks/${weekStart}/shifts`]: { body: [staffed] },
+    "GET /shift-types": { body: [] },
+    "POST /shifts/10/cancel": { body: staffed },
+  });
+  openApp("/weeks/next/demand");
+  return sent;
+}

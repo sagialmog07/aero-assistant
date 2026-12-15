@@ -28,7 +28,7 @@ from app.models import (
 from app.services import vehicles
 from app.services.planning import publication, shortfalls
 from app.services.rostering import assignments, missions, shift_types, shifts
-from tests.factories import SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
+from tests.factories import CANCEL_BODY, SHIFT_CAR_ID, TOOL_2C, TOOL_3B, make_employee
 from tests.test_missions import EVERYTHING, make_shift, slot_of
 from tests.test_users_api import NEW_SHIFT, log_in, new_client, new_user
 
@@ -272,7 +272,9 @@ def staffed(session: Session, office: TestClient, boss: Employee) -> dict[str, A
 
 
 def cancel(office: TestClient, shift: dict[str, Any]) -> dict[str, Any]:
-    response = office.post(f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]})
+    response = office.post(
+        f"/shifts/{shift['id']}/cancel", params={"version": shift["version"]}, json=CANCEL_BODY
+    )
     assert response.status_code == 200, response.json()
     cancelled: dict[str, Any] = response.json()
     return cancelled
@@ -297,8 +299,7 @@ def test_cancelling_records_how_long_before_the_start_for_each_worker(
     ]
     # Nobody is on it any more, and nothing shows as missing.
     assert all(p["person"] is None and not p["missing"] for p in cancelled["positions"])
-    listed = office.get(f"/weeks/{WEEK}/shifts").json()
-    assert listed[0]["cancellation"] == cancellation
+    assert office.get(f"/shifts/{staffed['id']}").json()["cancellation"] == cancellation
     entry = session.scalars(select(AuditEntry).where(AuditEntry.action == "shift_cancelled")).one()
     assert entry.after is not None
     assert entry.after["notice_minutes"] == 18 * 60
@@ -347,7 +348,9 @@ def test_cancelling_twice_keeps_the_first_time(
 
 
 def test_an_old_copy_cannot_cancel(office: TestClient, staffed: dict[str, Any]) -> None:
-    response = office.post(f"/shifts/{staffed['id']}/cancel", params={"version": 99})
+    response = office.post(
+        f"/shifts/{staffed['id']}/cancel", params={"version": 99}, json=CANCEL_BODY
+    )
 
     assert (response.status_code, response.json()) == (409, {"code": "stale_data"})
 
@@ -365,7 +368,7 @@ def test_a_shared_lead_keeps_leading_the_other_shift(
     session.commit()
     pair = [first, second]
 
-    shifts.cancel_shift(session, boss, pair[cancelled_index])
+    shifts.cancel_shift(session, boss, pair[cancelled_index], shifts.CancelLabel.CANCELLED, "סיבה")
     session.commit()
 
     kept = pair[1 - cancelled_index]
@@ -418,24 +421,14 @@ def test_a_manager_takes_a_cancelled_shift_off_the_week_and_its_record_stays(
     assert entry.subject_id == staffed["id"]
 
 
-def test_cancelling_can_take_the_shift_off_the_week_at_once(
-    office: TestClient, staffed: dict[str, Any]
-) -> None:
-    response = office.post(
-        f"/shifts/{staffed['id']}/cancel", params={"version": staffed["version"], "hide": True}
-    )
-
-    assert response.status_code == 200
-    assert office.get(f"/weeks/{WEEK}/shifts").json() == []
-
-
-def test_a_cancelled_shift_stays_on_the_week_until_taken_off(
-    office: TestClient, staffed: dict[str, Any]
+def test_cancelling_takes_the_shift_off_the_week_at_once(
+    session: Session, office: TestClient, staffed: dict[str, Any]
 ) -> None:
     cancel(office, staffed)
 
-    [listed] = office.get(f"/weeks/{WEEK}/shifts").json()
-    assert listed["cancellation"]["label"] == "cancelled"
+    assert office.get(f"/weeks/{WEEK}/shifts").json() == []
+    kept = session.get_one(ShiftDemand, staffed["id"])
+    assert kept.hidden_at is not None  # kept for the weekly recap
 
 
 def test_only_a_cancelled_shift_can_be_taken_off_the_week(
@@ -469,7 +462,133 @@ def test_a_worker_cannot_take_a_shift_off_the_week(
         )
 
     assert response.status_code == 403
-    assert len(office.get(f"/weeks/{WEEK}/shifts").json()) == 1
+
+
+# The kind and the description of a cancellation (D34)
+
+
+def test_cancelling_keeps_the_managers_kind_and_description(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    response = office.post(
+        f"/shifts/{staffed['id']}/cancel",
+        params={"version": staffed["version"]},
+        json={"kind": "within_12", "note": "  תקלה בכלי  "},
+    )
+
+    assert response.status_code == 200
+    shift = session.get_one(ShiftDemand, staffed["id"])
+    assert (shift.cancel_kind, shift.cancel_note) == ("within_12", "תקלה בכלי")
+    entry = session.scalars(select(AuditEntry).where(AuditEntry.action == "shift_cancelled")).one()
+    assert entry.after is not None and entry.after["kind"] == "within_12"
+    # The description is free text and stays out of the audit log.
+    assert "תקלה" not in str(entry.after)
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        ({"kind": "cancelled", "note": ""}, "invalid_input"),
+        ({"kind": "cancelled", "note": "   "}, "invalid_cancel_note"),
+        ({"kind": "cancelled", "note": "א" * 101}, "invalid_input"),
+        ({"kind": "later", "note": "סיבה"}, "invalid_input"),
+        ({"kind": "cancelled"}, "invalid_input"),
+        ({"note": "סיבה"}, "invalid_input"),
+    ],
+)
+def test_a_cancellation_needs_a_known_kind_and_a_short_description(
+    session: Session, office: TestClient, staffed: dict[str, Any], body: dict[str, Any], code: str
+) -> None:
+    response = office.post(
+        f"/shifts/{staffed['id']}/cancel", params={"version": staffed["version"]}, json=body
+    )
+
+    assert (response.status_code, response.json()["code"]) == (422, code)
+    assert session.get_one(ShiftDemand, staffed["id"]).cancelled_at is None
+
+
+def test_a_description_of_exactly_100_letters_is_kept(
+    session: Session, office: TestClient, staffed: dict[str, Any]
+) -> None:
+    body = {"kind": "cancelled", "note": "א" * 100}
+    response = office.post(
+        f"/shifts/{staffed['id']}/cancel", params={"version": staffed["version"]}, json=body
+    )
+
+    assert response.status_code == 200
+    assert session.get_one(ShiftDemand, staffed["id"]).cancel_note == "א" * 100
+
+
+def test_cancelling_twice_keeps_the_first_kind_and_description(
+    session: Session, office: TestClient, boss: Employee, staffed: dict[str, Any]
+) -> None:
+    cancel(office, staffed)
+    shift = session.get_one(ShiftDemand, staffed["id"])
+
+    shifts.cancel_shift(session, boss, shift, shifts.CancelLabel.WITHIN_12, "אחר")
+    session.commit()
+
+    session.refresh(shift)
+    assert (shift.cancel_kind, shift.cancel_note) == ("cancelled", "סיבה")
+
+
+@pytest.mark.parametrize(
+    ("hours_before", "suggested"),
+    [
+        (11.9, "within_12"),
+        (12, "within_24"),
+        (23.9, "within_24"),
+        (24, "cancelled"),
+        (-1, "within_12"),
+    ],
+)
+def test_the_dialog_suggests_the_kind_the_notice_gives(
+    office: TestClient,
+    staffed: dict[str, Any],
+    set_now: Callable[[datetime], None],
+    hours_before: float,
+    suggested: str,
+) -> None:
+    set_now(REPORT - timedelta(hours=hours_before))
+
+    shown = office.get(f"/shifts/{staffed['id']}").json()
+
+    assert shown["suggested_cancel_kind"] == suggested
+
+
+def test_a_cancelled_shift_suggests_nothing(office: TestClient, staffed: dict[str, Any]) -> None:
+    cancel(office, staffed)
+
+    assert office.get(f"/shifts/{staffed['id']}").json()["suggested_cancel_kind"] is None
+
+
+def test_the_database_refuses_a_kind_without_a_cancellation_or_a_long_description(
+    session: Session, staffed: dict[str, Any]
+) -> None:
+    for change in [
+        "cancel_kind = 'cancelled', cancel_note = 'x'",
+        "cancelled_at = now(), cancelled_by_id = (SELECT min(id) FROM employee), "
+        f"cancel_kind = 'cancelled', cancel_note = '{'x' * 101}'",
+        "cancelled_at = now(), cancelled_by_id = (SELECT min(id) FROM employee), "
+        "cancel_kind = 'cancelled'",
+    ]:
+        with pytest.raises(IntegrityError):
+            session.execute(text(f"UPDATE shift_demand SET {change} WHERE id = {staffed['id']}"))
+        session.rollback()
+
+
+def test_a_worker_cannot_cancel(session: Session, staffed: dict[str, Any]) -> None:
+    new_user(session, "worker")
+    with new_client() as client:
+        log_in(client, "worker")
+        response = client.post(
+            f"/shifts/{staffed['id']}/cancel",
+            params={"version": staffed["version"]},
+            json={"kind": "cancelled", "note": "סיבה"},
+        )
+
+    assert response.status_code == 403
+    assert session.get_one(ShiftDemand, staffed["id"]).cancelled_at is None
 
 
 def publish(session: Session, boss: Employee) -> None:
@@ -491,11 +610,10 @@ def test_a_shift_taken_off_the_week_leaves_the_published_roster(
     session: Session, office: TestClient, boss: Employee, staffed: dict[str, Any]
 ) -> None:
     publish(session, boss)
-    cancelled = cancel(office, staffed)
-    [shown] = office.get(f"/weeks/{WEEK}/public-shifts").json()
-    assert shown["cancellation"]["label"] == "cancelled"
+    cancel(office, staffed)
+    # Gone for workers at once, before the next publish.
+    assert office.get(f"/weeks/{WEEK}/public-shifts").json() == []
 
-    hide(office, cancelled)
     publish(session, boss)
 
     assert office.get(f"/weeks/{WEEK}/public-shifts").json() == []

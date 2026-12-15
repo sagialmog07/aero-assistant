@@ -81,7 +81,7 @@ def history(session: Session, set_now: SetNow) -> Employee:
     assignments.assign(session, boss, slot_of(first), dana)
     cancelled = make_shift(session, boss, TOOL_2C, SUNDAY + timedelta(days=2))
     assignments.assign(session, boss, slot_of(cancelled), dana)
-    shifts.cancel_shift(session, boss, cancelled)
+    shifts.cancel_shift(session, boss, cancelled, shifts.CancelLabel.CANCELLED, "סיבה")
     submissions.set_deadline(session, boss, WEEK, THEN + timedelta(days=1))
     submissions.submit_week(session, dana, dana.id, WEEK)
     priorities.add(session, boss, WEEK, PriorityKind.NOT_DAYS_IN_A_ROW, employee_id=dana.id)

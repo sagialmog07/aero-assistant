@@ -375,7 +375,7 @@
         "type": "object"
       },
       "CancelLabel": {
-        "description": "How the department names a cancellation, by how short the notice was.",
+        "description": "How the department names a cancellation, by how short the notice was.\n\nAlso the kind a manager chooses when cancelling (D34), where \"cancelled\" means \"other\".",
         "enum": [
           "within_12",
           "within_24",
@@ -383,6 +383,27 @@
         ],
         "title": "CancelLabel",
         "type": "string"
+      },
+      "CancelRequest": {
+        "additionalProperties": false,
+        "description": "What the manager calls the cancellation, and why (D34).",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CancelLabel"
+          },
+          "note": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "note"
+        ],
+        "title": "CancelRequest",
+        "type": "object"
       },
       "CancellationOut": {
         "properties": {
@@ -4563,6 +4584,16 @@
             ],
             "title": "Site Id"
           },
+          "suggested_cancel_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CancelLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "takeoff_at": {
             "format": "date-time",
             "title": "Takeoff At",
@@ -4612,7 +4643,8 @@
           "joint_mission_id",
           "positions",
           "vehicles",
-          "cancellation"
+          "cancellation",
+          "suggested_cancel_kind"
         ],
         "title": "ShiftOut",
         "type": "object"
@@ -10339,7 +10371,7 @@
     },
     "/shifts/{shift_id}/cancel": {
       "post": {
-        "description": "Keeps the shift, marked cancelled, and frees everyone on it. Returns how long\nbefore the report time it was cancelled, and who was on it. With `hide`, also takes\nit off the weekly plan, in the same transaction.",
+        "description": "Keeps the shift, marked cancelled with its kind and description, frees everyone on\nit and takes it off the weekly plan. Returns how long before the report time it was\ncancelled, and who was on it.",
         "operationId": "cancel_shift_shifts__shift_id__cancel_post",
         "parameters": [
           {
@@ -10361,16 +10393,6 @@
             }
           },
           {
-            "in": "query",
-            "name": "hide",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Hide",
-              "type": "boolean"
-            }
-          },
-          {
             "in": "cookie",
             "name": "aero_session",
             "required": false,
@@ -10387,6 +10409,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

@@ -10,6 +10,8 @@ SHIFT_CAR_ID = 9001
 
 # 2C and 3B, in the order the migration that creates the tools inserts them.
 TOOL_2C, TOOL_3B = 1, 2
+# What a manager sends when cancelling a shift (D34).
+CANCEL_BODY: dict[str, Any] = {"kind": "cancelled", "note": "סיבה"}
 
 # Short names for the certifications of the two built-in tools.
 FLAGS = {

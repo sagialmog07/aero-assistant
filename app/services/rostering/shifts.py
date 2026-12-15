@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import local_time
 from app.local_time import has_time_zone
 from app.models import (
+    CANCEL_NOTE_LENGTH,
     LEAD_POSITION,
     Assignment,
     CancelledAssignment,
@@ -54,7 +55,10 @@ class ShiftNotCancelledError(Exception):
 
 
 class CancelLabel(StrEnum):
-    """How the department names a cancellation, by how short the notice was."""
+    """How the department names a cancellation, by how short the notice was.
+
+    Also the kind a manager chooses when cancelling (D34), where "cancelled" means "other".
+    """
 
     WITHIN_12 = "within_12"  # "ביטול 12"
     WITHIN_24 = "within_24"  # "ביטול 24"
@@ -71,6 +75,15 @@ def cancel_label(notice: timedelta) -> CancelLabel:
     if notice < timedelta(hours=24):
         return CancelLabel.WITHIN_24
     return CancelLabel.CANCELLED
+
+
+class InvalidCancelNoteError(Exception):
+    """The description of a cancellation is empty or longer than CANCEL_NOTE_LENGTH."""
+
+
+def suggested_cancel_kind(shift: ShiftDemand) -> CancelLabel:
+    """What the dialog pre-selects: the kind the notice would give if cancelled now."""
+    return cancel_label(shift.report_at - local_time.now())
 
 
 @dataclass(frozen=True)
@@ -257,12 +270,19 @@ def cancellations_of(session: Session, shifts: Sequence[ShiftDemand]) -> dict[in
     return result
 
 
-def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Cancellation:
-    """Keep the shift, marked cancelled, and free everyone on it.
+def cancel_shift(
+    session: Session, manager: Employee, shift: ShiftDemand, kind: CancelLabel, note: str
+) -> Cancellation:
+    """Keep the shift, marked cancelled with the manager's kind and description, free
+    everyone on it, and take it off the weekly plan (D34).
 
-    Who was on it is kept for their compensation. Cancelling twice keeps the first time.
+    Who was on it is kept for their compensation and the weekly recap. Cancelling twice
+    keeps the first time, kind and description.
     """
     require_manager(manager)
+    note = note.strip()
+    if not note or len(note) > CANCEL_NOTE_LENGTH:
+        raise InvalidCancelNoteError
     # Held until the transaction ends, so that nobody is assigned while it is cancelled.
     session.refresh(shift, with_for_update=True)
     if shift.cancelled_at is not None:
@@ -285,6 +305,8 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
 
     shift.cancelled_at = local_time.now()
     shift.cancelled_by_id = manager.id
+    shift.cancel_kind = kind
+    shift.cancel_note = note
     swap_close.expire_for_shift(session, shift.id)
     for assignment in on_shift:
         session.add(
@@ -324,12 +346,16 @@ def cancel_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Can
         subject_id=shift.id,
         subject_name=shift.report_at.astimezone(local_time.LOCAL_ZONE).isoformat(),
         before={"cancelled": False},
+        # The kind, never the description: free text stays out of the audit log.
         after={
             "cancelled": True,
+            "kind": kind,
             "notice_minutes": int(cancellation.notice.total_seconds() // 60),
             "employee_ids": [worker.employee_id for worker in cancellation.workers],
         },
     )
+    # Workers no longer see it; the recap still reads it.
+    hide_shift(session, manager, shift)
     return cancellation
 
 

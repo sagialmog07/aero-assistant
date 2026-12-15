@@ -231,7 +231,7 @@ def test_a_cancelled_shift_warns_about_nothing(session: Session, boss: Employee)
     second = add_shift(session, boss, MONDAY)
     for shift in (first, second):
         shifts.choose_vehicle(session, boss, shift.vehicles[0], vehicle)
-    shifts.cancel_shift(session, boss, second)
+    shifts.cancel_shift(session, boss, second, shifts.CancelLabel.CANCELLED, "סיבה")
 
     found = warnings(session, boss)
 
