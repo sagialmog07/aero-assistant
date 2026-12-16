@@ -47,6 +47,7 @@ class Action(StrEnum):
     AIRCRAFT_CHANGED = "aircraft_changed"
     AIRCRAFT_RETIRED = "aircraft_retired"
     AIRCRAFT_RESTORED = "aircraft_restored"
+    AIRCRAFT_SERVICEABLE = "aircraft_serviceable"
     VEHICLE_RESTORED = "vehicle_restored"
     SITE_CREATED = "site_created"
     SITE_CHANGED = "site_changed"

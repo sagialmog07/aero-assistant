@@ -15,10 +15,11 @@ import {
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
-import { IconEdit, IconPlaneDeparture, IconTrash } from "@tabler/icons-react";
+import { IconEdit, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { OrbiterTakeoffIcon } from "../../brand/aircraft/icons";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
@@ -218,7 +219,7 @@ export function SortiesPage() {
   return (
     <Stack maw={900}>
       <Group gap="xs">
-        <IconPlaneDeparture aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <OrbiterTakeoffIcon size={32} />
         <Title order={2}>תיעודי גיחה</Title>
       </Group>
 
@@ -267,10 +268,17 @@ export function SortiesPage() {
                 searchable
                 data={(aircraft.data ?? []).map((a) => ({
                   value: String(a.id),
-                  label: `${a.tail_number} (${a.tool_name})`,
+                  label: `${a.tail_number} (${a.tool_name})${a.serviceable ? "" : " — לא שמיש"}`,
                 }))}
                 {...form.getInputProps("aircraft_id")}
               />
+              {(aircraft.data ?? []).some(
+                (a) => String(a.id) === form.values.aircraft_id && !a.serviceable,
+              ) && (
+                <Text size="sm" c="red" role="alert">
+                  המטוס מסומן כלא שמיש. אפשר לתעד, אבל כדאי לבדוק שבחרתם נכון.
+                </Text>
+              )}
               <TextInput
                 label="סוג מטע״ד"
                 required

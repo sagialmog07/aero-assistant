@@ -186,6 +186,69 @@ def test_retiring_and_restoring_are_listed_and_logged(session: Session, office: 
     assert actions == ["aircraft_created", "aircraft_retired", "aircraft_restored"]
 
 
+def test_marking_an_aircraft_not_serviceable_is_logged_and_blocks_nothing(
+    session: Session, office: TestClient
+) -> None:
+    created = add(office)
+    assert created["serviceable"] is True  # an aircraft starts serviceable
+
+    grounded = made(
+        office.post(
+            f"/aircraft/{created['id']}/serviceable", json={"serviceable": False, "version": 1}
+        )
+    )
+
+    assert grounded["serviceable"] is False
+    assert grounded["retired"] is False
+    assert tails(office) == ["4X-AAA"]  # still in the fleet
+    again = made(
+        office.post(
+            f"/aircraft/{created['id']}/serviceable",
+            json={"serviceable": True, "version": grounded["version"]},
+        )
+    )
+    assert again["serviceable"] is True
+    actions = session.scalars(
+        select(AuditEntry.action)
+        .where(AuditEntry.action.like("aircraft_%"))
+        .order_by(AuditEntry.id)
+    ).all()
+    assert actions == ["aircraft_created", "aircraft_serviceable", "aircraft_serviceable"]
+
+
+def test_setting_the_status_it_already_has_changes_and_logs_nothing(
+    session: Session, office: TestClient
+) -> None:
+    created = add(office)
+
+    same = made(
+        office.post(
+            f"/aircraft/{created['id']}/serviceable", json={"serviceable": True, "version": 1}
+        )
+    )
+
+    assert same["version"] == 1
+    assert (
+        session.scalars(select(AuditEntry).where(AuditEntry.action == "aircraft_serviceable")).all()
+        == []
+    )
+
+
+def test_a_stale_serviceable_change_is_refused(office: TestClient) -> None:
+    created = add(office)
+    made(
+        office.post(
+            f"/aircraft/{created['id']}/serviceable", json={"serviceable": False, "version": 1}
+        )
+    )
+
+    stale = office.post(
+        f"/aircraft/{created['id']}/serviceable", json={"serviceable": True, "version": 1}
+    )
+
+    assert code(stale) == (409, "stale_data")
+
+
 def test_an_unknown_aircraft_is_not_found(office: TestClient) -> None:
     assert code(office.get("/aircraft/999")) == (404, "not_found")
     assert code(office.post("/aircraft/999/retire", params={"version": 1})) == (404, "not_found")
@@ -206,6 +269,7 @@ def test_everyone_reads_the_list_and_one_aircraft(office: TestClient, worker: Te
     [
         ("POST", "/aircraft", {"tool_id": 1, "tail_number": "4X-NEW"}),
         ("PUT", "/aircraft/1", {"tool_id": 1, "tail_number": "4X-NEW", "version": 1}),
+        ("POST", "/aircraft/1/serviceable", {"serviceable": False, "version": 1}),
         ("POST", "/aircraft/1/retire?version=1", None),
         ("POST", "/aircraft/1/restore?version=1", None),
     ],

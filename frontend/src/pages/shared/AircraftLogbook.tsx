@@ -9,11 +9,11 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconPlane } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router";
 
+import { OrbiterPlaneIcon } from "../../brand/aircraft/icons";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
@@ -156,7 +156,7 @@ export function AircraftLogbookPage() {
       {aircraft.data && (
         <>
           <Group gap="sm">
-            <IconPlane aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+            <OrbiterPlaneIcon />
             <Title order={2}>
               ספר מטוס {aircraft.data.tool_name} -{" "}
               <span dir="ltr">{aircraft.data.tail_number}</span>

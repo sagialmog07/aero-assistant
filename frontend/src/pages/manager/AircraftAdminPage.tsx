@@ -1,15 +1,6 @@
-import {
-  Badge,
-  Card,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { ActionIcon, Button, Group, Modal, Select, Stack, TextInput, Tooltip } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { IconPlane } from "@tabler/icons-react";
+import { IconArchive, IconArchiveOff, IconEdit } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router";
@@ -17,9 +8,11 @@ import { Navigate } from "react-router";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { isManager, useMe } from "../../auth/session";
-import { CatalogActions, CatalogPage } from "../../layout/CatalogPage";
+import { OrbiterPlaneIcon } from "../../brand/aircraft/icons";
+import { CatalogPage } from "../../layout/CatalogPage";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { FormButtons } from "../../layout/FormButtons";
+import { AircraftGroups } from "../shared/AircraftGroups";
 
 type AircraftOut = components["schemas"]["AircraftOut"];
 
@@ -134,55 +127,85 @@ export function AircraftAdminPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["aircraft"] }),
   });
 
+  const serviceable = useMutation({
+    mutationFn: (aircraft: AircraftOut) =>
+      unwrap(
+        api.POST("/aircraft/{aircraft_id}/serviceable", {
+          params: { path: { aircraft_id: aircraft.id } },
+          body: { serviceable: !aircraft.serviceable, version: aircraft.version },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["aircraft"] }),
+  });
+
   if (me && !isManager(me)) return <Navigate to="/" replace />;
 
   const items = list.data ?? [];
 
   return (
     <CatalogPage
-      icon={
-        <IconPlane
-          aria-hidden
-          size={24}
-          color="var(--mantine-color-orange-6)"
-        />
-      }
+      icon={<OrbiterPlaneIcon />}
       title="ניהול מטוסים"
       addLabel="מטוס חדש"
       onAdd={() => setEditing("new")}
       retiredLabel="מטוסים שיצאו משימוש"
       retired={retired}
       onRetiredChange={setRetired}
-      error={list.error ?? move.error}
+      error={list.error ?? move.error ?? serviceable.error}
       loading={list.isLoading}
       isEmpty={items.length === 0}
       emptyText="אין מטוסים"
-      cards={items.map((aircraft) => (
-        <Card key={aircraft.id} withBorder p="sm">
-          <Group justify="space-between" wrap="nowrap">
-            <Group gap="sm" wrap="nowrap">
-              <Badge color={aircraft.tool_color} variant="light">
-                {aircraft.tool_name}
-              </Badge>
-              <Text fw={600} size="sm" dir="ltr">
-                {aircraft.tail_number}
-              </Text>
+      cards={
+        <AircraftGroups
+          aircraft={items}
+          actions={(aircraft) => (
+            <Group gap={4} wrap="nowrap">
+              {!aircraft.retired && (
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  color={aircraft.serviceable ? "red" : "green"}
+                  aria-label={
+                    aircraft.serviceable
+                      ? `סמן את ${aircraft.tail_number} כלא שמיש`
+                      : `סמן את ${aircraft.tail_number} כשמיש`
+                  }
+                  loading={serviceable.isPending && serviceable.variables?.id === aircraft.id}
+                  onClick={() => serviceable.mutate(aircraft)}
+                >
+                  {aircraft.serviceable ? "לא שמיש" : "שמיש"}
+                </Button>
+              )}
+              <Tooltip label="ערוך">
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  aria-label={`ערוך את ${aircraft.tail_number}`}
+                  onClick={() => setEditing(aircraft)}
+                >
+                  <IconEdit size={15} />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label={aircraft.retired ? "החזר לשימוש" : "הוצא משימוש"}>
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  color={aircraft.retired ? "green" : "red"}
+                  aria-label={
+                    aircraft.retired
+                      ? `החזר את ${aircraft.tail_number} לשימוש`
+                      : `הוצא את ${aircraft.tail_number} משימוש`
+                  }
+                  loading={move.isPending && move.variables?.id === aircraft.id}
+                  onClick={() => move.mutate(aircraft)}
+                >
+                  {aircraft.retired ? <IconArchiveOff size={15} /> : <IconArchive size={15} />}
+                </ActionIcon>
+              </Tooltip>
             </Group>
-            <CatalogActions
-              editLabel={`ערוך את ${aircraft.tail_number}`}
-              onEdit={() => setEditing(aircraft)}
-              retired={aircraft.retired}
-              moveLabel={
-                aircraft.retired
-                  ? `החזר את ${aircraft.tail_number} לשימוש`
-                  : `הוצא את ${aircraft.tail_number} משימוש`
-              }
-              moving={move.isPending && move.variables?.id === aircraft.id}
-              onMove={() => move.mutate(aircraft)}
-            />
-          </Group>
-        </Card>
-      ))}
+          )}
+        />
+      }
     >
       {editing && (
         <AircraftFormModal

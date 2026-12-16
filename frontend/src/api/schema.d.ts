@@ -333,6 +333,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/aircraft/{aircraft_id}/serviceable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Aircraft Serviceable
+         * @description Mark the aircraft fit to fly or not. For information: nothing is blocked.
+         */
+        post: operations["set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-log": {
         parameters: {
             query?: never;
@@ -2601,6 +2621,8 @@ export interface components {
             id: number;
             /** Retired */
             retired: boolean;
+            /** Serviceable */
+            serviceable: boolean;
             /** Tail Number */
             tail_number: string;
             /** Tool Color */
@@ -2609,6 +2631,13 @@ export interface components {
             tool_id: number;
             /** Tool Name */
             tool_name: string;
+            /** Version */
+            version: number;
+        };
+        /** AircraftServiceable */
+        AircraftServiceable: {
+            /** Serviceable */
+            serviceable: boolean;
             /** Version */
             version: number;
         };
@@ -6143,6 +6172,43 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AircraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aircraft_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AircraftServiceable"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

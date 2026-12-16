@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -24,6 +24,9 @@ class Aircraft(Base):
     # tail number is not given to another aircraft. Cleared if it comes back.
     retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     retired_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
+    # Whether it can fly now (שמיש). A manager switches it off for a fault and on again. It is
+    # for information: it blocks nothing, unlike retiring.
+    serviceable: Mapped[bool] = mapped_column(default=True, server_default=true())
     version: Mapped[int] = mapped_column()
 
     __mapper_args__ = {"version_id_col": version}

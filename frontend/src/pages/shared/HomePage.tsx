@@ -1,9 +1,9 @@
 import { Alert, Badge, Button, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
-import { IconPlane } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { OrbiterPlaneIcon } from "../../brand/aircraft/icons";
 import { api, unwrap } from "../../api/client";
 import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
@@ -18,7 +18,7 @@ export function HomePage() {
   return (
     <Stack>
       <Group gap="xs">
-        <IconPlane aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+        <OrbiterPlaneIcon />
         <Title order={2}>שלום {me.first_name}</Title>
       </Group>
       <TodayBoard />
