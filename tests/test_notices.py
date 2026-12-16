@@ -57,14 +57,19 @@ def noa(session: Session) -> Employee:
     return person(session, "noa")
 
 
+# Everyone gets "the week is out" on the first publication (tests/test_publish_notice.py);
+# these tests are about the notices of a change, so that one is left out.
+ABOUT_A_CHANGE = Notification.kind != "week_published"
+
+
 def inbox(session: Session, who: Employee) -> list[str]:
     session.flush()
-    query = select(Notification.kind).where(Notification.employee_id == who.id)
+    query = select(Notification.kind).where(Notification.employee_id == who.id, ABOUT_A_CHANGE)
     return list(session.scalars(query.order_by(Notification.id)))
 
 
 def values(session: Session, who: Employee) -> list[dict[str, Any]]:
-    query = select(Notification.params).where(Notification.employee_id == who.id)
+    query = select(Notification.params).where(Notification.employee_id == who.id, ABOUT_A_CHANGE)
     return list(session.scalars(query.order_by(Notification.id)))
 
 
