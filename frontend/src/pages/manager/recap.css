@@ -1,4 +1,147 @@
-/* "הורד כ-PDF" is the browser's print: only the recap is printed, on the whole page. */
+/* The weekly recap: a banner, a row of numbers, three donuts, then the lists. */
+.recap-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px;
+  border-radius: var(--mantine-radius-lg);
+  color: #fff;
+  background: linear-gradient(135deg, #1f2937 0%, #374151 55%, #c2410c 140%);
+  border-block-end: 4px solid var(--mantine-color-orange-6);
+}
+.recap-eyebrow {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--mantine-color-orange-3);
+  font-weight: 600;
+}
+.recap-hero-title {
+  color: #fff;
+  font-size: clamp(22px, 4vw, 30px);
+}
+
+.recap-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.recap-tile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.recap-tile-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.recap-donuts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.recap-donut {
+  display: flex;
+  flex-direction: column;
+}
+.recap-total {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+.recap-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.recap-tops {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.recap-medal {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f2937;
+  flex: none;
+}
+.recap-bar {
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--mantine-color-default-border);
+  overflow: hidden;
+}
+.recap-bar > div {
+  height: 100%;
+  border-radius: 2px;
+}
+
+.recap-panel {
+  padding: 12px 14px;
+  border-radius: var(--mantine-radius-md);
+  border-inline-start: 4px solid transparent;
+  background: var(--mantine-color-default-hover);
+}
+.recap-soon {
+  padding: 18px;
+  text-align: center;
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+.recap-table td,
+.recap-table th {
+  white-space: nowrap;
+}
+.recap-table td:nth-child(3) {
+  white-space: normal;
+}
+
+@media (max-width: 62em) {
+  .recap-tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .recap-tops {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 48em) {
+  .recap-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .recap-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .recap-tile:last-child {
+    grid-column: 1 / -1;
+  }
+  .recap-donuts,
+  .recap-tops {
+    grid-template-columns: 1fr;
+  }
+  .recap-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* "הורד כ-PDF" is the browser's print: A4, the recap only, colors kept, nothing split across pages. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
 @media print {
   .aero-header,
   .aero-menu,
@@ -10,5 +153,41 @@
   }
   .recap-page {
     max-width: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 12px;
+  }
+  .recap-hero {
+    color: #1f2937;
+    background: none;
+    padding: 0 0 8px;
+    border-radius: 0;
+  }
+  .recap-hero-title {
+    color: #1f2937;
+  }
+  .recap-eyebrow {
+    color: #c2410c;
+  }
+  .recap-tiles,
+  .recap-donuts,
+  .recap-tops {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+  .recap-tiles {
+    grid-template-columns: repeat(5, 1fr) !important;
+  }
+  .recap-two {
+    grid-template-columns: 1fr 1fr !important;
+  }
+  .recap-section,
+  .recap-donut,
+  .recap-tile,
+  .recap-top,
+  .recap-panel {
+    break-inside: avoid;
+  }
+  .recap-table {
+    display: table !important;
   }
 }
