@@ -14,7 +14,7 @@ from app.api.errors import ApiError
 from app.models import Aircraft, Employee, Tool
 from app.services import aircraft as service
 from app.services import sorties, tools
-from app.services.record_inputs import AircraftFields, ChangedAircraft
+from app.services.record_inputs import AircraftFields, AircraftServiceable, ChangedAircraft
 
 router = APIRouter(tags=["aircraft"])
 managers_router = APIRouter(tags=["managers"])
@@ -28,6 +28,7 @@ class AircraftOut(BaseModel):
     tool_color: str
     tail_number: str
     retired: bool
+    serviceable: bool
 
 
 def _out(aircraft: Aircraft, tool: Tool) -> AircraftOut:
@@ -39,6 +40,7 @@ def _out(aircraft: Aircraft, tool: Tool) -> AircraftOut:
         tool_color=tool.color,
         tail_number=aircraft.tail_number,
         retired=aircraft.retired_at is not None,
+        serviceable=aircraft.serviceable,
     )
 
 
@@ -186,6 +188,20 @@ def change_aircraft(
         raise _tail_taken(error) from None
     except (tools.RetiredToolError, service.UnknownToolError) as error:
         raise _tool_problem(error) from None
+    result = _out(aircraft, database.get_one(Tool, aircraft.tool_id))
+    database.commit()
+    return result
+
+
+@managers_router.post("/aircraft/{aircraft_id}/serviceable")
+def set_aircraft_serviceable(
+    aircraft_id: int, body: AircraftServiceable, login: ManagerLogin, database: DatabaseSession
+) -> AircraftOut:
+    """Mark the aircraft fit to fly or not. For information: nothing is blocked."""
+    aircraft = _find(database, aircraft_id)
+    service.set_serviceable(
+        database, login.employee, aircraft, body.serviceable, version=body.version
+    )
     result = _out(aircraft, database.get_one(Tool, aircraft.tool_id))
     database.commit()
     return result

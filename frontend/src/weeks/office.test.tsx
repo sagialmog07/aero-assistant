@@ -102,7 +102,7 @@ describe("office work in the weekly plan", () => {
 
     await userEvent.click(await screen.findByText("רשימה"));
     const box = await screen.findAllByTestId("office-box");
-    expect(within(box[0]!).getByText("אנשי משרד")).toBeInTheDocument();
+    expect(within(box[0]!).getByText("עובדי משרד")).toBeInTheDocument();
     expect(within(box[0]!).getByText("0/2")).toBeInTheDocument();
     await userEvent.click(within(box[0]!).getByRole("button", { name: "שבץ" }));
     await userEvent.click(await screen.findByRole("button", { name: "דנה לוי" }));

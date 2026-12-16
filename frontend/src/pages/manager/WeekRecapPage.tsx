@@ -19,7 +19,6 @@ import {
   IconBolt,
   IconBuilding,
   IconClockHour4,
-  IconPlaneDeparture,
   IconPrinter,
   IconTrophy,
 } from "@tabler/icons-react";
@@ -28,6 +27,7 @@ import type { ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
+import { OrbiterTakeoffIcon } from "../../brand/aircraft/icons";
 import type { components } from "../../api/schema";
 import { useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
@@ -114,7 +114,7 @@ function RecapBody({ recap }: { recap: Recap }) {
   return (
     <Stack gap="lg">
       <div className="recap-tiles">
-        <Tile icon={<IconPlaneDeparture size={20} />} color="orange" label="יצאו" value={String(recap.shifts_out)} />
+        <Tile icon={<OrbiterTakeoffIcon size={36} />} own label="יצאו" value={String(recap.shifts_out)} />
         <Tile icon={<IconClockHour4 size={20} />} color="blue" label="שעות טיסה" value={hoursText(flightMinutes)} />
         <Tile icon={<IconBan size={20} />} color="red" label="בוטלו" value={String(recap.cancelled.length)} />
         <Tile icon={<IconBolt size={20} />} color="yellow" label="הוקפצו" value={String(recap.scrambles.length)} />
@@ -142,7 +142,7 @@ function RecapBody({ recap }: { recap: Recap }) {
         />
       </div>
 
-      <Section icon={<IconPlaneDeparture size={18} />} color="orange" title={`משמרות שיצאו: ${recap.shifts_out}`}>
+      <Section icon={<OrbiterTakeoffIcon size={30} />} own title={`משמרות שיצאו: ${recap.shifts_out}`}>
         <SimpleGrid cols={{ base: 1, md: 2 }} className="recap-two">
           <Panel color="red">
             <Text fw={600} size="sm">
@@ -212,7 +212,7 @@ function RecapBody({ recap }: { recap: Recap }) {
         </Section>
       </SimpleGrid>
 
-      <Section icon={<IconBuilding size={18} />} color="blue" title="אנשי משרד">
+      <Section icon={<IconBuilding size={18} />} color="blue" title="עובדי משרד">
         <Rows
           empty="אין דרישות משרד"
           head={["תאריך", "תפקיד", "שעות", "פרויקט", "משובצים"]}
@@ -229,12 +229,29 @@ function RecapBody({ recap }: { recap: Recap }) {
   );
 }
 
-function Tile({ icon, color, label, value }: { icon: ReactNode; color: string; label: string; value: string }) {
+function Tile({
+  icon,
+  color,
+  own = false,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  color?: string;
+  /** The icon brings its own tile, so it needs no colored circle around it. */
+  own?: boolean;
+  label: string;
+  value: string;
+}) {
   return (
     <Card withBorder p="md" className="recap-tile">
-      <ThemeIcon variant="light" color={color} size={36} radius="md" aria-hidden>
-        {icon}
-      </ThemeIcon>
+      {own ? (
+        icon
+      ) : (
+        <ThemeIcon variant="light" color={color} size={36} radius="md" aria-hidden>
+          {icon}
+        </ThemeIcon>
+      )}
       <div>
         <Text className="recap-tile-value">{value}</Text>
         <Text size="xs" c="dimmed">
@@ -248,20 +265,26 @@ function Tile({ icon, color, label, value }: { icon: ReactNode; color: string; l
 function Section({
   icon,
   color,
+  own = false,
   title,
   children,
 }: {
   icon: ReactNode;
-  color: string;
+  color?: string;
+  own?: boolean;
   title: string;
   children: ReactNode;
 }) {
   return (
     <Card withBorder p="md" radius="md" className="recap-section">
       <Group gap="xs" mb="sm" wrap="nowrap">
-        <ThemeIcon variant="light" color={color} size={30} radius="xl" aria-hidden>
-          {icon}
-        </ThemeIcon>
+        {own ? (
+          icon
+        ) : (
+          <ThemeIcon variant="light" color={color} size={30} radius="xl" aria-hidden>
+            {icon}
+          </ThemeIcon>
+        )}
         <Title order={4}>{title}</Title>
       </Group>
       <Stack gap="xs">{children}</Stack>

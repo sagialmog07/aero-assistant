@@ -15,6 +15,7 @@ What goes into a week and how it is planned and published: constraints, deadline
 | `roster_warnings.py` | Warnings about a week's roster, for the manager. None of them blocks anything. |
 | `scheduling.py` | Running the scheduler on a week: read the database, solve, save. |
 | `shortfalls.py` | People below their contract in a week, why, and a manager's approval of each (D17). |
+| `today.py` | Today for the home screen: the day's shifts by report time and its office posts with names. |
 | `recap.py` | The weekly recap (סיכום שבועי): shifts that went out, flight hours, cancellations, scrambles, rooms, top lists and office work of a week. A read for managers (D40). |
 | `submissions.py` | Weekly submission: deadlines, "send", and what counts for each employee. |
 | `weeks.py` | Which weeks an employee may still edit. |

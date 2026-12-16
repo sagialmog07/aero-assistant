@@ -62,6 +62,10 @@ const KINDS: Record<string, (params: Params) => Described> = {
   shift_times_changed: (p) => ({
     text: `שעות המשמרת השתנו: ${shift(p)}, עד ${formatDateTime(text(p.end_at))}`,
   }),
+  week_published: (p) => ({
+    text: `יצאה שבועית לשבוע ${formatWeekRange(text(p.week_start))} — התחברו לאפליקציה כדי לראות`,
+    to: `/weeks/${weekSegment(text(p.week_start))}/roster`,
+  }),
   scramble_shift: (p) => ({
     text: `קפצה משמרת הזנקה באתר ${text(p.location)}, ב${formatDayShort(text(p.report_at))}, ${formatClock(text(p.report_at))}–${formatClock(text(p.end_at))} (${text(p.tool_name)})`,
   }),

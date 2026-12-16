@@ -14,4 +14,11 @@ suite("the notification sentences", () => {
 
     expect(text).toBe("קפצה משמרת הזנקה באתר מגן, ביום שלישי 15.12, 13:00–20:30 (2C)");
   });
+
+  it("tells everyone the week is out and opens the published roster", () => {
+    const { text, to } = describe("week_published", { week_start: "2027-01-10" });
+
+    expect(text).toBe("יצאה שבועית לשבוע 10–16 בינואר 2027 — התחברו לאפליקציה כדי לראות");
+    expect(to).toBe("/weeks/2027-01-10/roster");
+  });
 });

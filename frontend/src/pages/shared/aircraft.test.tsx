@@ -12,6 +12,7 @@ const A = {
   tool_color: "#7c2d12",
   tail_number: "4X-AAA",
   retired: false,
+  serviceable: true,
 };
 const TOOL = {
   id: 1,
@@ -39,14 +40,47 @@ describe("aircraft", () => {
     });
     openApp("/aircraft");
 
-    const twoC = await screen.findByRole("region", { name: "מטוסים מסוג 2C" });
+    const twoC = await screen.findByRole("region", { name: "מטוסי 2C" });
     expect(within(twoC).getAllByRole("link")).toHaveLength(2);
     expect(
-      within(screen.getByRole("region", { name: "מטוסים מסוג 3B" })).getByRole("link"),
+      within(screen.getByRole("region", { name: "מטוסי 3B" })).getByRole("link"),
     ).toHaveAccessibleName("מטוס 4X-CCC");
     await userEvent.click(screen.getByRole("link", { name: "מטוס 4X-AAA" }));
 
     expect(await screen.findByRole("heading", { name: /ספר מטוס 2C/ })).toBeInTheDocument();
+  });
+
+  it("outlines a drawing dark gray when serviceable and red when not, with its state under it", async () => {
+    fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /aircraft": { body: [A, { ...A, id: 2, tail_number: "4X-BBB", serviceable: false }] },
+    });
+    openApp("/aircraft");
+
+    const fine = await screen.findByRole("link", { name: "מטוס 4X-AAA" });
+    const faulty = screen.getByRole("link", { name: "מטוס 4X-BBB" });
+    expect(within(fine).getByText("תקין")).toBeInTheDocument();
+    expect(within(faulty).getByText("לא שמיש")).toBeInTheDocument();
+    expect(fine.querySelector("svg")?.style.color).toContain("--mantine-color-text");
+    expect(faulty.querySelector("svg")?.style.color).toContain("red");
+  });
+
+  it("a manager marks an aircraft not serviceable", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      "GET /aircraft": { body: [A] },
+      "POST /aircraft/1/serviceable": { body: { ...A, serviceable: false, version: 2 } },
+    });
+    openApp("/settings/aircraft");
+
+    await userEvent.click(await screen.findByRole("button", { name: "סמן את 4X-AAA כלא שמיש" }));
+
+    await waitFor(() =>
+      expect(sent.find((request) => request.method === "POST")?.body).toEqual({
+        serviceable: false,
+        version: 1,
+      }),
+    );
   });
 
   it("a manager adds an aircraft of a type", async () => {

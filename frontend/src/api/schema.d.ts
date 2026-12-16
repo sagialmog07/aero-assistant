@@ -333,6 +333,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/aircraft/{aircraft_id}/serviceable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Aircraft Serviceable
+         * @description Mark the aircraft fit to fly or not. For information: nothing is blocked.
+         */
+        post: operations["set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-log": {
         parameters: {
             query?: never;
@@ -1608,7 +1628,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Sortie
+         * @description One record in full, for the logbook's edit form.
+         */
+        get: operations["read_sortie_sorties__sortie_id__get"];
         /** Change Sortie */
         put: operations["change_sortie_sorties__sortie_id__put"];
         post?: never;
@@ -1628,7 +1652,8 @@ export interface paths {
         };
         /**
          * Candidates For Position
-         * @description Who the manager can talk to about a missing position, best first.
+         * @description Who the manager can talk to about a missing position: the free first, then the rest
+         *     who fit, with why each does not look free.
          */
         get: operations["candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get"];
         put?: never;
@@ -1718,6 +1743,27 @@ export interface paths {
         post?: never;
         /** Step Back From Swap */
         delete: operations["step_back_from_swap_swaps__request_id__volunteer_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description Today's shifts with who is on them, and today's office work. A worker sees them only
+         *     once the week is published; a general manager always does.
+         */
+        get: operations["get_today_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2579,6 +2625,8 @@ export interface components {
             id: number;
             /** Retired */
             retired: boolean;
+            /** Serviceable */
+            serviceable: boolean;
             /** Tail Number */
             tail_number: string;
             /** Tool Color */
@@ -2587,6 +2635,13 @@ export interface components {
             tool_id: number;
             /** Tool Name */
             tool_name: string;
+            /** Version */
+            version: number;
+        };
+        /** AircraftServiceable */
+        AircraftServiceable: {
+            /** Serviceable */
+            serviceable: boolean;
             /** Version */
             version: number;
         };
@@ -2720,6 +2775,28 @@ export interface components {
             /** Shift Id */
             shift_id: number;
         };
+        /** BusyCandidateOut */
+        BusyCandidateOut: {
+            /** Contract Shifts */
+            contract_shifts: number;
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Reasons */
+            reasons: components["schemas"]["BusyReasonOut"][];
+            /** Shifts Assigned */
+            shifts_assigned: number;
+        };
+        /** BusyReasonOut */
+        BusyReasonOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
         /** CalendarOut */
         CalendarOut: {
             /** Absences */
@@ -2808,6 +2885,8 @@ export interface components {
         CandidatesOut: {
             /** Candidates */
             candidates: components["schemas"]["CandidateOut"][];
+            /** Others */
+            others: components["schemas"]["BusyCandidateOut"][];
         };
         /**
          * CertificationIn
@@ -5016,6 +5095,42 @@ export interface components {
             /** Volunteers */
             volunteers: components["schemas"]["PersonOut"][];
         };
+        /** TodayOfficeOut */
+        TodayOfficeOut: {
+            /** Duty Id */
+            duty_id: number;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: string[];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Office */
+            office: components["schemas"]["TodayOfficeOut"][];
+            /** Published */
+            published: boolean;
+            /** Shifts */
+            shifts: components["schemas"]["ShiftOut"][];
+        };
         /** ToolCertificationChange */
         ToolCertificationChange: {
             /** Operator */
@@ -6061,6 +6176,43 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AircraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aircraft_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AircraftServiceable"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -8692,6 +8844,39 @@ export interface operations {
             };
         };
     };
+    read_sortie_sorties__sortie_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sortie_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_sortie_sorties__sortie_id__put: {
         parameters: {
             query?: never;
@@ -8976,6 +9161,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
             };
             /** @description Validation Error */
             422: {

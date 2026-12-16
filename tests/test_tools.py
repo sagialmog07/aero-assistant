@@ -38,8 +38,8 @@ def listed(office: TestClient, **query: Any) -> dict[str, dict[str, Any]]:
 
 def test_the_two_platforms_are_there_from_the_start(office: TestClient) -> None:
     assert [(t["name"], t["color"]) for t in listed(office).values()] == [
-        ("2C", "#7c2d12"),
-        ("3B", "#ffb020"),
+        ("2C", "#c2410c"),  # dark orange
+        ("3B", "#fdba74"),  # light orange
     ]
 
 

@@ -100,6 +100,10 @@
             "title": "Retired",
             "type": "boolean"
           },
+          "serviceable": {
+            "title": "Serviceable",
+            "type": "boolean"
+          },
           "tail_number": {
             "title": "Tail Number",
             "type": "string"
@@ -128,9 +132,28 @@
           "tool_name",
           "tool_color",
           "tail_number",
-          "retired"
+          "retired",
+          "serviceable"
         ],
         "title": "AircraftOut",
+        "type": "object"
+      },
+      "AircraftServiceable": {
+        "properties": {
+          "serviceable": {
+            "title": "Serviceable",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "serviceable",
+          "version"
+        ],
+        "title": "AircraftServiceable",
         "type": "object"
       },
       "Algorithm": {
@@ -415,6 +438,65 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "BusyCandidateOut": {
+        "properties": {
+          "contract_shifts": {
+            "title": "Contract Shifts",
+            "type": "integer"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/BusyReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "shifts_assigned": {
+            "title": "Shifts Assigned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name",
+          "shifts_assigned",
+          "contract_shifts",
+          "reasons"
+        ],
+        "title": "BusyCandidateOut",
+        "type": "object"
+      },
+      "BusyReasonOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "BusyReasonOut",
+        "type": "object"
+      },
       "CalendarOut": {
         "properties": {
           "absences": {
@@ -637,10 +719,18 @@
             },
             "title": "Candidates",
             "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/BusyCandidateOut"
+            },
+            "title": "Others",
+            "type": "array"
           }
         },
         "required": [
-          "candidates"
+          "candidates",
+          "others"
         ],
         "title": "CandidatesOut",
         "type": "object"
@@ -6696,6 +6786,95 @@
         "title": "SwapOut",
         "type": "object"
       },
+      "TodayOfficeOut": {
+        "properties": {
+          "duty_id": {
+            "title": "Duty Id",
+            "type": "integer"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "headcount": {
+            "title": "Headcount",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "duty_id",
+          "job_role",
+          "headcount",
+          "project_number",
+          "start_at",
+          "end_at",
+          "people"
+        ],
+        "title": "TodayOfficeOut",
+        "type": "object"
+      },
+      "TodayOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "office": {
+            "items": {
+              "$ref": "#/components/schemas/TodayOfficeOut"
+            },
+            "title": "Office",
+            "type": "array"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftOut"
+            },
+            "title": "Shifts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "published",
+          "shifts",
+          "office"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
       "ToolCertificationChange": {
         "additionalProperties": false,
         "properties": {
@@ -9029,6 +9208,75 @@
           }
         },
         "summary": "Retire Aircraft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}/serviceable": {
+      "post": {
+        "description": "Mark the aircraft fit to fly or not. For information: nothing is blocked.",
+        "operationId": "set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AircraftServiceable"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Aircraft Serviceable",
         "tags": [
           "managers"
         ]
@@ -13944,6 +14192,63 @@
           "sorties"
         ]
       },
+      "get": {
+        "description": "One record in full, for the logbook's edit form.",
+        "operationId": "read_sortie_sorties__sortie_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sortie_id",
+            "required": true,
+            "schema": {
+              "title": "Sortie Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Sortie",
+        "tags": [
+          "sorties"
+        ]
+      },
       "put": {
         "operationId": "change_sortie_sorties__sortie_id__put",
         "parameters": [
@@ -14013,7 +14318,7 @@
     },
     "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
       "get": {
-        "description": "Who the manager can talk to about a missing position, best first.",
+        "description": "Who the manager can talk to about a missing position: the free first, then the rest\nwho fit, with why each does not look free.",
         "operationId": "candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get",
         "parameters": [
           {
@@ -14402,6 +14707,56 @@
         "summary": "Volunteer For Swap",
         "tags": [
           "swaps"
+        ]
+      }
+    },
+    "/today": {
+      "get": {
+        "description": "Today's shifts with who is on them, and today's office work. A worker sees them only\nonce the week is published; a general manager always does.",
+        "operationId": "get_today_today_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Today",
+        "tags": [
+          "roster"
         ]
       }
     },

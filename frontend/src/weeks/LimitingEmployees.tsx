@@ -1,9 +1,10 @@
-import { Anchor, Loader, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Loader, Table, Text } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { api, unwrap } from "../api/client";
 import { ErrorNote } from "../layout/ErrorNote";
+import { TableCard } from "../layout/TableCard";
 import { weekSegment } from "./weekDates";
 
 /** The few people whose constraints block the most positions: where the week is tight. */
@@ -19,10 +20,10 @@ export function LimitingEmployees({ weekStart }: { weekStart: string }) {
   });
 
   return (
-    <Stack gap="xs">
-      <Title order={3} size="h4">
-        מי מגביל את האיוש
-      </Title>
+    <TableCard
+      title="מי מגביל את האיוש"
+      description="העובדים שהאילוצים שלהם חוסמים הכי הרבה עמדות השבוע: כדאי לפנות אליהם קודם ולבקש לפנות יום."
+    >
       <ErrorNote error={query.error} />
       {query.isLoading && <Loader size="sm" />}
       {query.data?.length === 0 && (
@@ -31,7 +32,7 @@ export function LimitingEmployees({ weekStart }: { weekStart: string }) {
         </Text>
       )}
       {!!query.data?.length && (
-        <Table withTableBorder>
+        <Table highlightOnHover withTableBorder striped>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>עובד</Table.Th>
@@ -59,6 +60,6 @@ export function LimitingEmployees({ weekStart }: { weekStart: string }) {
           </Table.Tbody>
         </Table>
       )}
-    </Stack>
+    </TableCard>
   );
 }

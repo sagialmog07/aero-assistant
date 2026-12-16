@@ -16,7 +16,14 @@ from app.api.people import auth
 from app.api.protection import RequestProtection
 from app.api.rostering import shifts
 from app.features.staffing_suggestions import install
-from app.models import Employee, EmployeeConstraint, PermissionRole, UserAccount
+from app.models import (
+    Absence,
+    ApprovalStatus,
+    Employee,
+    EmployeeConstraint,
+    PermissionRole,
+    UserAccount,
+)
 from tests.test_users_api import NEW_SHIFT, NOW, log_in, new_user
 
 pytestmark = pytest.mark.usefixtures("shift_car")
@@ -92,6 +99,16 @@ def names(office: TestClient, shift: dict[str, Any]) -> list[str]:
     return [person["first_name"] for person in suggested(office, shift)]
 
 
+def others(office: TestClient, shift: dict[str, Any]) -> list[tuple[str, list[tuple[str, str]]]]:
+    """Who fits but does not look free, each with (kind, text) of their reasons."""
+    response = office.get(lead_position(shift))
+    assert response.status_code == 200, response.json()
+    return [
+        (person["first_name"], [(r["kind"], r["text"]) for r in person["reasons"]])
+        for person in response.json()["others"]
+    ]
+
+
 def block(
     session: Session, account: UserAccount, start: datetime, end: datetime, *, counts: bool = True
 ) -> None:
@@ -115,17 +132,22 @@ def test_people_below_their_number_come_first(session: Session, office: TestClie
     operator(session, "some", shifts_per_week=1)
     operator(session, "many", shifts_per_week=5)
 
-    found = suggested(office, add_shift(office))
+    shift = add_shift(office)
+    found = suggested(office, shift)
 
-    assert [p["first_name"] for p in found] == ["many", "some", "full"]
-    assert [p["below_wanted"] for p in found] == [True, True, False]
+    assert [p["first_name"] for p in found] == ["many", "some"]
+    assert [p["below_wanted"] for p in found] == [True, True]
+    # Already at the shifts of the contract (none): listed below, with the reason.
+    assert others(office, shift) == [("full", [("over_contract", "")])]
 
 
 def test_general_managers_are_never_suggested(session: Session, office: TestClient) -> None:
     operator(session, "fits")
     operator(session, "helper", permission_role=PermissionRole.MANAGER)
+    shift = add_shift(office)
 
-    assert names(office, add_shift(office)) == ["fits"]
+    assert names(office, shift) == ["fits"]
+    assert others(office, shift) == []
 
 
 @pytest.mark.parametrize(
@@ -147,8 +169,10 @@ def test_people_who_may_not_fill_it_are_never_suggested(
 ) -> None:
     operator(session, "fits")
     operator(session, "unfit", **unfit)
+    shift = add_shift(office)
 
-    assert names(office, add_shift(office)) == ["fits"]
+    assert names(office, shift) == ["fits"]
+    assert others(office, shift) == []
 
 
 @pytest.mark.parametrize(
@@ -160,13 +184,14 @@ def test_people_who_may_not_fill_it_are_never_suggested(
         (END, END + timedelta(hours=2), ["dana"]),
     ],
 )
-def test_a_constraint_at_that_time_leaves_the_person_out(
+def test_a_constraint_at_that_time_moves_the_person_below_with_its_reason(
     session: Session, office: TestClient, start: datetime, end: datetime, listed: list[str]
 ) -> None:
     shift = add_shift(office)
     block(session, operator(session, "dana"), start, end)
 
     assert names(office, shift) == listed
+    assert others(office, shift) == ([] if listed else [("dana", [("constraint", "x")])])
 
 
 def test_a_constraint_that_was_not_sent_does_not_count(
@@ -199,7 +224,7 @@ def assign(office: TestClient, shift: dict[str, Any], account: UserAccount) -> N
     assert response.status_code in (200, 201), response.json()
 
 
-def test_an_overlapping_shift_leaves_out_and_short_rest_is_marked(
+def test_an_overlapping_shift_and_a_short_rest_are_listed_below(
     session: Session, office: TestClient
 ) -> None:
     dana = operator(session, "dana")
@@ -210,11 +235,43 @@ def test_an_overlapping_shift_leaves_out_and_short_rest_is_marked(
 
     assert names(office, add_shift(office, **hours_later(1))) == ["noa"]
 
-    soon_after = suggested(office, add_shift(office, **hours_later(length + 2)))
-    # Dana has more shifts left to give, but would not get full rest.
-    assert [(p["first_name"], p["short_break"]) for p in soon_after] == [
-        ("noa", False),
-        ("dana", True),
+    overlapping = add_shift(office, **hours_later(1))
+    assert others(office, overlapping) == [("dana", [("overlap", "")])]
+
+    soon_after = add_shift(office, **hours_later(length + 2))
+    # Dana has more shifts left to give, but would not get full rest: listed below.
+    assert names(office, soon_after) == ["noa"]
+    assert others(office, soon_after) == [("dana", [("short_rest", "")])]
+
+
+def test_an_absence_and_several_reasons_are_all_given_and_fewest_come_first(
+    session: Session, office: TestClient
+) -> None:
+    dana = operator(session, "dana", shifts_per_week=0)
+    noa = operator(session, "noa")
+    shift = add_shift(office)
+    block(session, dana, REPORT, END)
+    assert noa.employee_id is not None
+    boss = session.scalars(
+        select(Employee).where(Employee.permission_role == PermissionRole.MANAGER)
+    ).one()
+    session.add(
+        Absence(
+            employee_id=noa.employee_id,
+            start_at=REPORT - timedelta(days=1),
+            end_at=END + timedelta(days=1),
+            reason="חופשה",
+            status=ApprovalStatus.APPROVED,
+            decided_by_id=boss.id,
+            decided_at=NOW,
+        )
+    )
+    session.commit()
+
+    assert names(office, shift) == []
+    assert others(office, shift) == [
+        ("noa", [("absence", "חופשה")]),
+        ("dana", [("constraint", "x"), ("over_contract", "")]),
     ]
 
 

@@ -9,7 +9,8 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `AbsenceList.tsx` | The approved absences of a week. |
 | `AssignModal.tsx` | Two-step modal: pick a person, then confirm if there are warnings. |
 | `Cancellation.tsx` | A red tag on a cancelled shift; nothing on one that is held. |
-| `Candidates.tsx` | Who could fill a missing position, from the rules alone. |
+| `Candidates.tsx` | Who could fill a missing position, from the rules alone: the free first, then the rest with why. |
+| `candidatesQuery.ts` | Reads that list; tells whether the add-on is off. |
 | `ConstraintFormModal.tsx` | Form for adding or changing a constraint, for an employee or for a manager acting on one. |
 | `ConstraintList.tsx` | The week's constraints with their add, edit and delete dialogs, for one's own week and for a manager's view of an employee. |
 | `DraftCard.tsx` | One saved roster as it would be if applied now: how it compares, what it changes, and what has to be confirmed first. |
@@ -19,7 +20,7 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `NeededDays.tsx` | How hard each day of the week is to staff. |
 | `NotSubmitted.tsx` | Who has not sent their constraints for the week, and what that means for the roster. |
 | `LodgingControls.tsx` | "(לינה)" next to a name, and a manager's switch to give a person a paid room or take it back. |
-| `OfficeDuties.tsx` | Office work (אנשי משרד): requirements per day on the demand page, and the light orange box in the weekly plan with who is on each. |
+| `OfficeDuties.tsx` | Office work (עובדי משרד): requirements per day on the demand page, and the light orange box in the weekly plan with who is on each. |
 | `NoVehicleBadge.tsx` | Red when a shift has no vehicle, or a place for one that was never chosen. |
 | `OptionCard.tsx` | One possible roster: how it compares, and whom it would place. |
 | `PreferenceBadges.tsx` | The preferred days of a week, each removable where the viewer may. |

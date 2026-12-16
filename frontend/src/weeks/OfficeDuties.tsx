@@ -105,7 +105,7 @@ export function OfficeDemandDay({ weekStart, day }: { weekStart: string; day: Da
                 {dutyTitle(duty)}
               </Text>
               <Text size="xs" c="dimmed">
-                {duty.headcount} {duty.headcount === 1 ? "איש משרד" : "אנשי משרד"} · שובצו{" "}
+                {duty.headcount} {duty.headcount === 1 ? "איש משרד" : "עובדי משרד"} · שובצו{" "}
                 {duty.people.length}
               </Text>
             </Stack>
@@ -277,7 +277,7 @@ export function OfficePlanBox({
   return (
     <Card withBorder p="sm" mt="xs" style={{ borderColor: OFFICE_BORDER }} data-testid="office-box">
       <Text size="sm" fw={700} mb="xs">
-        אנשי משרד
+        עובדי משרד
       </Text>
       <Stack gap="xs">
         {duties.map((duty) => (

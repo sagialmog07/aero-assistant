@@ -22,6 +22,7 @@ from app.models import (
     ShiftDemand,
 )
 from app.services import audit
+from app.services.messaging.notifications import notify
 from app.services.people.permissions import require_manager
 from app.services.planning import shortfalls
 from app.services.planning.weeks import require_week_start
@@ -75,6 +76,16 @@ def publish_week(session: Session, manager: Employee, week_start: date) -> Roste
             roster=week_copy(session, week_start),
         )
     )
+    if publication.version == 1:
+        # The week's first publication tells everyone that the roster is out. Later
+        # versions tell only the people a change concerns (`roster_notices`). The upsert
+        # above takes turns on the week's row, so only one of two presses at once is first.
+        notify(
+            session,
+            everyone_but(session, manager.id),
+            "week_published",
+            {"week_start": week_start.isoformat()},
+        )
     audit.record(
         session,
         audit.Action.ROSTER_PUBLISHED,
@@ -85,6 +96,15 @@ def publish_week(session: Session, manager: Employee, week_start: date) -> Roste
     )
     session.flush()
     return publication
+
+
+def everyone_but(session: Session, employee_id: int) -> list[int]:
+    """Everyone who has not left, apart from one person."""
+    return list(
+        session.scalars(
+            select(Employee.id).where(Employee.deactivated_at.is_(None), Employee.id != employee_id)
+        )
+    )
 
 
 def plan_copy(session: Session, manager: Employee, week_start: date) -> list[dict[str, Any]]:

@@ -54,6 +54,19 @@ function page() {
 afterEach(() => localStorage.clear());
 
 describe("the published week for employees", () => {
+  it("keeps the top bar the same width in both views, so it does not jump", async () => {
+    page();
+    const bar = (await screen.findByRole("radiogroup", { name: "תצוגה" })).closest("[data-bar]");
+    expect(bar).not.toBeNull();
+    const width = (bar as HTMLElement).style.maxWidth;
+
+    await userEvent.click(screen.getByText("עמודות"));
+
+    const after = screen.getByRole("radiogroup", { name: "תצוגה" }).closest("[data-bar]");
+    expect((after as HTMLElement).style.maxWidth).toBe(width);
+    expect(width).not.toBe("");
+  });
+
   it("lists vehicles, project and notes", async () => {
     page();
 

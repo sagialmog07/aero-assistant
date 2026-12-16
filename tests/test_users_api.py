@@ -200,6 +200,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/tools/{tool}/restore?version=1", None),
     ("POST", "/aircraft", {"tool_id": 1, "tail_number": "4X-NEW"}),
     ("PUT", "/aircraft/{aircraft_id}", {"tool_id": 1, "tail_number": "4X-NEW", "version": 1}),
+    ("POST", "/aircraft/{aircraft_id}/serviceable", {"serviceable": False, "version": 1}),
     ("POST", "/aircraft/{aircraft_id}/retire?version=1", None),
     ("POST", "/aircraft/{aircraft_id}/restore?version=1", None),
     ("GET", "/tools/{tool}/certifications", None),

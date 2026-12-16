@@ -74,6 +74,7 @@ const ACTION_LABEL: Record<string, string> = {
   aircraft_changed: "שינוי מטוס",
   aircraft_retired: "הוצאת מטוס משימוש",
   aircraft_restored: "החזרת מטוס לשימוש",
+  aircraft_serviceable: "שינוי מצב שמישות של מטוס",
   schedule_run: "הרצת שיבוץ",
   roster_published: "פרסום סידור",
   roster_assigned: "שיבוץ ידני",

@@ -669,3 +669,45 @@ def test_an_unknown_aircraft_has_no_logbook_and_a_logged_out_person_cannot_read_
     assert code(pilot.get("/aircraft/9999/logbook")) == (404, "not_found")
     with new_client() as stranger:
         assert stranger.get(f"/aircraft/{crew['aircraft'].id}/logbook").status_code == 401
+
+
+def test_every_flight_is_in_the_logbook_of_its_aircraft_and_moves_with_it(
+    session: Session, crew: dict[str, Any], pilot: TestClient
+) -> None:
+    other = Aircraft(tool_id=TOOL_2C, tail_number="4X-BBB")
+    session.add(other)
+    session.commit()
+    created = made(pilot.post("/sorties", json=body(crew)))
+
+    first = book(pilot, crew)
+    assert [flight["id"] for flight in first["flights"]] == [created["id"]]
+
+    # Correcting the aircraft moves the flight to the other book.
+    made(
+        pilot.put(
+            f"/sorties/{created['id']}",
+            json=body(crew, aircraft_id=other.id, version=created["version"]),
+        )
+    )
+    assert book(pilot, crew)["flights"] == []
+    moved = made(pilot.get(f"/aircraft/{other.id}/logbook"))
+    assert [flight["id"] for flight in moved["flights"]] == [created["id"]]
+
+    # Deleting it takes it out of the book.
+    assert pilot.delete(f"/sorties/{created['id']}").status_code == 204
+    assert made(pilot.get(f"/aircraft/{other.id}/logbook"))["flights"] == []
+
+
+def test_one_record_is_read_in_full_and_an_unknown_one_is_not_found(
+    crew: dict[str, Any], pilot: TestClient
+) -> None:
+    created = made(pilot.post("/sorties", json=body(crew)))
+
+    found = made(pilot.get(f"/sorties/{created['id']}"))
+
+    assert (found["id"], found["version"], found["aircraft_id"]) == (
+        created["id"],
+        created["version"],
+        crew["aircraft"].id,
+    )
+    assert code(pilot.get("/sorties/9999")) == (404, "not_found")

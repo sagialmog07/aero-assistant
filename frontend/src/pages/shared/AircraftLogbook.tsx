@@ -3,20 +3,22 @@ import {
   Button,
   Group,
   Loader,
+  Modal,
   Stack,
   Table,
   Tabs,
   Text,
   Title,
 } from "@mantine/core";
-import { IconPlane } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router";
 
+import { OrbiterPlaneIcon } from "../../brand/aircraft/icons";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
+import { SortieForm } from "./SortieForm";
 import { VehiclesPage } from "./VehiclesPage";
 
 type Flight = components["schemas"]["LogbookFlight"];
@@ -56,10 +58,26 @@ function Soon() {
   );
 }
 
+/** The form for one flight, loaded in full (the book shows only some of its fields). */
+function EditFlight({ sortieId, onClose }: { sortieId: number; onClose: () => void }) {
+  const sortie = useQuery({
+    queryKey: ["sortie", sortieId],
+    queryFn: () =>
+      unwrap(api.GET("/sorties/{sortie_id}", { params: { path: { sortie_id: sortieId } } })),
+    staleTime: 0,
+    gcTime: 0,
+  });
+  if (sortie.error) return <ErrorNote error={sortie.error} />;
+  if (!sortie.data) return <Loader size="sm" />;
+  return <SortieForm editing={sortie.data} onDone={onClose} onCancel={onClose} />;
+}
+
 /** A page of the logbook laid out like the paper one: four flights, one column each. */
 function FlightsTab({ aircraftId }: { aircraftId: number }) {
   // Empty for the newest page, which the server picks.
   const [asked, setAsked] = useState<number | undefined>(undefined);
+  // The flight being corrected, by its record number.
+  const [editing, setEditing] = useState<number | null>(null);
   const book = useQuery({
     queryKey: ["logbook", aircraftId, asked ?? "newest"],
     queryFn: () =>
@@ -78,6 +96,9 @@ function FlightsTab({ aircraftId }: { aircraftId: number }) {
 
   return (
     <Stack mt="md">
+      <Modal opened={editing !== null} onClose={() => setEditing(null)} title="עריכת טיסה" size="lg">
+        {editing !== null && <EditFlight sortieId={editing} onClose={() => setEditing(null)} />}
+      </Modal>
       <Table withTableBorder withColumnBorders aria-label="טיסות">
         <Table.Thead>
           <Table.Tr>
@@ -102,6 +123,25 @@ function FlightsTab({ aircraftId }: { aircraftId: number }) {
               ))}
             </Table.Tr>
           ))}
+          <Table.Tr>
+            <Table.Th scope="row" fw={500}>
+              עריכה
+            </Table.Th>
+            {Array.from({ length: FLIGHTS_PER_PAGE }, (_, index) => (
+              <Table.Td key={index} ta="center" style={{ borderInlineStart: ORANGE_LINE }}>
+                {flights[index] !== undefined && (
+                  <Button
+                    size="compact-sm"
+                    variant="default"
+                    aria-label={`ערוך טיסה ${(page - 1) * FLIGHTS_PER_PAGE + index + 1}`}
+                    onClick={() => setEditing(flights[index]?.id ?? null)}
+                  >
+                    עריכה
+                  </Button>
+                )}
+              </Table.Td>
+            ))}
+          </Table.Tr>
         </Table.Tbody>
       </Table>
 
@@ -156,7 +196,7 @@ export function AircraftLogbookPage() {
       {aircraft.data && (
         <>
           <Group gap="sm">
-            <IconPlane aria-hidden size={24} color="var(--mantine-color-orange-6)" />
+            <OrbiterPlaneIcon />
             <Title order={2}>
               ספר מטוס {aircraft.data.tool_name} -{" "}
               <span dir="ltr">{aircraft.data.tail_number}</span>

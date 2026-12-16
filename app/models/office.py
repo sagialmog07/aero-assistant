@@ -22,7 +22,7 @@ OFFICE_SHIFT_OVERLAP_CONSTRAINT = "ex_office_shift_no_overlap"
 
 
 class OfficeDuty(Base):
-    """Office work the department needs on one day (אנשי משרד): a role, a number of people
+    """Office work the department needs on one day (עובדי משרד): a role, a number of people
     and hours, 09:00 to 18:00 unless the manager changed them (D39).
 
     It is staffed by hand like a shift, but it is not a shift: it has no tool, site or
