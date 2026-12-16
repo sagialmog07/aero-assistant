@@ -98,7 +98,7 @@ export function ProfilePage() {
           </Text>
         </Card>
       )}
-      <Button component={Link} to="/change-password" variant="light" w="fit-content">
+      <Button component={Link} viewTransition to="/change-password" variant="light" w="fit-content">
         החלפת סיסמה
       </Button>
       <MyDevices />

@@ -128,6 +128,7 @@ export function WeekConstraintsPage() {
                   onClick={() =>
                     navigate(
                       `/weeks/${weekSegment(weekStart)}/constraints/${emp.employee_id}`,
+                      { viewTransition: true },
                     )
                   }
                 >

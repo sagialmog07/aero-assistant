@@ -63,7 +63,7 @@ function PublishedWeeks({ manager }: { manager: boolean }) {
           placeholder="בחרו תאריך"
           valueFormat="DD/MM/YYYY"
           maw={260}
-          onChange={(date) => date && navigate(`/weeks/${weekSegment(weekOf(date))}/plan`)}
+          onChange={(date) => date && navigate(`/weeks/${weekSegment(weekOf(date))}/plan`, { viewTransition: true })}
         />
       )}
       <ErrorNote error={weeks.error} />
@@ -89,6 +89,7 @@ function PublishedWeeks({ manager }: { manager: boolean }) {
               <Group gap="xs">
                 <Button
                   component={Link}
+                  viewTransition
                   to={`/weeks/${segment}/${manager ? "plan" : "roster"}`}
                   size="compact-sm"
                   variant="light"
@@ -97,6 +98,7 @@ function PublishedWeeks({ manager }: { manager: boolean }) {
                 </Button>
                 <Button
                   component={Link}
+                  viewTransition
                   to={manager ? `/weeks/${segment}/constraints` : `/me/weeks/${segment}`}
                   size="compact-sm"
                   variant="subtle"

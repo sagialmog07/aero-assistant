@@ -49,7 +49,7 @@ function ManagerHome() {
     <Stack>
       <Group justify="space-between">
         <Title order={3}>שבוע נוכחי: {formatWeekRange(week)}</Title>
-        <Button component={Link} to="/weeks/current/plan" variant="light" size="compact-sm">
+        <Button component={Link} viewTransition to="/weeks/current/plan" variant="light" size="compact-sm">
           לתכנון השבוע
         </Button>
       </Group>
@@ -64,6 +64,7 @@ function ManagerHome() {
             size="lg"
             variant="light"
             component={Link}
+            viewTransition
             to="/weeks/next/constraints"
             style={{ cursor: "pointer" }}
           >
@@ -119,10 +120,10 @@ function WorkerHome() {
         </Card>
       ))}
       <Group gap="xs">
-        <Button component={Link} to="/weeks/current/roster" variant="light" size="compact-sm">
+        <Button component={Link} viewTransition to="/weeks/current/roster" variant="light" size="compact-sm">
           הסידור של השבוע
         </Button>
-        <Button component={Link} to="/me/weeks/next" variant="subtle" size="compact-sm">
+        <Button component={Link} viewTransition to="/me/weeks/next" variant="subtle" size="compact-sm">
           האילוצים לשבוע הבא
         </Button>
       </Group>
