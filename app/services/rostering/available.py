@@ -8,7 +8,12 @@ The same facts the scheduler uses (`app/services/planning/scheduling.py`), so th
 disagree about who is free: role, certification and lead flag, no overlapping shift, no
 constraint or approved absence then, not deactivated. General managers are never
 suggested (`may_be_suggested`). People who fit but have a constraint
-are left out.
+are left out of the free list.
+
+For a missing position the manager also sees everyone else who fits, each with why they
+do not look free: a constraint or absence (with its reason), another shift or office work
+at that time, too little rest, or already at the shifts of their contract. The manager may
+ring them anyway; assigning still goes through the usual checks.
 
 Nothing is assigned here. The manager talks to the person and assigns as usual.
 """
@@ -18,7 +23,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app import local_time
-from app.models import Employee, RosterSlot, ShiftDemand
+from app.models import Absence, Employee, RosterSlot, ShiftDemand
 from app.scheduler.problem import Period, Person
 from app.scheduler.rules import qualifies, rested
 from app.services.people.permissions import require_manager
@@ -28,7 +33,11 @@ from app.services.planning.scheduling import (
     may_be_suggested,
     schedulable_people,
 )
-from app.services.rostering.assignments import CancelledShiftError, SlotTakenError
+from app.services.rostering.assignments import (
+    CancelledShiftError,
+    SlotTakenError,
+    find_conflicts_between,
+)
 
 
 @dataclass(frozen=True)
@@ -61,12 +70,38 @@ def _order(candidate: Candidate) -> tuple[bool, bool, bool, int, str, str, int]:
     )
 
 
+@dataclass(frozen=True)
+class Reason:
+    # "constraint", "absence", "overlap", "short_rest" or "over_contract".
+    kind: str
+    # The constraint's or absence's reason, as the person wrote it; empty for the others.
+    text: str = ""
+
+
+@dataclass(frozen=True)
+class Unavailable:
+    """Fits the position, but does not look free: the manager may still ring them."""
+
+    employee: Employee
+    assigned: int
+    contract: int
+    reasons: tuple[Reason, ...]
+
+
+@dataclass(frozen=True)
+class Choice:
+    free: list[Candidate]
+    others: list[Unavailable]
+
+
 def find_candidates(
     session: Session, manager: Employee, shift: ShiftDemand, slot: RosterSlot
-) -> list[Candidate]:
-    """`slot` is a position of `shift` that nobody fills."""
+) -> Choice:
+    """`slot` is a position of `shift` that nobody fills. Everyone who fits it, in two lists:
+    free with nothing against them (best first), then the others with their reasons.
+    """
     require_manager(manager)
-    return _Pool(session, shift).for_slot(slot)
+    return _Pool(session, shift).choice(slot)
 
 
 def free_for_shift(
@@ -90,6 +125,7 @@ class _Pool:
         self.shift = shift
         self.day = shift.report_at.astimezone(local_time.LOCAL_ZONE).date()
         week_start = local_time.week_start_of(self.day)
+        self.session = session
         employees = schedulable_people(session, lock=False)
         self.held = assignments_around(session, week_start, [shift])
         self.by_id = {employee.id: employee for employee in employees}
@@ -121,3 +157,55 @@ class _Pool:
             and may_be_suggested(self.by_id[person.id])
         ]
         return sorted(found, key=_order)
+
+    def choice(self, slot: RosterSlot) -> Choice:
+        if any(assignment.roster_slot_id == slot.id for assignment in self.held):
+            raise SlotTakenError
+        free: list[Candidate] = []
+        others: list[Unavailable] = []
+        for person in self.people:
+            employee = self.by_id[person.id]
+            if not (
+                qualifies(person, slot.job_role.value, self.shift.tool_id, lead=slot.position == 1)
+                and may_be_suggested(employee)
+            ):
+                continue
+            reasons = self._reasons(person, employee)
+            if reasons:
+                others.append(Unavailable(employee, person.already, person.contract, reasons))
+            else:
+                free.append(
+                    Candidate(
+                        employee=employee,
+                        assigned=person.already,
+                        wanted=person.cap,
+                        preferred_day=self.day in person.preferred_days,
+                        short_break=False,
+                    )
+                )
+        others.sort(
+            key=lambda o: (
+                len(o.reasons),
+                o.employee.first_name,
+                o.employee.last_name,
+                o.employee.id,
+            )
+        )
+        return Choice(sorted(free, key=_order), others)
+
+    def _reasons(self, person: Person, employee: Employee) -> tuple[Reason, ...]:
+        found: list[Reason] = []
+        if any(self.wanted_time.overlaps(period) for period in person.busy):
+            # Read only for the few who have one: the reason is not in the scheduler's view.
+            for entry in find_conflicts_between(
+                self.session, employee, self.shift.report_at, self.shift.end_at
+            ):
+                kind = "absence" if isinstance(entry, Absence) else "constraint"
+                found.append(Reason(kind, entry.reason))
+        if any(self.wanted_time.overlaps(period) for period in person.booked):
+            found.append(Reason("overlap"))
+        elif not all(rested(self.wanted_time, other) for other in person.booked):
+            found.append(Reason("short_rest"))
+        if person.already >= person.contract:
+            found.append(Reason("over_contract"))
+        return tuple(found)

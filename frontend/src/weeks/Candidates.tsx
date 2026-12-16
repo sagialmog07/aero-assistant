@@ -1,52 +1,62 @@
 /**
- * Staffing suggestions (an optional feature): who to talk to about a missing position.
- * When the feature is off on the server, the request does not exist and nothing is shown.
+ * Staffing suggestions (an optional feature): everyone who fits a missing position.
+ * First those who are free, then those who are not, each with why, so the coordinator can
+ * ring them. Pressing any name assigns through the usual checks and confirmations.
  */
 import { Badge, Button, Group, ScrollArea, Stack, Text } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
 
-import { api, isProblem, unwrap } from "../api/client";
-import { ErrorNote } from "../layout/ErrorNote";
+import type { components } from "../api/schema";
+
+type Found = components["schemas"]["CandidatesOut"];
+type Reason = components["schemas"]["BusyReasonOut"];
+
+/** The reason in a few words, as the coordinator reads it next to the name. */
+function reasonText(reason: Reason): string {
+  switch (reason.kind) {
+    case "constraint":
+      return reason.text;
+    case "absence":
+      return `היעדרות: ${reason.text}`;
+    case "overlap":
+      return "בהתנגשות עם משמרת אחרת";
+    case "short_rest":
+      return "לא מספיק זמן מנוחה";
+    case "over_contract":
+      return "מעל כמות המשמרות בחוזה";
+    default:
+      return reason.kind;
+  }
+}
 
 export function Candidates({
-  shiftId,
-  slotId,
+  found,
+  search,
   onPick,
   pendingId,
 }: {
-  shiftId: number;
-  slotId: number;
+  found: Found;
+  search: string;
   onPick: (employeeId: number) => void;
   pendingId: number | undefined;
 }) {
-  const found = useQuery({
-    queryKey: ["candidates", shiftId, slotId],
-    queryFn: () =>
-      unwrap(
-        api.GET("/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}", {
-          params: { path: { shift_id: shiftId, slot_id: slotId } },
-        }),
-      ),
-    retry: false,
-  });
-
-  if (isProblem(found.error, "not_found")) return null;
-  if (found.error) return <ErrorNote error={found.error} />;
-  if (!found.data) return null;
+  const matches = (person: { first_name: string; last_name: string }) =>
+    `${person.first_name} ${person.last_name}`.toLowerCase().includes(search.toLowerCase());
+  const free = found.candidates.filter(matches);
+  const others = found.others.filter(matches);
 
   return (
-    <Stack gap={4} component="section" aria-label="עם מי כדאי לדבר">
-      <Text size="sm" fw={600}>
-        עם מי כדאי לדבר
-      </Text>
-      {found.data.candidates.length === 0 && (
-        <Text size="sm" c="dimmed">
-          אין עובד מתאים ופנוי
-        </Text>
-      )}
-      <ScrollArea.Autosize mah={200}>
-        <Stack gap={4}>
-          {found.data.candidates.map((person) => (
+    <ScrollArea.Autosize mah={420}>
+      <Stack gap="sm">
+        <Stack gap={4} component="section" aria-label="יכולים לשבץ">
+          <Text size="sm" fw={600}>
+            יכולים לשבץ
+          </Text>
+          {free.length === 0 && (
+            <Text size="sm" c="dimmed">
+              אין עובד מתאים ופנוי
+            </Text>
+          )}
+          {free.map((person) => (
             <Button
               key={person.employee_id}
               variant="light"
@@ -57,14 +67,7 @@ export function Candidates({
               loading={pendingId === person.employee_id}
               onClick={() => onPick(person.employee_id)}
               rightSection={
-                <Group gap={4}>
-                  {person.preferred_day && <Badge size="xs">יום מועדף</Badge>}
-                  {person.short_break && (
-                    <Badge size="xs" color="yellow">
-                      מנוחה קצרה
-                    </Badge>
-                  )}
-                </Group>
+                person.preferred_day ? <Badge size="xs">יום מועדף</Badge> : undefined
               }
             >
               {person.first_name} {person.last_name} · {person.shifts_assigned} מתוך{" "}
@@ -72,10 +75,37 @@ export function Candidates({
             </Button>
           ))}
         </Stack>
-      </ScrollArea.Autosize>
-      <Text size="sm" fw={600} mt="xs">
-        כל העובדים
-      </Text>
-    </Stack>
+
+        {others.length > 0 && (
+          <Stack gap={4} component="section" aria-label="לא פנויים">
+            <Text size="sm" fw={600}>
+              לא פנויים — כדאי להתקשר
+            </Text>
+            {others.map((person) => (
+              <Button
+                key={person.employee_id}
+                variant="subtle"
+                color="gray"
+                justify="space-between"
+                fullWidth
+                h="auto"
+                py={6}
+                loading={pendingId === person.employee_id}
+                onClick={() => onPick(person.employee_id)}
+              >
+                <Group gap={6} wrap="wrap">
+                  <Text size="sm" fw={500} c="var(--mantine-color-text)">
+                    {person.first_name} {person.last_name}
+                  </Text>
+                  <Text size="sm" c="dimmed">
+                    — {person.reasons.map(reasonText).join(" · ")}
+                  </Text>
+                </Group>
+              </Button>
+            ))}
+          </Stack>
+        )}
+      </Stack>
+    </ScrollArea.Autosize>
   );
 }
