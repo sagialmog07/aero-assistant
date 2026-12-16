@@ -1,4 +1,4 @@
-"""Office work (אנשי משרד): what the department needs done at a desk on a day, and who does it.
+"""Office work (עובדי משרד): what the department needs done at a desk on a day, and who does it.
 General managers only. Staffed by hand: the automatic run does not fill these posts, it only
 treats them as busy time (D39).
 

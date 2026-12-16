@@ -178,6 +178,8 @@ export function WeekPlanPage() {
   return (
     // The columns need the whole width.
     <Stack maw={view === "columns" ? undefined : 900} miw={0}>
+      {/* The bar keeps one width in both views, so switching does not move it. */}
+      <Stack maw={900} w="100%" gap="md" data-bar>
       <Group justify="space-between" wrap="nowrap">
         <Stack gap={4}>
           <Title order={2}>תכנון שבועי — {formatWeekRange(weekStart)}</Title>
@@ -212,6 +214,7 @@ export function WeekPlanPage() {
           </Button>
         </Group>
       </Group>
+      </Stack>
       {past && (
         <Alert variant="light" color="gray">
           שבוע שהסתיים: לצפייה בלבד
