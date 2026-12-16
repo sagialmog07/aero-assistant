@@ -219,7 +219,7 @@ function RecapBody({ recap }: { recap: Recap }) {
           rows={recap.office.map((o) => [
             dayText(o.day),
             ROLE[o.job_role] ?? o.job_role,
-            `${clock(o.start_at)}–${clock(o.end_at)}`,
+            <span key="hours" dir="ltr">{clock(o.start_at)}–{clock(o.end_at)}</span>,
             o.project_number ?? "",
             `${o.people.join(", ") || "—"} (${o.people.length}/${o.headcount})`,
           ])}

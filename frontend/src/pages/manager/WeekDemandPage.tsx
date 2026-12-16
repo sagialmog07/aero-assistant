@@ -219,7 +219,7 @@ function ShiftCard({
         <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
           <Group gap="xs" wrap="wrap">
             <Text fw={600} size="sm">
-              {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
+              <span dir="ltr">{formatTime(shift.report_at)}–{formatTime(shift.end_at)}</span>
             </Text>
             <Badge size="sm" variant="light">
               {shift.tool_name}

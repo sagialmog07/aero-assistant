@@ -77,7 +77,7 @@ export function ConstraintList({
               <Group justify="space-between" wrap="nowrap">
                 <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
                   <Text size="sm" fw={500}>
-                    {formatMoment(c.start_at)} – {formatMoment(c.end_at)}
+                    <span dir="ltr">{formatMoment(c.start_at)} – {formatMoment(c.end_at)}</span>
                   </Text>
                   <Text size="sm">{c.reason}</Text>
                   {c.details && (

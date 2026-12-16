@@ -68,7 +68,8 @@ describe("office work on the demand page", () => {
     await waitFor(() => expect(sent.some((r) => r.method === "POST")).toBe(true));
     const posted = sent.find((r) => r.method === "POST")!.body as Record<string, unknown>;
     expect(posted).toMatchObject({ job_role: "technician", headcount: 1, project_number: "P-12" });
-    expect(await screen.findByText(/טכנאי · 09:00–18:00 · פרויקט P-12/)).toBeInTheDocument();
+    expect(await screen.findByText("09:00–18:00")).toBeInTheDocument();
+    expect(screen.getByText(/פרויקט P-12/)).toBeInTheDocument();
   });
 
   it("uses the new name for the page", async () => {

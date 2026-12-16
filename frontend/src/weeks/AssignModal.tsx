@@ -280,7 +280,7 @@ function ConfirmAssignModal({
               {state.conflicts.map((c, i) => (
                 <Text key={i} size="sm">
                   {c.kind === "absence" ? "היעדרות" : "אילוץ"} —{" "}
-                  {c.reason}: {formatDateTime(c.start_at)} – {formatDateTime(c.end_at)}
+                  {c.reason}: <span dir="ltr">{formatDateTime(c.start_at)} – {formatDateTime(c.end_at)}</span>
                 </Text>
               ))}
             </Stack>
