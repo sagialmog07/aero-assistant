@@ -19,6 +19,8 @@ import { messageFor } from "../api/messages";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../lib/dates";
 import { Candidates } from "./Candidates";
+import { useCandidates } from "./candidatesQuery";
+import { ErrorNote } from "../layout/ErrorNote";
 import { useAllUsers } from "./usersQuery";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -88,6 +90,7 @@ function PickPersonModal({
   const [assignError, setAssignError] = useState<Error | null>(null);
 
   const usersQuery = useAllUsers();
+  const found = useCandidates(shift.id, slot.slot_id);
 
   const queryClient = useQueryClient();
   const assignMutation = useMutation({
@@ -143,6 +146,8 @@ function PickPersonModal({
           u.username.toLowerCase().includes(search.toLowerCase())),
     ) ?? [];
 
+  const showEveryone = found.off || (found.isError && !found.data);
+
   return (
     <Modal
       opened
@@ -151,27 +156,33 @@ function PickPersonModal({
       size="md"
     >
       <Stack>
-        <Candidates
-          shiftId={shift.id}
-          slotId={slot.slot_id}
-          pendingId={assignMutation.isPending ? assignMutation.variables : undefined}
-          onPick={(employeeId) => {
-            setAssignError(null);
-            assignMutation.mutate(employeeId);
-          }}
-        />
         <TextInput
           placeholder="חיפוש לפי שם..."
           leftSection={<IconSearch size={16} />}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {usersQuery.isLoading && <Loader size="sm" mx="auto" />}
+        {found.error && !found.off && <ErrorNote error={found.error} />}
+        {found.data && (
+          <Candidates
+            found={found.data}
+            search={search}
+            pendingId={assignMutation.isPending ? assignMutation.variables : undefined}
+            onPick={(employeeId) => {
+              setAssignError(null);
+              assignMutation.mutate(employeeId);
+            }}
+          />
+        )}
+        {found.isLoading && <Loader size="sm" mx="auto" />}
         {assignError && (
           <Alert color="red" icon={<IconAlertTriangle size={16} />}>
             {messageFor(assignError)}
           </Alert>
         )}
+        {/* Without the add-on (or if it failed), choose from everyone, as before. */}
+        {showEveryone && usersQuery.isLoading && <Loader size="sm" mx="auto" />}
+        {showEveryone && (
         <ScrollArea h={320}>
           <Stack gap={4}>
             {filtered.map((u) => (
@@ -204,6 +215,7 @@ function PickPersonModal({
             )}
           </Stack>
         </ScrollArea>
+        )}
       </Stack>
     </Modal>
   );

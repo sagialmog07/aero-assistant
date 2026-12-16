@@ -415,6 +415,65 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "BusyCandidateOut": {
+        "properties": {
+          "contract_shifts": {
+            "title": "Contract Shifts",
+            "type": "integer"
+          },
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/BusyReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "shifts_assigned": {
+            "title": "Shifts Assigned",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id",
+          "first_name",
+          "last_name",
+          "shifts_assigned",
+          "contract_shifts",
+          "reasons"
+        ],
+        "title": "BusyCandidateOut",
+        "type": "object"
+      },
+      "BusyReasonOut": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "BusyReasonOut",
+        "type": "object"
+      },
       "CalendarOut": {
         "properties": {
           "absences": {
@@ -637,10 +696,18 @@
             },
             "title": "Candidates",
             "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/BusyCandidateOut"
+            },
+            "title": "Others",
+            "type": "array"
           }
         },
         "required": [
-          "candidates"
+          "candidates",
+          "others"
         ],
         "title": "CandidatesOut",
         "type": "object"
@@ -14013,7 +14080,7 @@
     },
     "/staffing-suggestions/shifts/{shift_id}/positions/{slot_id}": {
       "get": {
-        "description": "Who the manager can talk to about a missing position, best first.",
+        "description": "Who the manager can talk to about a missing position: the free first, then the rest\nwho fit, with why each does not look free.",
         "operationId": "candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get",
         "parameters": [
           {

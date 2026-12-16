@@ -1628,7 +1628,8 @@ export interface paths {
         };
         /**
          * Candidates For Position
-         * @description Who the manager can talk to about a missing position, best first.
+         * @description Who the manager can talk to about a missing position: the free first, then the rest
+         *     who fit, with why each does not look free.
          */
         get: operations["candidates_for_position_staffing_suggestions_shifts__shift_id__positions__slot_id__get"];
         put?: never;
@@ -2720,6 +2721,28 @@ export interface components {
             /** Shift Id */
             shift_id: number;
         };
+        /** BusyCandidateOut */
+        BusyCandidateOut: {
+            /** Contract Shifts */
+            contract_shifts: number;
+            /** Employee Id */
+            employee_id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Reasons */
+            reasons: components["schemas"]["BusyReasonOut"][];
+            /** Shifts Assigned */
+            shifts_assigned: number;
+        };
+        /** BusyReasonOut */
+        BusyReasonOut: {
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+        };
         /** CalendarOut */
         CalendarOut: {
             /** Absences */
@@ -2808,6 +2831,8 @@ export interface components {
         CandidatesOut: {
             /** Candidates */
             candidates: components["schemas"]["CandidateOut"][];
+            /** Others */
+            others: components["schemas"]["BusyCandidateOut"][];
         };
         /**
          * CertificationIn

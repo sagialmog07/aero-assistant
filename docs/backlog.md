@@ -320,3 +320,4 @@ Done means:
 
 - [x] "אנשי משרד" renamed "עובדי משרד"; the plan's top bar keeps its place between list and columns; 2C dark orange and 3B light orange (only where the color was still the first one); the constraints page tables share one titled card (tested)
 - [x] The week's first publication tells everyone "יצאה שבועית", once, also when two managers press at the same moment (tested)
+- [x] Pressing "חסר" lists everyone who fits: the free first, then the rest with why (constraint title, another shift, short rest, over the contract), for the coordinator to ring (tested)
