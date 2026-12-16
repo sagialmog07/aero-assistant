@@ -252,6 +252,7 @@ Done means:
 - [x] A screen with the form's rubrics, a draft kept on the device, and a finished view
 - [x] The report downloads as a PDF with correct Hebrew, and can be shared from a phone
 - [x] Nothing about a report is sent to the server (tested)
+- [x] Two buttons: "סיום", and "סיום והורדת PDF" that also downloads at once (tested)
 
 ## 15. Weekly plan like the department's sheet
 
