@@ -96,6 +96,11 @@ class ChangedAircraft(AircraftFields):
     version: int
 
 
+class AircraftServiceable(BaseModel):
+    serviceable: bool
+    version: int
+
+
 # From the screens' requests in `api/vehicles.py`.
 
 VEHICLE_NAME_LENGTH = 100

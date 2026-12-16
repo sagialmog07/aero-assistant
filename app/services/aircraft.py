@@ -92,6 +92,25 @@ def restore(session: Session, manager: Employee, aircraft: Aircraft, *, version:
     _record(session, audit.Action.AIRCRAFT_RESTORED, manager, aircraft)
 
 
+def set_serviceable(
+    session: Session, manager: Employee, aircraft: Aircraft, serviceable: bool, *, version: int
+) -> None:
+    """Mark the aircraft fit to fly or not (information only). Audited."""
+    require_manager(manager)
+    _lock(session, aircraft, version)
+    if aircraft.serviceable == serviceable:
+        return
+    aircraft.serviceable = serviceable
+    session.flush()
+    _record(
+        session,
+        audit.Action.AIRCRAFT_SERVICEABLE,
+        manager,
+        aircraft,
+        after={"serviceable": serviceable},
+    )
+
+
 def require_in_use(session: Session, aircraft: Aircraft) -> None:
     """Refuse a retired aircraft, for a new choice of it (a sortie record, later).
 

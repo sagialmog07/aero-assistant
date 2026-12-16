@@ -9,5 +9,6 @@ The logo, flat and as a turning 3D solid, and the loader and screen transition b
 | `LogoScene.tsx` | The logo as a solid that turns and leans toward the pointer. |
 | `SpinningLogo.tsx` | Decides whether to draw the 3D logo: the browser can, and the person did not ask for less motion. |
 | `logoShape.ts` | The logo's geometry in one place, used by the flat SVG and the 3D model. |
+| `aircraft/` | The aircraft drawings (`icons.tsx`): Orbiter 2 (tool 2C) and Orbiter 3 (tool 3B), the small plane and take-off icons, and `AircraftIcon` that picks one by tool name. |
 | `brand.css` | Styles for the logo and loader. |
 | `transition.css` | The slide between screens when using the side menu. |

@@ -100,6 +100,10 @@
             "title": "Retired",
             "type": "boolean"
           },
+          "serviceable": {
+            "title": "Serviceable",
+            "type": "boolean"
+          },
           "tail_number": {
             "title": "Tail Number",
             "type": "string"
@@ -128,9 +132,28 @@
           "tool_name",
           "tool_color",
           "tail_number",
-          "retired"
+          "retired",
+          "serviceable"
         ],
         "title": "AircraftOut",
+        "type": "object"
+      },
+      "AircraftServiceable": {
+        "properties": {
+          "serviceable": {
+            "title": "Serviceable",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "serviceable",
+          "version"
+        ],
+        "title": "AircraftServiceable",
         "type": "object"
       },
       "Algorithm": {
@@ -9185,6 +9208,75 @@
           }
         },
         "summary": "Retire Aircraft",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}/serviceable": {
+      "post": {
+        "description": "Mark the aircraft fit to fly or not. For information: nothing is blocked.",
+        "operationId": "set_aircraft_serviceable_aircraft__aircraft_id__serviceable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AircraftServiceable"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AircraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Aircraft Serviceable",
         "tags": [
           "managers"
         ]
