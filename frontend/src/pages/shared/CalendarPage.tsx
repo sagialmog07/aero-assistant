@@ -401,7 +401,7 @@ export function CalendarPage() {
         </Tabs.List>
 
         <Tabs.Panel value="month" pt="md">
-          <MonthView renderEntry={renderEntry} />
+          <MonthView renderEntry={renderEntry} recap={manager} />
         </Tabs.Panel>
 
         <Tabs.Panel value="upcoming" pt="md">
