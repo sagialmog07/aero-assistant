@@ -12,7 +12,7 @@ export function AbsenceList({ absences }: { absences: components["schemas"]["Wee
       {absences.map((a) => (
         <Card key={a.id} withBorder p="sm">
           <Text size="sm">
-            {formatMoment(a.start_at)} – {formatMoment(a.end_at)}
+            <span dir="ltr">{formatMoment(a.start_at)} – {formatMoment(a.end_at)}</span>
           </Text>
           <Text size="xs" c="dimmed">
             {a.reason}

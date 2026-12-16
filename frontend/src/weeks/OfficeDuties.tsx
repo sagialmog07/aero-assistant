@@ -15,7 +15,7 @@ import {
 } from "@mantine/core";
 import { IconPlus, IconTrash, IconUserPlus, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { api, isProblem, unwrap } from "../api/client";
 import { messageFor } from "../api/messages";
@@ -58,9 +58,17 @@ function clock(moment: string): string {
   });
 }
 
-function dutyTitle(duty: Duty): string {
+function dutyTitle(duty: Duty): ReactNode {
   const project = duty.project_number ? ` · פרויקט ${duty.project_number}` : "";
-  return `${ROLE[duty.job_role]} · ${clock(duty.start_at)}–${clock(duty.end_at)}${project}`;
+  return (
+    <>
+      {ROLE[duty.job_role]} ·{" "}
+      <span dir="ltr">
+        {clock(duty.start_at)}–{clock(duty.end_at)}
+      </span>
+      {project}
+    </>
+  );
 }
 
 function useRefresh(weekStart: string) {
@@ -402,7 +410,7 @@ function OfficePickModal({
   const here = new Set(duty.people.map((person) => person.employee_id));
 
   return (
-    <Modal opened onClose={onClose} title={`שיבוץ לדרישת משרד: ${dutyTitle(duty)}`}>
+    <Modal opened onClose={onClose} title={<>שיבוץ לדרישת משרד: {dutyTitle(duty)}</>}>
       <Stack>
         {warning && (
           <Alert color="orange" title={`${warning.name} לא פנוי/ה`}>

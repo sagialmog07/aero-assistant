@@ -371,7 +371,7 @@ export function SortiesPage() {
                   </Text>
                   <Text size="sm">משמרת {sortie.shift_id}</Text>
                   <Text size="sm" c="dimmed">
-                    {formatTime(sortie.takeoff_at)} – {formatTime(sortie.landing_at)} (
+                    <span dir="ltr">{formatTime(sortie.takeoff_at)} – {formatTime(sortie.landing_at)}</span> (
                     {formatMinutes(sortie.minutes)})
                   </Text>
                 </Group>

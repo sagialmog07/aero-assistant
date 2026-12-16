@@ -246,7 +246,7 @@ function EntryCard({
             )}
           </Group>
           <Text size="xs" c="dimmed">
-            {formatDT(entry.start_at)} – {formatDT(entry.end_at)}
+            <span dir="ltr">{formatDT(entry.start_at)} – {formatDT(entry.end_at)}</span>
           </Text>
           {entry.kind === "event" && entry.description && (
             <Text size="xs" c="dimmed">{entry.description}</Text>
@@ -427,7 +427,7 @@ export function CalendarPage() {
                     <Stack gap={2} style={{ flex: 1 }}>
                       <Text size="sm" fw={600}>{a.employee_name}</Text>
                       <Text size="xs" c="dimmed">
-                        {formatDT(a.start_at)} – {formatDT(a.end_at)}
+                        <span dir="ltr">{formatDT(a.start_at)} – {formatDT(a.end_at)}</span>
                       </Text>
                       <Text size="xs" c="dimmed">{a.reason}</Text>
                     </Stack>

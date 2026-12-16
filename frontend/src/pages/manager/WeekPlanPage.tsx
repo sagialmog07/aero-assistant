@@ -396,7 +396,7 @@ function ShiftPlanCard({
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
           <Text fw={600} size="sm">
-            {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
+            <span dir="ltr">{formatTime(shift.report_at)}–{formatTime(shift.end_at)}</span>
           </Text>
           <Badge size="sm" variant="light">
             {shift.tool_name}
