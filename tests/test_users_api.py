@@ -182,6 +182,7 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/weeks/{week}/status", None),
     ("GET", "/weeks/{week}/limiting-employees", None),
     ("GET", "/weeks/{week}/office-duties", None),
+    ("GET", "/weeks/{week}/recap", None),
     ("POST", "/office-duties", OFFICE_DUTY),
     ("PUT", "/office-duties/{duty}", OFFICE_DUTY | {"version": 1}),
     ("DELETE", "/office-duties/{duty}?version=1", None),

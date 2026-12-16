@@ -501,6 +501,54 @@
         "title": "CancellationOut",
         "type": "object"
       },
+      "CancelledShift": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shift_id",
+          "day",
+          "tool_name",
+          "kind",
+          "note"
+        ],
+        "title": "CancelledShift",
+        "type": "object"
+      },
       "CancelledWorkerOut": {
         "properties": {
           "employee_id": {
@@ -2398,6 +2446,30 @@
         "title": "LodgingChange",
         "type": "object"
       },
+      "LodgingEntry": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "employee_name": {
+            "title": "Employee Name",
+            "type": "string"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_name",
+          "day",
+          "site"
+        ],
+        "title": "LodgingEntry",
+        "type": "object"
+      },
       "LogEntry": {
         "properties": {
           "action": {
@@ -3644,6 +3716,61 @@
         "title": "OfficeDutyOut",
         "type": "object"
       },
+      "OfficeEntry": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "headcount": {
+            "title": "Headcount",
+            "type": "integer"
+          },
+          "job_role": {
+            "$ref": "#/components/schemas/JobRole"
+          },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "job_role",
+          "headcount",
+          "project_number",
+          "start_at",
+          "end_at",
+          "people"
+        ],
+        "title": "OfficeEntry",
+        "type": "object"
+      },
       "OfficePersonOut": {
         "properties": {
           "employee_id": {
@@ -4786,6 +4913,24 @@
         "title": "PushConfig",
         "type": "object"
       },
+      "Ranked": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "Ranked",
+        "type": "object"
+      },
       "ReadUpTo": {
         "properties": {
           "up_to_id": {
@@ -4854,6 +4999,129 @@
         ],
         "title": "Reason",
         "type": "string"
+      },
+      "Recap": {
+        "properties": {
+          "cancelled": {
+            "items": {
+              "$ref": "#/components/schemas/CancelledShift"
+            },
+            "title": "Cancelled",
+            "type": "array"
+          },
+          "flight_minutes_by_platform": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "title": "Flight Minutes By Platform",
+            "type": "array"
+          },
+          "lodging": {
+            "items": {
+              "$ref": "#/components/schemas/LodgingEntry"
+            },
+            "title": "Lodging",
+            "type": "array"
+          },
+          "office": {
+            "items": {
+              "$ref": "#/components/schemas/OfficeEntry"
+            },
+            "title": "Office",
+            "type": "array"
+          },
+          "scrambles": {
+            "items": {
+              "$ref": "#/components/schemas/ScrambleShift"
+            },
+            "title": "Scrambles",
+            "type": "array"
+          },
+          "shifts_by_platform": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "title": "Shifts By Platform",
+            "type": "array"
+          },
+          "shifts_by_project": {
+            "items": {
+              "$ref": "#/components/schemas/Slice"
+            },
+            "title": "Shifts By Project",
+            "type": "array"
+          },
+          "shifts_out": {
+            "title": "Shifts Out",
+            "type": "integer"
+          },
+          "top_flight_hours": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Flight Hours",
+            "type": "array"
+          },
+          "top_landings": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Landings",
+            "type": "array"
+          },
+          "top_operators": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Operators",
+            "type": "array"
+          },
+          "top_shift_managers": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Shift Managers",
+            "type": "array"
+          },
+          "top_takeoffs": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Takeoffs",
+            "type": "array"
+          },
+          "top_technicians": {
+            "items": {
+              "$ref": "#/components/schemas/Ranked"
+            },
+            "title": "Top Technicians",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "flight_minutes_by_platform",
+          "shifts_by_project",
+          "shifts_by_platform",
+          "shifts_out",
+          "cancelled",
+          "scrambles",
+          "lodging",
+          "top_shift_managers",
+          "top_operators",
+          "top_technicians",
+          "top_flight_hours",
+          "top_takeoffs",
+          "top_landings",
+          "office"
+        ],
+        "title": "Recap",
+        "type": "object"
       },
       "RemovedFrom": {
         "properties": {
@@ -5067,6 +5335,42 @@
           "fingerprint"
         ],
         "title": "SaveOption",
+        "type": "object"
+      },
+      "ScrambleShift": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "project_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Number"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "tool_name": {
+            "title": "Tool Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shift_id",
+          "day",
+          "tool_name",
+          "project_number"
+        ],
+        "title": "ScrambleShift",
         "type": "object"
       },
       "SequenceType": {
@@ -5783,6 +6087,37 @@
           "retired"
         ],
         "title": "SiteOut",
+        "type": "object"
+      },
+      "Slice": {
+        "description": "One part of a donut chart. `key` is a tool name, or a project number (\"\" for none).",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "color",
+          "value"
+        ],
+        "title": "Slice",
         "type": "object"
       },
       "SortieDefaults": {
@@ -16711,6 +17046,65 @@
           }
         },
         "summary": "Publish Roster",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/recap": {
+      "get": {
+        "operationId": "week_recap_weeks__week_start__recap_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Week Recap",
         "tags": [
           "managers"
         ]
