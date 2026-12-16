@@ -327,3 +327,4 @@ Done means:
 - [x] The week's first publication tells everyone "יצאה שבועית", once, also when two managers press at the same moment (tested)
 - [x] Pressing "חסר" lists everyone who fits: the free first, then the rest with why (constraint title, another shift, short rest, over the contract), for the coordinator to ring (tested)
 - [x] The home screen starts with today, large: each shift with who is on it and the office workers with their hours; a worker sees it once the week is published (tested)
+- [x] Today's shift cards show every detail of the weekly plan, lodging included; each office post is a card like a shift's, with "חסר" for an empty place (tested)
