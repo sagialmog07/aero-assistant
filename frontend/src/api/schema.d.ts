@@ -1274,7 +1274,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Shift
-         * @description Only for a shift nobody was ever on, such as one entered by mistake.
+         * @description Only for a shift nobody was ever on, such as one entered by mistake. A draft goes with
+         *     whoever was put on it, and nobody is told.
          */
         delete: operations["delete_shift_shifts__shift_id__delete"];
         options?: never;
@@ -1298,6 +1299,27 @@ export interface paths {
          *     cancelled, and who was on it.
          */
         post: operations["cancel_shift_shifts__shift_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Draft
+         * @description Adds a draft shift to the weekly plan: workers see it from now on, and the people on
+         *     it are told.
+         */
+        post: operations["confirm_draft_shifts__shift_id__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1411,6 +1433,29 @@ export interface paths {
          * @description Approve the person leading the other shift of a mission to lead this one too.
          */
         post: operations["share_lead_shifts__shift_id__positions__slot_id__shared_lead_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Scheduler On Shift
+         * @description Fill the empty positions of one draft shift from the people who are free for it.
+         *
+         *     Nobody is told. A shift that is already in the plan is refused (409 `shift_not_draft`):
+         *     changes to it would reach the workers.
+         */
+        post: operations["run_scheduler_on_shift_shifts__shift_id__schedule_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4689,6 +4734,8 @@ export interface components {
             end_at: string;
             /** Id */
             id: number;
+            /** Is Draft */
+            is_draft: boolean;
             /** Is Scramble */
             is_scramble: boolean;
             /** Joint Mission Id */
@@ -8227,6 +8274,41 @@ export interface operations {
             };
         };
     };
+    confirm_draft_shifts__shift_id__confirm_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     free_for_shift_shifts__shift_id__free_get: {
         parameters: {
             query?: never;
@@ -8430,6 +8512,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_scheduler_on_shift_shifts__shift_id__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewRunOut"];
                 };
             };
             /** @description Validation Error */

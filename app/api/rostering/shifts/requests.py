@@ -36,6 +36,7 @@ from app.services.rostering import (
     shift_inputs,
     shifts,
 )
+from app.services.rostering.draft_errors import ShiftIsDraftError, ShiftNotDraftError
 from app.services.rostering.shift_inputs import ChangedShift, ChangedVehicles, NewShift
 
 router = APIRouter()
@@ -153,6 +154,8 @@ def cancel_shift(
         shifts.cancel_shift(database, login.employee, shift, body.kind, body.note)
     except shifts.InvalidCancelNoteError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_cancel_note") from None
+    except ShiftIsDraftError:
+        raise ApiError(status.HTTP_409_CONFLICT, "shift_is_draft") from None
     database.flush()
     [result] = shifts_out(database, [shift])
     database.commit()
@@ -211,6 +214,27 @@ def hide_shift(
     database.commit()
 
 
+@router.post("/shifts/{shift_id}/confirm")
+def confirm_draft(
+    shift_id: int,
+    version: Annotated[int, Query()],
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> ShiftOut:
+    """Adds a draft shift to the weekly plan: workers see it from now on, and the people on
+    it are told.
+    """
+    shift = find_shift(database, shift_id, version)
+    try:
+        shifts.confirm_draft(database, login.employee, shift)
+    except ShiftNotDraftError:
+        raise ApiError(status.HTTP_409_CONFLICT, "shift_not_draft") from None
+    database.flush()
+    [result] = shifts_out(database, [shift])
+    database.commit()
+    return result
+
+
 @router.delete("/shifts/{shift_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_shift(
     shift_id: int,
@@ -218,12 +242,17 @@ def delete_shift(
     login: ManagerLogin,
     database: DatabaseSession,
 ) -> None:
-    """Only for a shift nobody was ever on, such as one entered by mistake."""
+    """Only for a shift nobody was ever on, such as one entered by mistake. A draft goes with
+    whoever was put on it, and nobody is told.
+    """
     shift = find_shift(database, shift_id, version)
     try:
         shifts.delete_shift(database, login.employee, shift)
     except shifts.ShiftHasPeopleError:
         raise ApiError(status.HTTP_409_CONFLICT, "shift_has_people") from None
+    except ShiftNotDraftError:
+        # Added to the plan by someone else at this very moment.
+        raise ApiError(status.HTTP_409_CONFLICT, "shift_not_draft") from None
     database.commit()
 
 

@@ -89,6 +89,8 @@ export const messages: Record<string, string> = {
   swap_not_a_volunteer: "העובד/ת שנבחר/ה לא התנדב/ה",
   shift_has_people: "במשמרת היו עובדים, ולכן אפשר רק לבטל אותה",
   shift_not_cancelled: "אפשר להוריד מהשבועית רק משמרת שבוטלה",
+  shift_not_draft: "המשמרת כבר בתכנון השבועי (או שהוסרה): רעננו את המסך",
+  shift_is_draft: "משמרת בטיוטה לא מבטלים: מסירים אותה, וזה לא נשלח לעובדים",
   shift_not_in_week: "המשמרת לא בשבוע הזה, או שבוטלה",
   shortfalls_not_approved: "אי אפשר לפרסם: יש עובדים מתחת לחוזה שעוד לא אושרו",
   signup_limit_reached: "מכסת ההרשמות להיום נגמרה. נסו מחר או פנו למנהל",

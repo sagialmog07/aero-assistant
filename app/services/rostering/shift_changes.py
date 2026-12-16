@@ -394,8 +394,10 @@ def change_shift(
         scramble.announce(session, manager, shift)
 
     # A moved takeoff or landing matters to the crew too, even with the same hours.
+    # A draft was never shown to anyone, so a change to it is not told either.
     for row in moved or ([shift] if takeoff_change else []):
-        notify(session, people_on(session, row.id), "shift_times_changed", shift_values(row))
+        if row.draft_at is None:
+            notify(session, people_on(session, row.id), "shift_times_changed", shift_values(row))
 
     to_ask = []
     for row in moved:

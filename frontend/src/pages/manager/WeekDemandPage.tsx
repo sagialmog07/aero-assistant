@@ -23,6 +23,7 @@ import { useMe } from "../../auth/session";
 import { CancelBadge, CancelShiftModal, HideShiftModal } from "../../weeks/Cancellation";
 import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
 import { OfficeDemandDay } from "../../weeks/OfficeDuties";
+import { DraftBadge } from "../../weeks/DraftShift";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
@@ -44,8 +45,9 @@ function assignedCount(shift: ShiftOut) {
   return shift.positions.filter((p) => p.person !== null).length;
 }
 
+// A draft was never told to anyone, so it is deleted like a shift nobody was on.
 function neverAssigned(shift: ShiftOut) {
-  return shift.cancellation === null && assignedCount(shift) === 0;
+  return shift.is_draft || (shift.cancellation === null && assignedCount(shift) === 0);
 }
 
 export function WeekDemandPage() {
@@ -228,6 +230,7 @@ function ShiftCard({
             </Badge>
             <SequenceBadge shift={shift} />
             <ScrambleBadge shift={shift} />
+            <DraftBadge shift={shift} />
             <CancelBadge shift={shift} />
             {!cancelled && <NoVehicleBadge shift={shift} />}
           </Group>

@@ -6,6 +6,9 @@ What a run does and does not touch:
 
 - It fills only empty positions, of shifts that report in the week, have not started and
   were not cancelled. Every existing assignment stays, and counts toward its person.
+- Drafts (shifts added after publication, not yet in the plan) are left alone by a run of the
+  week. `run_shift` runs on one draft and nothing else; the people already on other shifts,
+  drafts included, still count for rest and overlap.
 - Everyone who is not deactivated and has a job role may be placed, general managers
   included.
 
@@ -60,11 +63,16 @@ from app.services.people.permissions import require_manager
 from app.services.planning.submissions import contract_of, submission_status, week_entries_for
 from app.services.planning.weeks import require_week_start
 from app.services.rostering.assignments import new_assignment
+from app.services.rostering.draft_errors import ShiftNotDraftError
 
 # Any fixed number: it names "the scheduler" among Postgres advisory locks.
 SCHEDULER_LOCK = 0x5C4ED
 # Seeds stay within what a browser's numbers hold exactly.
 MAX_SEED = 2**31 - 1
+
+
+class ShiftNotFoundError(Exception):
+    """There is no such shift."""
 
 
 class SchedulerBusyError(Exception):
@@ -94,6 +102,28 @@ def run_week(
     return save_run(session, manager, prepared, solve(prepared.problem))
 
 
+def run_shift(
+    session: Session, manager: Employee, shift_id: int, seed: int | None = None
+) -> RunOutcome:
+    """Fill the empty positions of one draft shift, from the people who are free for it.
+
+    Nobody is told: a draft is not visible to workers, and the coordinator rings the people
+    before adding it to the plan. Raises `ShiftNotDraftError` for any other shift, because
+    changes to a shift workers can see are told to them.
+    """
+    require_manager(manager)
+    take_scheduler_lock(session)
+    shift = session.get(ShiftDemand, shift_id)
+    if shift is None:
+        raise ShiftNotFoundError
+    if shift.draft_at is None:
+        raise ShiftNotDraftError
+    week_start = local_time.week_start_of(shift.report_at.astimezone(local_time.LOCAL_ZONE).date())
+    seed = new_seed() if seed is None else seed
+    prepared = prepare(session, week_start, seed, only_shift_id=shift_id)
+    return save_run(session, manager, prepared, solve(prepared.problem))
+
+
 def take_scheduler_lock(session: Session) -> None:
     """Held until the transaction ends. Refuses instead of waiting."""
     if not session.scalar(select(func.pg_try_advisory_xact_lock(SCHEDULER_LOCK))):
@@ -115,9 +145,11 @@ class Prepared:
     problem: Problem
 
 
-def prepare(session: Session, week_start: date, seed: int) -> Prepared:
+def prepare(
+    session: Session, week_start: date, seed: int, *, only_shift_id: int | None = None
+) -> Prepared:
     """Read what the algorithm needs, locking the shifts and the people."""
-    shifts = coming_shifts(session, week_start, lock=True)
+    shifts = coming_shifts(session, week_start, lock=True, only_shift_id=only_shift_id)
     people = schedulable_people(session, lock=True)
     held = assignments_around(session, week_start, shifts)
     taken = {assignment.roster_slot_id for assignment in held}
@@ -193,9 +225,12 @@ def missing_entries(prepared: Prepared, result: Result) -> list[dict[str, Any]]:
     ]
 
 
-def coming_shifts(session: Session, week_start: date, *, lock: bool) -> list[ShiftDemand]:
+def coming_shifts(
+    session: Session, week_start: date, *, lock: bool, only_shift_id: int | None = None
+) -> list[ShiftDemand]:
     """The week's shifts that can still be filled, with their positions and vehicles.
 
+    Drafts are left out, unless `only_shift_id` names one: then it is the only shift.
     With `lock`, they are locked in id order until the transaction ends.
     """
     begins = local_time.start_of_day(week_start)
@@ -212,6 +247,10 @@ def coming_shifts(session: Session, week_start: date, *, lock: bool) -> list[Shi
         .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
         .execution_options(populate_existing=True)
     )
+    if only_shift_id is None:
+        query = query.where(ShiftDemand.draft_at.is_(None))
+    else:
+        query = query.where(ShiftDemand.id == only_shift_id)
     if lock:
         query = query.with_for_update(read=True)
     return list(session.scalars(query))

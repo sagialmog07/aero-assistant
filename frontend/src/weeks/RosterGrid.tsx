@@ -4,6 +4,7 @@ import { Badge, Card, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
+import { DraftBadge } from "./DraftShift";
 import { ScrambleBadge } from "./ScrambleBadge";
 import { SequenceBadge } from "./SequenceBadge";
 import { formatTime, roleName } from "./shiftText";
@@ -53,6 +54,7 @@ function ShiftCell({ shift }: { shift: ShiftOut }) {
         </Badge>
         <SequenceBadge shift={shift} />
         <ScrambleBadge shift={shift} />
+        <DraftBadge shift={shift} />
         <CancelBadge shift={shift} />
         <Text size="sm" fw={600} truncate>
           {shift.location}

@@ -59,6 +59,7 @@ const KINDS: Record<string, (params: Params) => Described> = {
   shift_cancelled: (p) => ({
     text: `המשמרת בוטלה: ${shift(p)}. הביטול היה ${notice(Number(p.notice_minutes))} לפני ההתייצבות`,
   }),
+  shift_added: (p) => ({ text: `שובצת למשמרת חדשה: ${shift(p)}` }),
   shift_times_changed: (p) => ({
     text: `שעות המשמרת השתנו: ${shift(p)}, עד ${formatDateTime(text(p.end_at))}`,
   }),

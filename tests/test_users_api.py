@@ -219,6 +219,8 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/shifts", NEW_SHIFT),
     ("POST", "/shifts/{shift}/cancel?version=1", {"kind": "cancelled", "note": "סיבה"}),
     ("POST", "/shifts/{shift}/hide?version=1", None),
+    ("POST", "/shifts/{shift}/confirm?version=1", None),
+    ("POST", "/shifts/{shift}/schedule", {}),
     ("GET", "/shifts/{shift}/free", None),
     ("DELETE", "/shifts/{shift}?version=1", None),
     ("PUT", "/shifts/{shift}", NEW_SHIFT | {"version": 1}),

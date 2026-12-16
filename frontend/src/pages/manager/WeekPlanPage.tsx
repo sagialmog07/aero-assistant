@@ -25,6 +25,7 @@ import { AssignModal } from "../../weeks/AssignModal";
 import { CancelBadge, CancelledName, CancelShiftModal, HideShiftModal } from "../../weeks/Cancellation";
 import { DraftsButton } from "../../weeks/Drafts";
 import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
+import { DraftActions, DraftBadge } from "../../weeks/DraftShift";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
@@ -406,6 +407,7 @@ function ShiftPlanCard({
           </Badge>
           <SequenceBadge shift={shift} />
           <ScrambleBadge shift={shift} />
+          <DraftBadge shift={shift} />
           <CancelBadge shift={shift} />
           {!cancelled && <NoVehicleBadge shift={shift} />}
         </Group>
@@ -423,7 +425,8 @@ function ShiftPlanCard({
               הורד מהשבועית
             </Button>
           ) : (
-            !readOnly && (
+            !readOnly &&
+            !shift.is_draft && (
               <Tooltip label="בטל משמרת">
                 <ActionIcon
                   variant="subtle"
@@ -461,6 +464,7 @@ function ShiftPlanCard({
           ),
         )}
       </Stack>
+      {!readOnly && <DraftActions shift={shift} />}
     </Card>
   );
 }
