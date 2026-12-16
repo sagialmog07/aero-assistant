@@ -117,4 +117,30 @@ describe("sortie records", () => {
 
     expect(await screen.findByText(/כבר רשום בגיחה אחרת/)).toBeInTheDocument();
   });
+
+  it("opens a past flight's card to show all its details, and closes it again", async () => {
+    server();
+    openApp("/sorties");
+
+    const card = await screen.findByRole("button", { name: /משמרת 41/, expanded: false });
+    expect(screen.queryByText("מס״ד ישל״ט:")).not.toBeInTheDocument();
+    await userEvent.click(card);
+
+    expect(card).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText("מס״ד ישל״ט:")).toBeInTheDocument();
+    expect(screen.getByText("G-7")).toBeInTheDocument();
+    expect(screen.getByText("MR A-3")).toBeInTheDocument();
+    expect(screen.getByText("EO P-1")).toBeInTheDocument();
+    await userEvent.click(card);
+    await waitFor(() => expect(screen.queryByText("מס״ד ישל״ט:")).not.toBeInTheDocument());
+  });
+
+  it("editing a flight does not open its card", async () => {
+    server();
+    openApp("/sorties");
+
+    await userEvent.click(await screen.findByRole("button", { name: "ערוך גיחה 9" }));
+
+    expect(screen.getByRole("button", { name: /משמרת 41/, expanded: false })).toBeInTheDocument();
+  });
 });

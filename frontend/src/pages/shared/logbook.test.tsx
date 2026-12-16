@@ -98,48 +98,20 @@ describe("the aircraft logbook", () => {
     expect(screen.getByRole("button", { name: "עמוד ראשון" })).toBeDisabled();
   });
 
-  it("the components tab is the vehicles list, without a second title", async () => {
-    fakeServer({
-      "GET /auth/me": { body: MANAGER },
-      "GET /aircraft/1": { body: AIRCRAFT },
-      "GET /aircraft/1/logbook": { body: page(1, 1, [], 0, 0) },
-      "GET /vehicles": {
-        body: {
-          vehicles: [
-            {
-              id: 1,
-              version: 1,
-              name: "טנדר בדיקה",
-              plate_number: "12-345-67",
-              license_required: "regular",
-              km: 1200,
-              updated_by: null,
-            },
-          ],
-        },
-      },
-      "GET /km-updates/pending": { body: { readings: [] } },
-    });
-    openApp("/aircraft/1");
-
-    await userEvent.click(await screen.findByRole("tab", { name: "כשירות רכיבים" }));
-    expect(await screen.findByText("טנדר בדיקה")).toBeVisible();
-    expect(screen.getByRole("button", { name: "רכב חדש" })).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "רכבים" })).not.toBeInTheDocument();
-  });
-
-  it("the other tabs say the feature is still to come", async () => {
-    fakeServer({
+  it("the other tabs, components included, say the feature is still to come", async () => {
+    const sent = fakeServer({
       "GET /auth/me": { body: MANAGER },
       "GET /aircraft/1": { body: AIRCRAFT },
       "GET /aircraft/1/logbook": { body: page(1, 1, [], 0, 0) },
     });
     openApp("/aircraft/1");
 
-    for (const tab of ["היסטוריה", "מפרטים"]) {
+    for (const tab of ["היסטוריה", "מפרטים", "כשירות רכיבים"]) {
       await userEvent.click(await screen.findByRole("tab", { name: tab }));
       expect(await screen.findByText("פיצ׳ר להמשך.")).toBeVisible();
     }
+    // The vehicles list is its own screen, not this tab.
+    expect(sent.some((request) => request.path.startsWith("/vehicles"))).toBe(false);
   });
 
   describe("editing a flight", () => {
