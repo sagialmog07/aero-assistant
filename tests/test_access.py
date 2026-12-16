@@ -47,6 +47,7 @@ ANY_USER: set[Route] = {
     ("GET", "/sorties/defaults"),
     ("GET", "/today"),
     ("GET", "/sorties/people"),
+    ("GET", "/sorties/{sortie_id}"),
     ("POST", "/sorties"),
     ("PUT", "/sorties/{sortie_id}"),
     ("DELETE", "/sorties/{sortie_id}"),

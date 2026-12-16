@@ -14192,6 +14192,63 @@
           "sorties"
         ]
       },
+      "get": {
+        "description": "One record in full, for the logbook's edit form.",
+        "operationId": "read_sortie_sorties__sortie_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sortie_id",
+            "required": true,
+            "schema": {
+              "title": "Sortie Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortieOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Sortie",
+        "tags": [
+          "sorties"
+        ]
+      },
       "put": {
         "operationId": "change_sortie_sorties__sortie_id__put",
         "parameters": [

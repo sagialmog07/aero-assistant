@@ -1628,7 +1628,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Sortie
+         * @description One record in full, for the logbook's edit form.
+         */
+        get: operations["read_sortie_sorties__sortie_id__get"];
         /** Change Sortie */
         put: operations["change_sortie_sorties__sortie_id__put"];
         post?: never;
@@ -8827,6 +8831,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CrewMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_sortie_sorties__sortie_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sortie_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortieOut"];
                 };
             };
             /** @description Validation Error */

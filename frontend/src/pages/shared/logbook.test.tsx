@@ -141,4 +141,79 @@ describe("the aircraft logbook", () => {
       expect(await screen.findByText("פיצ׳ר להמשך.")).toBeVisible();
     }
   });
+
+  describe("editing a flight", () => {
+    const FULL = {
+      id: 5,
+      version: 3,
+      shift_id: 45,
+      aircraft_id: 1,
+      tail_number: "4X-AAA",
+      manager_id: 2,
+      manager_name: "מוביל משמרת",
+      operator_id: 3,
+      operator_name: "מטיסה",
+      technician_id: null,
+      technician_name: null,
+      takeoff_by_id: 3,
+      takeoff_by_name: "מטיסה",
+      landing_by_id: 3,
+      landing_by_name: "מטיסה",
+      payload_type: "EO",
+      payload_serial: "P-5",
+      takeoff_at: "2027-01-05T08:00:00Z",
+      landing_at: "2027-01-05T09:00:00Z",
+      minutes: 60,
+      gcs_serial: "G-5",
+      antenna_type: "MR",
+      antenna_serial: "A-5",
+    };
+    const PEOPLE = [
+      { id: 2, name: "מוביל משמרת", is_operator: true, is_technician: false, is_shift_manager: true },
+      { id: 3, name: "מטיסה", is_operator: true, is_technician: false, is_shift_manager: false },
+    ];
+    const open = (put: { status?: number; body?: unknown }) => {
+      const sent = fakeServer({
+        "GET /auth/me": { body: MANAGER },
+        "GET /aircraft/1": { body: AIRCRAFT },
+        "GET /aircraft": { body: [{ ...AIRCRAFT, serviceable: true }] },
+        "GET /sorties/people": { body: PEOPLE },
+        "GET /sorties/5": { body: FULL },
+        "PUT /sorties/5": put,
+        "GET /aircraft/1/logbook": [
+          { body: page(1, 1, [flight(5, 60)], 60, 60) },
+          { body: page(1, 1, [{ ...flight(5, 60), payload_serial: "P-NEW" }], 60, 60) },
+        ],
+      });
+      openApp("/aircraft/1");
+      return sent;
+    };
+
+    it("opens the flight's form, saves with its version and reads the book again", async () => {
+      const sent = open({ body: { ...FULL, payload_serial: "P-NEW", version: 4 } });
+
+      await userEvent.click(await screen.findByRole("button", { name: "ערוך טיסה 1" }));
+      const field = await screen.findByRole("textbox", { name: /מס״ד מטע״ד/ });
+      expect(field).toHaveValue("P-5");
+      await userEvent.clear(field);
+      await userEvent.type(field, "P-NEW");
+      await userEvent.click(screen.getByRole("button", { name: "שמור שינויים" }));
+
+      await waitFor(() => expect(sent.some((r) => r.method === "PUT")).toBe(true));
+      expect(sent.find((r) => r.method === "PUT")!.body).toMatchObject({
+        payload_serial: "P-NEW",
+        version: 3,
+      });
+      expect(await screen.findByText("EO P-NEW")).toBeInTheDocument();
+    });
+
+    it("says so when someone else changed the flight meanwhile", async () => {
+      open({ status: 409, body: { code: "stale_data" } });
+
+      await userEvent.click(await screen.findByRole("button", { name: "ערוך טיסה 1" }));
+      await userEvent.click(await screen.findByRole("button", { name: "שמור שינויים" }));
+
+      expect(await screen.findByText(/מישהו שינה את הנתונים בינתיים/)).toBeInTheDocument();
+    });
+  });
 });
