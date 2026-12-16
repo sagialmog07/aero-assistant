@@ -9,10 +9,22 @@ import {
   Stack,
   Table,
   Text,
+  ThemeIcon,
   Title,
 } from "@mantine/core";
-import { IconPrinter } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconBan,
+  IconBed,
+  IconBolt,
+  IconBuilding,
+  IconClockHour4,
+  IconPlaneDeparture,
+  IconPrinter,
+  IconTrophy,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
@@ -69,18 +81,24 @@ export function WeekRecapPage() {
   const recap = query.data;
 
   return (
-    <Stack className="recap-page" maw={900}>
-      <Group justify="space-between" wrap="nowrap">
-        <Title order={2}>סיכום שבועי — {formatWeekRange(weekStart)}</Title>
+    <Stack className="recap-page" maw={1000} gap="lg">
+      <div className="recap-hero">
+        <div>
+          <Text className="recap-eyebrow">סיכום שבועי</Text>
+          <Title order={2} className="recap-hero-title">
+            {formatWeekRange(weekStart)}
+          </Title>
+        </div>
         <Button
           data-no-print
-          variant="light"
+          variant="white"
+          color="dark"
           leftSection={<IconPrinter size={16} />}
           onClick={() => window.print()}
         >
           הורד כ-PDF
         </Button>
-      </Group>
+      </div>
       <div data-no-print>
         <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/recap`} />
       </div>
@@ -92,9 +110,18 @@ export function WeekRecapPage() {
 }
 
 function RecapBody({ recap }: { recap: Recap }) {
+  const flightMinutes = recap.flight_minutes_by_platform.reduce((sum, s) => sum + s.value, 0);
   return (
     <Stack gap="lg">
-      <SimpleGrid cols={{ base: 1, sm: 3 }}>
+      <div className="recap-tiles">
+        <Tile icon={<IconPlaneDeparture size={20} />} color="orange" label="יצאו" value={String(recap.shifts_out)} />
+        <Tile icon={<IconClockHour4 size={20} />} color="blue" label="שעות טיסה" value={hoursText(flightMinutes)} />
+        <Tile icon={<IconBan size={20} />} color="red" label="בוטלו" value={String(recap.cancelled.length)} />
+        <Tile icon={<IconBolt size={20} />} color="yellow" label="הוקפצו" value={String(recap.scrambles.length)} />
+        <Tile icon={<IconBed size={20} />} color="teal" label="לינות" value={String(recap.lodging.length)} />
+      </div>
+
+      <div className="recap-donuts">
         <Donut
           title="שעות טיסה לפי כלי"
           slices={recap.flight_minutes_by_platform}
@@ -113,64 +140,79 @@ function RecapBody({ recap }: { recap: Recap }) {
           show={String}
           totalLabel="סה״כ משמרות"
         />
-      </SimpleGrid>
+      </div>
 
-      <Section title={`משמרות שיצאו: ${recap.shifts_out}`}>
-        <Text fw={600} size="sm">
-          משמרות שבוטלו ({recap.cancelled.length})
-        </Text>
-        <Rows
-          empty="לא בוטלו משמרות"
-          head={["משמרת", "סוג", "סיבה", "תאריך", "כלי"]}
-          rows={recap.cancelled.map((c) => [
-            String(c.shift_id),
-            c.kind ? (CANCEL_KIND_LABEL[c.kind as keyof typeof CANCEL_KIND_LABEL] ?? c.kind) : "",
-            c.note ?? "",
-            dayText(c.day),
-            c.tool_name,
-          ])}
-        />
-        <Text fw={600} size="sm" mt="sm">
-          משמרות שהוקפצו ({recap.scrambles.length})
-        </Text>
-        <Rows
-          empty="לא הוקפצו משמרות"
-          head={["משמרת", "פרויקט", "תאריך", "כלי"]}
-          rows={recap.scrambles.map((s) => [
-            String(s.shift_id),
-            s.project_number ?? "",
-            dayText(s.day),
-            s.tool_name,
-          ])}
-        />
+      <Section icon={<IconPlaneDeparture size={18} />} color="orange" title={`משמרות שיצאו: ${recap.shifts_out}`}>
+        <SimpleGrid cols={{ base: 1, md: 2 }} className="recap-two">
+          <Panel color="red">
+            <Text fw={600} size="sm">
+              משמרות שבוטלו ({recap.cancelled.length})
+            </Text>
+            <Rows
+              empty="לא בוטלו משמרות"
+              head={["משמרת", "סוג", "סיבה", "תאריך", "כלי"]}
+              rows={recap.cancelled.map((c) => [
+                String(c.shift_id),
+                c.kind ? (
+                  <Badge key="kind" color="red" variant="light" size="sm">
+                    {CANCEL_KIND_LABEL[c.kind as keyof typeof CANCEL_KIND_LABEL] ?? c.kind}
+                  </Badge>
+                ) : (
+                  ""
+                ),
+                c.note ?? "",
+                dayText(c.day),
+                c.tool_name,
+              ])}
+            />
+          </Panel>
+          <Panel color="yellow">
+            <Text fw={600} size="sm">
+              משמרות שהוקפצו ({recap.scrambles.length})
+            </Text>
+            <Rows
+              empty="לא הוקפצו משמרות"
+              head={["משמרת", "פרויקט", "תאריך", "כלי"]}
+              rows={recap.scrambles.map((s) => [
+                String(s.shift_id),
+                s.project_number ?? "",
+                dayText(s.day),
+                s.tool_name,
+              ])}
+            />
+          </Panel>
+        </SimpleGrid>
       </Section>
 
-      <Section title="לינות">
-        <Rows
-          empty="אין לינות"
-          head={["שם", "תאריך", "אתר"]}
-          rows={recap.lodging.map((l) => [l.employee_name, dayText(l.day), l.site])}
-        />
-      </Section>
-
-      <Section title="שלושת המובילים">
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+      <Section icon={<IconTrophy size={18} />} color="yellow" title="שלושת המובילים">
+        <div className="recap-tops">
           <Top title="מנהלי משמרת (שעות)" rows={recap.top_shift_managers} show={hoursText} />
           <Top title="מפעילים (שעות)" rows={recap.top_operators} show={hoursText} />
           <Top title="טכנאים (שעות)" rows={recap.top_technicians} show={hoursText} />
           <Top title="שעות טיסה" rows={recap.top_flight_hours} show={hoursText} />
           <Top title="המראות" rows={recap.top_takeoffs} show={String} />
           <Top title="נחיתות" rows={recap.top_landings} show={String} />
-        </SimpleGrid>
+        </div>
       </Section>
 
-      <Section title="תקלות ואירועים חריגים">
-        <Text size="sm" c="dimmed">
-          פיצ׳ר להמשך
-        </Text>
-      </Section>
+      <SimpleGrid cols={{ base: 1, md: 2 }} className="recap-two">
+        <Section icon={<IconBed size={18} />} color="teal" title="לינות">
+          <Rows
+            empty="אין לינות"
+            head={["שם", "תאריך", "אתר"]}
+            rows={recap.lodging.map((l) => [l.employee_name, dayText(l.day), l.site])}
+          />
+        </Section>
+        <Section icon={<IconAlertTriangle size={18} />} color="gray" title="תקלות ואירועים חריגים">
+          <div className="recap-soon">
+            <Text size="sm" c="dimmed">
+              פיצ׳ר להמשך
+            </Text>
+          </div>
+        </Section>
+      </SimpleGrid>
 
-      <Section title="אנשי משרד">
+      <Section icon={<IconBuilding size={18} />} color="blue" title="אנשי משרד">
         <Rows
           empty="אין דרישות משרד"
           head={["תאריך", "תפקיד", "שעות", "פרויקט", "משובצים"]}
@@ -187,18 +229,56 @@ function RecapBody({ recap }: { recap: Recap }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Tile({ icon, color, label, value }: { icon: ReactNode; color: string; label: string; value: string }) {
   return (
-    <Card withBorder p="md" style={{ breakInside: "avoid" }}>
-      <Title order={4} mb="xs">
-        {title}
-      </Title>
+    <Card withBorder p="md" className="recap-tile">
+      <ThemeIcon variant="light" color={color} size={36} radius="md" aria-hidden>
+        {icon}
+      </ThemeIcon>
+      <div>
+        <Text className="recap-tile-value">{value}</Text>
+        <Text size="xs" c="dimmed">
+          {label}
+        </Text>
+      </div>
+    </Card>
+  );
+}
+
+function Section({
+  icon,
+  color,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  color: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card withBorder p="md" radius="md" className="recap-section">
+      <Group gap="xs" mb="sm" wrap="nowrap">
+        <ThemeIcon variant="light" color={color} size={30} radius="xl" aria-hidden>
+          {icon}
+        </ThemeIcon>
+        <Title order={4}>{title}</Title>
+      </Group>
       <Stack gap="xs">{children}</Stack>
     </Card>
   );
 }
 
-function Rows({ head, rows, empty }: { head: string[]; rows: string[][]; empty: string }) {
+/** A tinted box inside a section, with a colored edge. */
+function Panel({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <div className="recap-panel" style={{ borderInlineStartColor: `var(--mantine-color-${color}-6)` }}>
+      <Stack gap="xs">{children}</Stack>
+    </div>
+  );
+}
+
+function Rows({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) {
   if (rows.length === 0) {
     return (
       <Text size="sm" c="dimmed">
@@ -207,7 +287,7 @@ function Rows({ head, rows, empty }: { head: string[]; rows: string[][]; empty: 
     );
   }
   return (
-    <Table withRowBorders>
+    <Table withRowBorders striped highlightOnHover className="recap-table">
       <Table.Thead>
         <Table.Tr>
           {head.map((cell) => (
@@ -228,10 +308,14 @@ function Rows({ head, rows, empty }: { head: string[]; rows: string[][]; empty: 
   );
 }
 
+// Gold, silver and bronze. The rank number is always written, so color is never the only sign.
+const MEDAL = ["#e9b21a", "#9aa4b2", "#c2763a"];
+
 function Top({ title, rows, show }: { title: string; rows: Ranked[]; show: (n: number) => string }) {
+  const best = Math.max(1, ...rows.map((row) => row.value));
   return (
-    <div>
-      <Text fw={600} size="sm">
+    <Card withBorder p="sm" radius="md" className="recap-top">
+      <Text fw={600} size="sm" mb={6}>
         {title}
       </Text>
       {rows.length === 0 ? (
@@ -239,18 +323,28 @@ function Top({ title, rows, show }: { title: string; rows: Ranked[]; show: (n: n
           אין נתונים
         </Text>
       ) : (
-        rows.map((row, index) => (
-          <Group key={row.name} gap="xs" justify="space-between" wrap="nowrap">
-            <Text size="sm">
-              {index + 1}. {row.name}
-            </Text>
-            <Text size="sm" fw={600}>
-              {show(row.value)}
-            </Text>
-          </Group>
-        ))
+        <Stack gap={8}>
+          {rows.map((row, index) => (
+            <div key={row.name}>
+              <Group gap="xs" justify="space-between" wrap="nowrap">
+                <Group gap={8} wrap="nowrap">
+                  <span className="recap-medal" style={{ background: MEDAL[index] }} aria-hidden>
+                    {index + 1}
+                  </span>
+                  <Text size="sm">{row.name}</Text>
+                </Group>
+                <Text size="sm" fw={700}>
+                  {show(row.value)}
+                </Text>
+              </Group>
+              <div className="recap-bar" aria-hidden>
+                <div style={{ width: `${(row.value / best) * 100}%`, background: MEDAL[index] }} />
+              </div>
+            </div>
+          ))}
+        </Stack>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -272,14 +366,15 @@ function Donut({
     percent: total === 0 ? 0 : Math.round((slice.value / total) * 100),
   }));
   return (
-    <Card withBorder p="md" style={{ breakInside: "avoid" }}>
-      <Text fw={600} size="sm" ta="center" mb="xs">
+    <Card withBorder p="md" radius="md" className="recap-donut">
+      <Text fw={600} size="sm" ta="center" mb="sm">
         {title}
       </Text>
       <Group justify="center">
         <RingProgress
-          size={130}
-          thickness={18}
+          size={150}
+          thickness={20}
+          roundCaps={colored.length === 1}
           sections={
             total === 0
               ? []
@@ -290,26 +385,26 @@ function Donut({
                 }))
           }
           label={
-            <Text ta="center" size="xs" c="dimmed">
-              {total === 0 ? "אין נתונים" : ""}
+            <Text ta="center" fw={700} size={total === 0 ? "xs" : "lg"} c={total === 0 ? "dimmed" : undefined}>
+              {total === 0 ? "אין נתונים" : show(total)}
             </Text>
           }
         />
       </Group>
-      <Stack gap={2} mt="xs">
+      <Stack gap={4} mt="sm">
         {colored.map((slice) => (
           <Group key={slice.key} gap="xs" justify="space-between" wrap="nowrap">
-            <Group gap={6} wrap="nowrap">
-              <Badge circle size="xs" color={slice.color} />
+            <Group gap={8} wrap="nowrap">
+              <span className="recap-dot" style={{ background: slice.color }} aria-hidden />
               <Text size="sm">{slice.key}</Text>
             </Group>
-            <Text size="sm">
+            <Text size="sm" dir="ltr">
               {show(slice.value)} ({slice.percent}%)
             </Text>
           </Group>
         ))}
       </Stack>
-      <Text size="sm" fw={700} ta="center" mt="xs">
+      <Text size="sm" fw={700} ta="center" mt="sm" className="recap-total">
         {totalLabel}: {show(total)}
       </Text>
     </Card>
