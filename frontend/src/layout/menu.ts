@@ -35,6 +35,7 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
       {
         title: "שבוע נוכחי",
         items: [
+          { label: "דרישות מחלקה", path: "/weeks/current/demand" },
           { label: "תכנון שבועי", path: "/weeks/current/plan" },
           { label: "אילוצי עובדים", path: "/weeks/current/constraints" },
           { label: "המשמרות שלי", path: "/weeks/current/mine" },
