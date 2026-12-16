@@ -319,3 +319,4 @@ Done means:
 ## 20. Look fixes after the demo (2026-12-16)
 
 - [x] "אנשי משרד" renamed "עובדי משרד"; the plan's top bar keeps its place between list and columns; 2C dark orange and 3B light orange (only where the color was still the first one); the constraints page tables share one titled card (tested)
+- [x] The week's first publication tells everyone "יצאה שבועית", once, also when two managers press at the same moment (tested)
