@@ -1724,6 +1724,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description Today's shifts with who is on them, and today's office work. A worker sees them only
+         *     once the week is published; a general manager always does.
+         */
+        get: operations["get_today_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tools": {
         parameters: {
             query?: never;
@@ -5040,6 +5061,42 @@ export interface components {
             volunteer_count: number;
             /** Volunteers */
             volunteers: components["schemas"]["PersonOut"][];
+        };
+        /** TodayOfficeOut */
+        TodayOfficeOut: {
+            /** Duty Id */
+            duty_id: number;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: string[];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Office */
+            office: components["schemas"]["TodayOfficeOut"][];
+            /** Published */
+            published: boolean;
+            /** Shifts */
+            shifts: components["schemas"]["ShiftOut"][];
         };
         /** ToolCertificationChange */
         ToolCertificationChange: {
@@ -9001,6 +9058,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
             };
             /** @description Validation Error */
             422: {
