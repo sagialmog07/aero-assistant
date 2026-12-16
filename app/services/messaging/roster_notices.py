@@ -38,7 +38,10 @@ def rosters_changed(
     Several changes to one shift leave each person one unread message about it. The number
     of queries does not grow with the number of shifts.
     """
-    coming = [shift for shift in shifts if shift.end_at > local_time.now()]
+    # A draft is invisible to workers until a manager adds it to the plan: nothing is told.
+    coming = [
+        shift for shift in shifts if shift.end_at > local_time.now() and shift.draft_at is None
+    ]
     if not coming:
         return
     weeks_of = {s.id: local_time.weeks_touched(s.report_at, s.end_at) for s in coming}

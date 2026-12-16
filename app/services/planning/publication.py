@@ -202,6 +202,7 @@ def own_assignments(
         .where(
             Assignment.employee_id == employee.id,
             ShiftDemand.report_at >= local_time.now() - HISTORY,
+            ShiftDemand.draft_at.is_(None),
             in_a_published_week,
         )
         .order_by(Assignment.start_at.desc(), Assignment.id.desc())

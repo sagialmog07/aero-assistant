@@ -31,6 +31,7 @@ Start with `RosterGrid.tsx`, then `ShiftFormModal.tsx`. Files ending in `Query.t
 | `RunResult.tsx` | What was saved after applying an option. |
 | `RunScheduler.tsx` | The button and options for running the scheduler on a week. |
 | `SaveDraft.tsx` | Saving the week's roster, or one generated option, as a named draft (D23). |
+| `DraftShift.tsx` | A shift added after publication (טיוטה): its tag, and the manager's "הרץ שיבוץ", "הוסף לתכנון שבועי" and "הסר" with their confirmations. |
 | `ScrambleBadge.tsx` | A shift that was not in the weekly plan and came up suddenly. |
 | `ScrambleFree.tsx` | Who is free for a scramble shift, with a button to assign each. |
 | `SequenceBadge.tsx` | Whether the shift is an air sequence or a ground one. |

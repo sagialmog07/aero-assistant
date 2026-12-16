@@ -33,6 +33,8 @@ class Action(StrEnum):
     DEADLINE_SET = "deadline_set"
     SHIFT_CANCELLED = "shift_cancelled"
     SHIFT_HIDDEN = "shift_hidden"
+    SHIFT_DRAFT_CONFIRMED = "shift_draft_confirmed"
+    SHIFT_DRAFT_REMOVED = "shift_draft_removed"
     SHORT_BREAK_APPROVED = "short_break_approved"
     SWAP_APPROVED = "swap_approved"
     PERMISSION_CHANGED = "permission_changed"

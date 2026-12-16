@@ -27,9 +27,12 @@ def is_published(session: Session, day: date) -> bool:
     return publication.get_publication(session, local_time.week_start_of(day)) is not None
 
 
-def shifts_of_day(session: Session, day: date) -> list[ShiftDemand]:
-    """The day's shifts by report time, cancelled ones included (they carry their mark)."""
-    week = week_shifts_public(session, local_time.week_start_of(day))
+def shifts_of_day(session: Session, day: date, *, drafts: bool = False) -> list[ShiftDemand]:
+    """The day's shifts by report time, cancelled ones included (they carry their mark).
+
+    `drafts` adds the shifts a manager has not added to the plan yet: for managers only.
+    """
+    week = week_shifts_public(session, local_time.week_start_of(day), drafts=drafts)
     return [
         shift for shift in week if shift.report_at.astimezone(local_time.LOCAL_ZONE).date() == day
     ]
