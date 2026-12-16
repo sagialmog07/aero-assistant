@@ -2236,6 +2236,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Week Notes
+         * @description The week's notes, for everyone signed in. Empty, with version 0, if none were written.
+         */
+        get: operations["read_week_notes_weeks__week_start__notes_get"];
+        /**
+         * Write Week Notes
+         * @description Replace the week's notes. Managers only; a stale `version` gets 409.
+         */
+        put: operations["write_week_notes_weeks__week_start__notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/office-duties": {
         parameters: {
             query?: never;
@@ -5448,6 +5472,30 @@ export interface components {
              * Format: date-time
              */
             start_at: string;
+        };
+        /**
+         * WeekNotesIn
+         * @description A manager's notes for a week (דגשים לשבוע). Empty text clears them.
+         */
+        WeekNotesIn: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
+        /** WeekNotesOut */
+        WeekNotesOut: {
+            /** Text */
+            text: string;
+            /** Updated At */
+            updated_at: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** WeekOut */
         WeekOut: {
@@ -10196,6 +10244,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LimitingEmployeeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_week_notes_weeks__week_start__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekNotesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_week_notes_weeks__week_start__notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekNotesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekNotesOut"];
                 };
             };
             /** @description Validation Error */
