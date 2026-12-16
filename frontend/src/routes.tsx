@@ -10,7 +10,8 @@ import { Shell } from "./layout/Shell";
 import { ApprovalsPage } from "./pages/mine/ApprovalsPage";
 import { AuditLogPage } from "./pages/manager/AuditLogPage";
 import { LoginRecordsPage } from "./pages/manager/LoginRecordsPage";
-import { AircraftDetailPage, AircraftPage } from "./pages/shared/AircraftPage";
+import { AircraftLogbookPage } from "./pages/shared/AircraftLogbook";
+import { AircraftPage } from "./pages/shared/AircraftPage";
 import { IncidentPage } from "./pages/shared/IncidentPage";
 import { SortiesPage } from "./pages/shared/SortiesPage";
 import { CalendarPage } from "./pages/shared/CalendarPage";
@@ -68,7 +69,7 @@ export const routes: RouteObject[] = [
           { path: "sorties", element: <SortiesPage /> },
           { path: "incident", element: <IncidentPage /> },
           { path: "aircraft", element: <AircraftPage /> },
-          { path: "aircraft/:aircraftId", element: <AircraftDetailPage /> },
+          { path: "aircraft/:aircraftId", element: <AircraftLogbookPage /> },
           { path: "settings/tools-sites", element: <ToolsAndSitesPage /> },
           // The old addresses, kept for bookmarks.
           { path: "tools", element: <Navigate to="/settings/tools-sites?tab=tools" replace /> },

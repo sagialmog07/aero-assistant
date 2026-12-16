@@ -279,6 +279,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/aircraft/{aircraft_id}/logbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aircraft Logbook
+         * @description Four flights a page, oldest first. Without `page`, the newest page.
+         */
+        get: operations["aircraft_logbook_aircraft__aircraft_id__logbook_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/aircraft/{aircraft_id}/restore": {
         parameters: {
             query?: never;
@@ -3332,6 +3352,57 @@ export interface components {
             /** Next Older Than Id */
             next_older_than_id: number | null;
         };
+        /** Logbook */
+        Logbook: {
+            /** Accumulated Minutes */
+            accumulated_minutes: number;
+            aircraft: components["schemas"]["AircraftOut"];
+            /** Flights */
+            flights: components["schemas"]["LogbookFlight"][];
+            /** Page */
+            page: number;
+            /** Page Minutes */
+            page_minutes: number;
+            /** Pages */
+            pages: number;
+        };
+        /** LogbookFlight */
+        LogbookFlight: {
+            /** Antenna Serial */
+            antenna_serial: string;
+            /** Antenna Type */
+            antenna_type: string;
+            /** Gcs Serial */
+            gcs_serial: string;
+            /** Id */
+            id: number;
+            /**
+             * Landing At
+             * Format: date-time
+             */
+            landing_at: string;
+            /** Manager Name */
+            manager_name: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Operator Name */
+            operator_name: string | null;
+            /** Payload Serial */
+            payload_serial: string;
+            /** Payload Type */
+            payload_type: string;
+            /** Shift Id */
+            shift_id: number;
+            /** Site */
+            site: string;
+            /**
+             * Takeoff At
+             * Format: date-time
+             */
+            takeoff_at: string;
+            /** Technician Name */
+            technician_name: string | null;
+        };
         /** LoginRecordEntry */
         LoginRecordEntry: {
             /**
@@ -5557,6 +5628,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AircraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aircraft_logbook_aircraft__aircraft_id__logbook_get: {
+        parameters: {
+            query?: {
+                page?: number | null;
+            };
+            header?: never;
+            path: {
+                aircraft_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Logbook"];
                 };
             };
             /** @description Validation Error */

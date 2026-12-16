@@ -117,6 +117,60 @@ def list_sorties(
     )
 
 
+FLIGHTS_PER_PAGE = 4
+
+
+@dataclass(frozen=True)
+class LogbookPage:
+    """One page of an aircraft's logbook: four flights, oldest first, like a paper book."""
+
+    page: int
+    pages: int
+    rows: list[tuple[Sortie, ShiftDemand]]
+    page_minutes: int
+    # Time in the air from the first flight to the end of this page.
+    accumulated_minutes: int
+
+
+def _minutes(rows: list[tuple[Sortie, ShiftDemand]]) -> int:
+    return sum(int((s.landing_at - s.takeoff_at).total_seconds() // 60) for s, _ in rows)
+
+
+def logbook_page(session: Session, aircraft_id: int, page: int | None) -> LogbookPage:
+    """The page asked for, or the newest. A page past the end is the newest."""
+    flown = Sortie.aircraft_id == aircraft_id
+    count = session.scalar(select(func.count(Sortie.id)).where(flown)) or 0
+    pages = max(1, -(-count // FLIGHTS_PER_PAGE))
+    page = pages if page is None else min(page, pages)
+    ordered = (
+        select(Sortie, ShiftDemand)
+        .join(ShiftDemand, Sortie.shift_demand_id == ShiftDemand.id)
+        .where(flown)
+        .order_by(Sortie.takeoff_at, Sortie.id)
+    )
+    rows = [
+        (sortie, shift)
+        for sortie, shift in session.execute(
+            ordered.limit(FLIGHTS_PER_PAGE).offset((page - 1) * FLIGHTS_PER_PAGE)
+        )
+    ]
+    # Whole minutes per flight, as the page shows them, so the sums agree with the page.
+    first = (
+        select(
+            func.floor(func.extract("epoch", Sortie.landing_at - Sortie.takeoff_at) / 60).label(
+                "minutes"
+            )
+        )
+        .where(flown)
+        .order_by(Sortie.takeoff_at, Sortie.id)
+        .limit((page - 1) * FLIGHTS_PER_PAGE)
+        .subquery()
+    )
+    before = int(session.scalar(select(func.coalesce(func.sum(first.c.minutes), 0))) or 0)
+    page_minutes = _minutes(rows)
+    return LogbookPage(page, pages, rows, page_minutes, before + page_minutes)
+
+
 def defaults(
     session: Session, person: Employee, now: datetime, shift_id: int | None = None
 ) -> Defaults:

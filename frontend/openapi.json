@@ -2415,6 +2415,147 @@
         "title": "LogPage",
         "type": "object"
       },
+      "Logbook": {
+        "properties": {
+          "accumulated_minutes": {
+            "title": "Accumulated Minutes",
+            "type": "integer"
+          },
+          "aircraft": {
+            "$ref": "#/components/schemas/AircraftOut"
+          },
+          "flights": {
+            "items": {
+              "$ref": "#/components/schemas/LogbookFlight"
+            },
+            "title": "Flights",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_minutes": {
+            "title": "Page Minutes",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aircraft",
+          "page",
+          "pages",
+          "flights",
+          "page_minutes",
+          "accumulated_minutes"
+        ],
+        "title": "Logbook",
+        "type": "object"
+      },
+      "LogbookFlight": {
+        "properties": {
+          "antenna_serial": {
+            "title": "Antenna Serial",
+            "type": "string"
+          },
+          "antenna_type": {
+            "title": "Antenna Type",
+            "type": "string"
+          },
+          "gcs_serial": {
+            "title": "Gcs Serial",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "landing_at": {
+            "format": "date-time",
+            "title": "Landing At",
+            "type": "string"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "operator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator Name"
+          },
+          "payload_serial": {
+            "title": "Payload Serial",
+            "type": "string"
+          },
+          "payload_type": {
+            "title": "Payload Type",
+            "type": "string"
+          },
+          "shift_id": {
+            "title": "Shift Id",
+            "type": "integer"
+          },
+          "site": {
+            "title": "Site",
+            "type": "string"
+          },
+          "takeoff_at": {
+            "format": "date-time",
+            "title": "Takeoff At",
+            "type": "string"
+          },
+          "technician_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technician Name"
+          }
+        },
+        "required": [
+          "id",
+          "shift_id",
+          "site",
+          "manager_name",
+          "operator_name",
+          "technician_name",
+          "payload_type",
+          "payload_serial",
+          "takeoff_at",
+          "landing_at",
+          "minutes",
+          "gcs_serial",
+          "antenna_type",
+          "antenna_serial"
+        ],
+        "title": "LogbookFlight",
+        "type": "object"
+      },
       "LoginRecordEntry": {
         "properties": {
           "at": {
@@ -8129,6 +8270,83 @@
         "summary": "Change Aircraft",
         "tags": [
           "managers"
+        ]
+      }
+    },
+    "/aircraft/{aircraft_id}/logbook": {
+      "get": {
+        "description": "Four flights a page, oldest first. Without `page`, the newest page.",
+        "operationId": "aircraft_logbook_aircraft__aircraft_id__logbook_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aircraft_id",
+            "required": true,
+            "schema": {
+              "title": "Aircraft Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Page"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logbook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aircraft Logbook",
+        "tags": [
+          "aircraft"
         ]
       }
     },

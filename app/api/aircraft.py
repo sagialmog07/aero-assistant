@@ -1,15 +1,19 @@
 """Aircraft: everyone reads the list, general managers add, change and retire them."""
 
-from fastapi import APIRouter, status
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
-from app.models import Aircraft, Tool
+from app.models import Aircraft, Employee, Tool
 from app.services import aircraft as service
-from app.services import tools
+from app.services import sorties, tools
 from app.services.record_inputs import AircraftFields, ChangedAircraft
 
 router = APIRouter(tags=["aircraft"])
@@ -67,6 +71,85 @@ def list_aircraft(
 ) -> list[AircraftOut]:
     """By type, then tail number. Few enough that no paging is needed."""
     return [_out(a, t) for a, t in service.list_aircraft(database, retired=retired)]
+
+
+class LogbookFlight(BaseModel):
+    id: int
+    shift_id: int
+    site: str
+    manager_name: str | None
+    operator_name: str | None
+    technician_name: str | None
+    payload_type: str
+    payload_serial: str
+    takeoff_at: datetime
+    landing_at: datetime
+    minutes: int
+    gcs_serial: str
+    antenna_type: str
+    antenna_serial: str
+
+
+class Logbook(BaseModel):
+    aircraft: AircraftOut
+    page: int
+    pages: int
+    flights: list[LogbookFlight]
+    # Whole minutes: on this page, and from the first flight to the end of this page.
+    page_minutes: int
+    accumulated_minutes: int
+
+
+@router.get("/aircraft/{aircraft_id}/logbook")
+def aircraft_logbook(
+    aircraft_id: int,
+    login: ReadyLogin,
+    database: DatabaseSession,
+    page: Annotated[int | None, Query(ge=1, le=100_000)] = None,
+) -> Logbook:
+    """Four flights a page, oldest first. Without `page`, the newest page."""
+    aircraft = _find(database, aircraft_id)
+    found = sorties.logbook_page(database, aircraft_id, page)
+    ids = {
+        person
+        for sortie, _ in found.rows
+        for person in (sortie.manager_id, sortie.operator_id, sortie.technician_id)
+        if person is not None
+    }
+    names = {
+        employee.id: f"{employee.first_name} {employee.last_name}"
+        for employee in database.scalars(select(Employee).where(Employee.id.in_(ids)))
+    }
+
+    def name(person: int | None) -> str | None:
+        return None if person is None else names.get(person)
+
+    return Logbook(
+        aircraft=_out(aircraft, database.get_one(Tool, aircraft.tool_id)),
+        page=found.page,
+        pages=found.pages,
+        flights=[
+            LogbookFlight(
+                id=sortie.id,
+                shift_id=shift.id,
+                site=shift.location,
+                manager_name=name(sortie.manager_id),
+                operator_name=name(sortie.operator_id),
+                technician_name=name(sortie.technician_id),
+                payload_type=sortie.payload_type,
+                payload_serial=sortie.payload_serial,
+                takeoff_at=sortie.takeoff_at,
+                landing_at=sortie.landing_at,
+                minutes=int((sortie.landing_at - sortie.takeoff_at).total_seconds() // 60),
+                gcs_serial=sortie.gcs_serial,
+                antenna_type=sortie.antenna_type,
+                antenna_serial=sortie.antenna_serial,
+            )
+            for sortie, shift in found.rows
+        ],
+        page_minutes=found.page_minutes,
+        accumulated_minutes=found.accumulated_minutes,
+    )
 
 
 @router.get("/aircraft/{aircraft_id}")

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -22,21 +22,31 @@ const TOOL = {
 };
 
 describe("aircraft", () => {
-  it("lists the aircraft, and a card opens its page", async () => {
+  it("groups the aircraft by type, and a shape opens the aircraft's logbook", async () => {
     fakeServer({
       "GET /auth/me": { body: MANAGER },
-      "GET /aircraft": { body: [A] },
+      "GET /aircraft": {
+        body: [
+          A,
+          { ...A, id: 2, tail_number: "4X-BBB" },
+          { ...A, id: 3, tool_id: 2, tool_name: "3B", tail_number: "4X-CCC" },
+        ],
+      },
       "GET /aircraft/1": { body: A },
+      "GET /aircraft/1/logbook": {
+        body: { aircraft: A, page: 1, pages: 1, flights: [], page_minutes: 0, accumulated_minutes: 0 },
+      },
     });
     openApp("/aircraft");
 
-    await userEvent.click(
-      await screen.findByRole("link", { name: "מטוס 4X-AAA" }),
-    );
-
+    const twoC = await screen.findByRole("region", { name: "מטוסים מסוג 2C" });
+    expect(within(twoC).getAllByRole("link")).toHaveLength(2);
     expect(
-      await screen.findByRole("heading", { name: "4X-AAA" }),
-    ).toBeInTheDocument();
+      within(screen.getByRole("region", { name: "מטוסים מסוג 3B" })).getByRole("link"),
+    ).toHaveAccessibleName("מטוס 4X-CCC");
+    await userEvent.click(screen.getByRole("link", { name: "מטוס 4X-AAA" }));
+
+    expect(await screen.findByRole("heading", { name: /ספר מטוס 2C/ })).toBeInTheDocument();
   });
 
   it("a manager adds an aircraft of a type", async () => {
