@@ -1032,6 +1032,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/office-duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Duty */
+        post: operations["create_duty_office_duties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Duty */
+        put: operations["change_duty_office_duties__duty_id__put"];
+        post?: never;
+        /** Delete Duty */
+        delete: operations["delete_duty_office_duties__duty_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Person */
+        post: operations["add_person_office_duties__duty_id__people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}/people/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Person */
+        delete: operations["remove_person_office_duties__duty_id__people__employee_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preferences": {
         parameters: {
             query?: never;
@@ -2121,6 +2190,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/office-duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Duties
+         * @description The week's requirements by start, with the people on each.
+         */
+        get: operations["list_duties_weeks__week_start__office_duties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/options": {
         parameters: {
             query?: never;
@@ -2788,6 +2877,26 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ChangedDuty */
+        ChangedDuty: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Project Number */
+            project_number?: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Version */
+            version: number;
+        };
         /** ChangedEvent */
         ChangedEvent: {
             /** Description */
@@ -3169,6 +3278,24 @@ export interface components {
          * @enum {string}
          */
         DriverLicense: "regular" | "c1" | "none";
+        /** DutyFields */
+        DutyFields: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Project Number */
+            project_number?: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** EmployeeStatusOut */
         EmployeeStatusOut: {
             /** Desired Shifts */
@@ -3767,6 +3894,37 @@ export interface components {
             /** Read */
             read: boolean;
         };
+        /** OfficeDutyOut */
+        OfficeDutyOut: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            /** Id */
+            id: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: components["schemas"]["OfficePersonOut"][];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Version */
+            version: number;
+        };
+        /** OfficePersonOut */
+        OfficePersonOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+        };
         /** OpenDaysOut */
         OpenDaysOut: {
             /** Weekdays */
@@ -3868,6 +4026,16 @@ export interface components {
          * @enum {string}
          */
         PermissionRole: "manager" | "employee";
+        /** Person */
+        Person: {
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Employee Id */
+            employee_id: number;
+        };
         /** PersonNotOnDayIn */
         PersonNotOnDayIn: {
             /**
@@ -7059,6 +7227,182 @@ export interface operations {
             };
         };
     };
+    create_duty_office_duties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_duty_office_duties__duty_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedDuty"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_duty_office_duties__duty_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_person_office_duties__duty_id__people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Person"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_person_office_duties__duty_id__people__employee_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+                employee_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_preference_preferences_post: {
         parameters: {
             query?: never;
@@ -9497,6 +9841,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LimitingEmployeeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_duties_weeks__week_start__office_duties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"][];
                 };
             };
             /** @description Validation Error */

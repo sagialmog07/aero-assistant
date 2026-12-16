@@ -517,3 +517,14 @@ Tracked in section 4 of `docs/spec.md`.
 - **Kept in the published copy** of the week (`roster[].positions[].lodging`) so a stored version says who had a room. Older stored versions have no such key and read as no room.
 - **Not decided:** a price or a place for the room, and who gets it automatically. The weekly recap will list who had a room, per day and site.
 
+## D39. Office work is its own record, staffed by hand, and counts as busy time
+
+**Decided:** 2026-12-16, from the owner's answers; the counting rule below is the developer's safe choice and needs the owner's confirmation.
+
+- **Separate tables** (`office_duty`, `office_assignment`), not a shift without a tool. Making `shift_demand.tool_id` optional would have touched about 48 files that assume a tool, a site and vehicles. An office duty is a day, a job role (operator or technician), a number of people, an optional project number and hours (09:00 to 18:00 unless the manager changes them in the screen).
+- **Staffed by hand only.** The automatic run does not fill office posts. Managers only write them (`/office-duties`), each write audited, and a worker cannot read them yet.
+- **One person is never on two things at once.** An exclusion constraint covers two office duties. A shift and an office duty are different tables, so a trigger (`office_shift_overlap_check`) takes the person's advisory lock and refuses the overlap either way, and the services read it as the same "overlap" refusal as for two shifts. The office assignment holds a copy of the duty's hours, kept true by a composite foreign key that cascades a change of hours.
+- **Same rules as a shift for the rest:** a person of the other role, a deactivated person and a full duty are refused. A constraint or approved absence warns and can be confirmed. A short break before or after a shift is **not** asked for by hand (the owner did not ask for it); the automatic run keeps its 12 hours.
+- **For the automatic run it is busy time:** `as_people` adds the office hours to the person's booked periods, so the run never overlaps it and keeps the 12 hours of rest around it. **Open question:** the owner's answer and the option text disagreed on whether it also counts toward the number of shifts the person asked for. The safe version does **not** count it (the person may still get all the shifts they asked for). Changing this means adding it to `already` in `as_people`.
+- **Removed with the old data** after two years, with the nightly cleanup.
+- **Not built yet:** showing a worker their office posts in "my shifts" and in the published roster, and a copy of office posts in the published week.

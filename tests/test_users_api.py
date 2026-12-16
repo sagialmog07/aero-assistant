@@ -153,6 +153,13 @@ NEW_EVENT: dict[str, Any] = {
 
 TOOL: dict[str, Any] = {"name": "Heron", "color": "#1c7ed6"}
 
+OFFICE_DUTY: dict[str, Any] = {
+    "job_role": "operator",
+    "headcount": 1,
+    "start_at": "2027-01-12T09:00:00+02:00",
+    "end_at": "2027-01-12T18:00:00+02:00",
+}
+
 MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/signups", None),
     ("POST", "/signups/{pending}/approve", APPROVAL),
@@ -174,6 +181,12 @@ MANAGER_REQUESTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ),
     ("GET", "/weeks/{week}/status", None),
     ("GET", "/weeks/{week}/limiting-employees", None),
+    ("GET", "/weeks/{week}/office-duties", None),
+    ("POST", "/office-duties", OFFICE_DUTY),
+    ("PUT", "/office-duties/{duty}", OFFICE_DUTY | {"version": 1}),
+    ("DELETE", "/office-duties/{duty}?version=1", None),
+    ("POST", "/office-duties/{duty}/people", {"employee_id": 1}),
+    ("DELETE", "/office-duties/{duty}/people/{employee}", None),
     ("GET", "/sites", None),
     ("POST", "/sites", SITE),
     ("PUT", "/sites/{site}", SITE | {"version": 1}),
@@ -282,6 +295,7 @@ def test_only_a_general_manager_may_use_these_requests(
         site=1,
         draft=1,
         swap=1,
+        duty=1,
     )
 
     assert anonymous.request(method, url, json=body).status_code == 401
@@ -328,6 +342,7 @@ def test_every_manager_request_is_covered_above() -> None:
                 site="{site_id}",
                 draft="{draft_id}",
                 swap="{request_id}",
+                duty="{duty_id}",
             ),
         )
         for method, path, _ in MANAGER_REQUESTS

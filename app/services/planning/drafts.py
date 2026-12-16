@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from app import local_time
 from app.models import (
     LEAD_POSITION,
-    NO_OVERLAP_CONSTRAINT,
+    OVERLAP_CONSTRAINTS,
     Absence,
     Assignment,
     Employee,
@@ -586,9 +586,8 @@ def _write(session: Session, manager: Employee, plan: _Plan, *, log: bool) -> No
                         session, action, manager, row, after={"confirmed_unavailable": confirmed}
                     )
     except IntegrityError as error:
-        if NO_OVERLAP_CONSTRAINT in str(error.orig) or "uq_assignment_roster_slot_id" in str(
-            error.orig
-        ):
+        refusals = (*OVERLAP_CONSTRAINTS, "uq_assignment_roster_slot_id")
+        if any(name in str(error.orig) for name in refusals):
             raise scheduling.RosterChangedError from error
         raise
 

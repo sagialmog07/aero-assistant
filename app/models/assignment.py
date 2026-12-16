@@ -18,6 +18,9 @@ from app.db import Base
 from app.models.common import JobRole, text_enum
 
 NO_OVERLAP_CONSTRAINT = "ex_assignment_no_overlap"
+# Two shifts at once, or a shift at the same time as office work (a trigger, D39). Code that
+# turns an overlap into a refusal must treat both alike.
+OVERLAP_CONSTRAINTS = (NO_OVERLAP_CONSTRAINT, "ex_office_shift_no_overlap")
 
 
 class Assignment(Base):

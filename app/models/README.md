@@ -25,6 +25,7 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | `shift_type.py` | `ShiftType`: a saved template such as "netz" that fills in a new shift. |
 | `shortfall.py` | `ContractShortfallApproval`: a manager's approval of a person below their contract (D17). |
 | `site.py` | `Site`: a place the department works from, with default times. |
+| `office.py` | `OfficeDuty` and `OfficeAssignment`: office work for a day and the people on it. A person is never on two at once, nor on a shift at the same time (a trigger). |
 | `submission.py` | `WeekDeadline` and `WeeklySubmission`: when constraints are due, and who sent theirs. |
 | `swap.py` | `SwapRequest` and `SwapVolunteer` (D28): a worker asks to be replaced, others volunteer. |
 | `aircraft.py` | `Aircraft`: one machine of a tool type, by tail number (unique ignoring case, retired ones too). |
