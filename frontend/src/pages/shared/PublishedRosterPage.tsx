@@ -39,6 +39,8 @@ export function PublishedRosterPage() {
   return (
     // The columns need the whole width.
     <Stack maw={view === "columns" ? undefined : 900} miw={0}>
+      {/* The bar keeps one width in both views, so switching does not move it. */}
+      <Stack maw={900} w="100%" gap="md" data-bar>
       <Stack gap={4}>
         <Title order={2}>תכנון שבועי — {formatWeekRange(weekStart)}</Title>
         {publicationQuery.data != null && (
@@ -55,6 +57,7 @@ export function PublishedRosterPage() {
         <WeekNav weekStart={weekStart} to={(segment) => `/weeks/${segment}/roster`} />
         <WeekViewSwitch view={view} onChange={setView} />
       </Group>
+      </Stack>
 
       {publicationQuery.isLoading && <Loader size="sm" />}
 

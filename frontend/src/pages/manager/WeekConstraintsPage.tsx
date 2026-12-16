@@ -17,6 +17,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { api, unwrap } from "../../api/client";
 import { useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
+import { TableCard } from "../../layout/TableCard";
 import { LimitingEmployees } from "../../weeks/LimitingEmployees";
 import { formatWeekRange, isPastWeek, weekFrom, weekSegment } from "../../weeks/weekDates";
 import { WeekNav } from "../../weeks/WeekNav";
@@ -109,7 +110,8 @@ export function WeekConstraintsPage() {
 
           <LimitingEmployees weekStart={weekStart} />
 
-          <Table highlightOnHover withTableBorder>
+          <TableCard title="סטטוס הגשות" description="מי שלח את השבוע, כמה ימים פנויים נשארו לו וכמה משמרות ביקש.">
+          <Table highlightOnHover withTableBorder striped>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>עובד</Table.Th>
@@ -157,6 +159,7 @@ export function WeekConstraintsPage() {
               אין עובדים פעילים
             </Text>
           )}
+          </TableCard>
         </>
       )}
     </Stack>

@@ -315,3 +315,7 @@ Done means:
 - [x] Then shifts are shared evenly near what each person asked for, then the other wishes (tested)
 - [x] The same seed gives the same roster; a run that could not prove the maximum says so (tested)
 - [ ] Time and memory of "compute options" measured on staging
+
+## 20. Look fixes after the demo (2026-12-16)
+
+- [x] "אנשי משרד" renamed "עובדי משרד"; the plan's top bar keeps its place between list and columns; 2C dark orange and 3B light orange (only where the color was still the first one); the constraints page tables share one titled card (tested)

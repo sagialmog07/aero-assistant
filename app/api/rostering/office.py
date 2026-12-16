@@ -1,4 +1,4 @@
-"""Office work (אנשי משרד): requirements for a day and the people put on them. General
+"""Office work (עובדי משרד): requirements for a day and the people put on them. General
 managers only. Staffed by hand; see `app/services/rostering/office.py` and D39.
 """
 

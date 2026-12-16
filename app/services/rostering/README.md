@@ -9,7 +9,7 @@ Start with `assignments.py`, then `swaps.py` (see `docs/learning-guide.md`).
 | `assignments.py` | Putting people into roster slots by hand. General managers only. |
 | `available.py` | Who could take a position, from the rules alone. No AI. |
 | `missions.py` | Two-tool missions and the shared lead. General managers only. |
-| `office.py` | Office work (אנשי משרד): a day's requirements and who is put on them, by hand, never beside a shift. Managers only. |
+| `office.py` | Office work (עובדי משרד): a day's requirements and who is put on them, by hand, never beside a shift. Managers only. |
 | `scramble.py` | A scramble shift (משמרת הזנקה): one that was not in the weekly plan and came up suddenly. |
 | `shift_changes.py` | Changing an existing shift: details, times, tool, crew size and vehicles. |
 | `shift_types.py` | Shift types: saved requirements such as "netz" that fill in a new shift. Managers only. |

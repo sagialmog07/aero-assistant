@@ -212,7 +212,7 @@ function RecapBody({ recap }: { recap: Recap }) {
         </Section>
       </SimpleGrid>
 
-      <Section icon={<IconBuilding size={18} />} color="blue" title="אנשי משרד">
+      <Section icon={<IconBuilding size={18} />} color="blue" title="עובדי משרד">
         <Rows
           empty="אין דרישות משרד"
           head={["תאריך", "תפקיד", "שעות", "פרויקט", "משובצים"]}
