@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp, WORKER } from "../../test/render";
@@ -25,10 +25,78 @@ const SHIFT = {
   cancellation: null,
 };
 
+const EMPTY_TODAY = { day: week, published: true, shifts: [], office: [] };
+
+const TODAY_SHIFT = {
+  ...SHIFT,
+  is_scramble: false,
+  positions: [
+    {
+      slot_id: 10,
+      job_role: "operator",
+      position: 1,
+      person: { employee_id: 3, first_name: "דנה", last_name: "לוי" },
+      missing: false,
+    },
+    { slot_id: 11, job_role: "technician", position: 2, person: null, missing: true },
+  ],
+};
+
+describe("today on the home screen", () => {
+  it("shows today's shifts with who is on them, and who is in the office and when", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      "GET /me/assignments": { body: { shifts: [], next_before: null } },
+      "GET /today": {
+        body: {
+          day: week,
+          published: true,
+          shifts: [TODAY_SHIFT],
+          office: [
+            {
+              duty_id: 1,
+              job_role: "technician",
+              headcount: 2,
+              project_number: "P7",
+              start_at: `${week}T09:00:00+02:00`,
+              end_at: `${week}T18:00:00+02:00`,
+              people: ["טל אור"],
+            },
+          ],
+        },
+      },
+    });
+
+    openApp("/");
+
+    const shift = await screen.findByLabelText("משמרת 3B חצור");
+    expect(within(shift).getByText("08:00–16:00")).toBeInTheDocument();
+    expect(within(shift).getByText("דנה לוי")).toBeInTheDocument();
+    expect(within(shift).getByText("חסר")).toBeInTheDocument();
+    const office = screen.getByLabelText("עובדי משרד היום");
+    expect(within(office).getByText("09:00–18:00")).toBeInTheDocument();
+    expect(within(office).getByText(/טל אור/)).toBeInTheDocument();
+    expect(within(office).getByText("(1/2)")).toBeInTheDocument();
+  });
+
+  it("tells a worker the week is not out yet", async () => {
+    fakeServer({
+      "GET /auth/me": { body: WORKER },
+      "GET /me/assignments": { body: { shifts: [], next_before: null } },
+      "GET /today": { body: { day: week, published: false, shifts: [], office: [] } },
+    });
+
+    openApp("/");
+
+    expect(await screen.findByText("השבועית עוד לא פורסמה")).toBeInTheDocument();
+  });
+});
+
 describe("home screen", () => {
   it("shows a manager this week's grid, what is missing and who sent", async () => {
     fakeServer({
       "GET /auth/me": { body: MANAGER },
+      "GET /today": { body: EMPTY_TODAY },
       [`GET /weeks/${week}/shifts`]: { body: [SHIFT] },
       [`GET /weeks/${nextWeekStart()}/status`]: {
         body: {
@@ -70,6 +138,7 @@ describe("home screen", () => {
     const past = { ...mine, shift_id: 2, location: "ישן", end_at: "2020-01-01T10:00:00+02:00" };
     fakeServer({
       "GET /auth/me": { body: WORKER },
+      "GET /today": { body: EMPTY_TODAY },
       "GET /me/assignments": { body: { shifts: [mine, past], next_before: null } },
     });
 

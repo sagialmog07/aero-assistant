@@ -8,6 +8,7 @@ import { api, unwrap } from "../../api/client";
 import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { RosterGrid } from "../../weeks/RosterGrid";
+import { TodayBoard } from "./TodayBoard";
 import { formatTime, roleName } from "../../weeks/shiftText";
 import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../../weeks/weekDates";
 
@@ -20,6 +21,7 @@ export function HomePage() {
         <IconPlane aria-hidden size={24} color="var(--mantine-color-orange-6)" />
         <Title order={2}>שלום {me.first_name}</Title>
       </Group>
+      <TodayBoard />
       {isManager(me) ? <ManagerHome /> : <WorkerHome />}
     </Stack>
   );
