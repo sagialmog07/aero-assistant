@@ -5,7 +5,7 @@ Screens that managers and employees both open, and the small helpers used by scr
 | File | What it is |
 |---|---|
 | `AircraftPage.tsx`        | The aircraft in use, grouped by type: a shape in the type's color for each, with its tail number. |
-| `AircraftLogbook.tsx`     | One aircraft's logbook (ספר מטוס): tabs, and the flights tab laid out like the paper book, four flights a page. |
+| `AircraftLogbook.tsx`     | One aircraft's logbook (ספר מטוס): tabs, and the flights tab laid out like the paper book, four flights a page; the components tab shows the vehicles list. |
 | `CalendarPage.tsx` | The calendar: managers' events, absences and shifts, month by month. |
 | `ComingSoon.tsx` | A placeholder for a menu entry whose screen does not exist yet. |
 | `HistoryPage.tsx` | Looking back: past published rosters, and one's own shifts. |

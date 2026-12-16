@@ -17,6 +17,7 @@ import { useParams } from "react-router";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
+import { VehiclesPage } from "./VehiclesPage";
 
 type Flight = components["schemas"]["LogbookFlight"];
 
@@ -178,8 +179,8 @@ export function AircraftLogbookPage() {
             <Tabs.Panel value="flights">
               <FlightsTab aircraftId={id} />
             </Tabs.Panel>
-            <Tabs.Panel value="components">
-              <Soon />
+            <Tabs.Panel value="components" pt="md">
+              <VehiclesPage embedded />
             </Tabs.Panel>
           </Tabs>
         </>
