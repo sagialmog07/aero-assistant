@@ -7,6 +7,7 @@ The screens only a general manager reaches, and the pieces used by them alone. R
 | `AircraftAdminPage.tsx`       | "ניהול מטוסים": the aircraft by tail number and type, add, rename, retire, restore.                           |
 | `ToolsAndSitesPage.tsx` | "הגדרת כלים ואתרים": the tools and sites lists as two tabs of one page; `/tools` and `/sites` redirect here. |
 | `LoginRecordsPage.tsx` | The record of logins (D16): who, when and how each attempt ended. |
+| `WeekRecapPage.tsx` | The weekly recap (סיכום שבועי): a banner, five number tiles, three donuts, cancellations and scrambles, rooms, top three lists, office work, and "הורד כ-PDF" (the browser's print, with `recap.css`). |
 | `AuditLogPage.tsx` | The security audit log, with one Hebrew label for every action in `app/services/audit.py`. |
 | `CertificationBoxes.tsx` | A checkbox for each tool: may this person fly it in this job role. |
 | `EmployeeConstraintsPage.tsx` | One employee's constraints, as a manager sees and edits them. |

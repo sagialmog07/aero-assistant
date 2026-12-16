@@ -6,6 +6,7 @@ Start with `learning-guide.md` to read the code, `architecture.md` for where cod
 |---|---|
 | `spec.md` | The product spec (Hebrew). Section 4 lists unresolved questions. |
 | `decisions.md` | Each technical decision (D1, D2, ...) with its reasons. |
+| `open-issues.md` | What the owner has not decided yet or that waits for the organization, and what the app does meanwhile. |
 | `backlog.md` | The project in slices, with what is done and what is open. |
 | `architecture.md` | The layers, where new code goes, how to add or remove a feature. |
 | `learning-guide.md` | A path through the code from zero, with one feature followed through every layer. |

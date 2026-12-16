@@ -11,7 +11,7 @@ from app.api.deps import DatabaseSession, ManagerLogin, ReadyLogin
 from app.api.errors import ApiError
 from app.api.inputs import Day, Limit
 from app.api.rostering.shifts import ShiftOut, shifts_out
-from app.models import Assignment, JobRole, RosterPublication, ShiftDemand
+from app.models import Assignment, JobRole, PermissionRole, RosterPublication, ShiftDemand
 from app.services.planning import publication, shortfalls
 from app.services.planning.weeks import NotAWeekStartError
 from app.services.rostering.shifts import week_shifts_public
@@ -252,4 +252,6 @@ def list_public_shifts(
         rows = week_shifts_public(database, week_start)
     except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
-    return shifts_out(database, rows)
+    # A manager sees every room that is paid for; a worker sees only their own.
+    own = None if login.employee.permission_role == PermissionRole.MANAGER else login.employee.id
+    return shifts_out(database, rows, lodging_only_of=own)

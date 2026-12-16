@@ -1032,6 +1032,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/office-duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Duty */
+        post: operations["create_duty_office_duties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Duty */
+        put: operations["change_duty_office_duties__duty_id__put"];
+        post?: never;
+        /** Delete Duty */
+        delete: operations["delete_duty_office_duties__duty_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Person */
+        post: operations["add_person_office_duties__duty_id__people_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office-duties/{duty_id}/people/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Person */
+        delete: operations["remove_person_office_duties__duty_id__people__employee_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/preferences": {
         parameters: {
             query?: never;
@@ -1252,6 +1321,26 @@ export interface paths {
          *     with who was on it, for their compensation.
          */
         post: operations["hide_shift_shifts__shift_id__hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/positions/{slot_id}/lodging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Lodging
+         * @description Give the person on a position a paid room (לינה), or take it back.
+         */
+        put: operations["change_lodging_shifts__shift_id__positions__slot_id__lodging_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2101,6 +2190,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weeks/{week_start}/office-duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Duties
+         * @description The week's requirements by start, with the people on each.
+         */
+        get: operations["list_duties_weeks__week_start__office_duties_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/weeks/{week_start}/options": {
         parameters: {
             query?: never;
@@ -2273,6 +2382,23 @@ export interface paths {
          * @description Publish the roster for a week, making it visible to all employees.
          */
         post: operations["publish_roster_weeks__week_start__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Week Recap */
+        get: operations["week_recap_weeks__week_start__recap_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2631,6 +2757,22 @@ export interface components {
             /** Workers */
             workers: components["schemas"]["CancelledWorkerOut"][];
         };
+        /** CancelledShift */
+        CancelledShift: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Kind */
+            kind: string | null;
+            /** Note */
+            note: string | null;
+            /** Shift Id */
+            shift_id: number;
+            /** Tool Name */
+            tool_name: string;
+        };
         /** CancelledWorkerOut */
         CancelledWorkerOut: {
             /** Employee Id */
@@ -2760,6 +2902,26 @@ export interface components {
             end_at: string;
             /** Reason */
             reason: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ChangedDuty */
+        ChangedDuty: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Project Number */
+            project_number?: string | null;
             /**
              * Start At
              * Format: date-time
@@ -3149,6 +3311,24 @@ export interface components {
          * @enum {string}
          */
         DriverLicense: "regular" | "c1" | "none";
+        /** DutyFields */
+        DutyFields: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** Project Number */
+            project_number?: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** EmployeeStatusOut */
         EmployeeStatusOut: {
             /** Desired Shifts */
@@ -3314,6 +3494,25 @@ export interface components {
             /** Last Name */
             last_name: string;
             open_days: components["schemas"]["OpenDaysOut"];
+        };
+        /** LodgingChange */
+        LodgingChange: {
+            /** Employee Id */
+            employee_id: number;
+            /** Lodging */
+            lodging: boolean;
+        };
+        /** LodgingEntry */
+        LodgingEntry: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Site */
+            site: string;
         };
         /** LogEntry */
         LogEntry: {
@@ -3740,6 +3939,62 @@ export interface components {
             /** Read */
             read: boolean;
         };
+        /** OfficeDutyOut */
+        OfficeDutyOut: {
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            /** Id */
+            id: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: components["schemas"]["OfficePersonOut"][];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Version */
+            version: number;
+        };
+        /** OfficeEntry */
+        OfficeEntry: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Headcount */
+            headcount: number;
+            job_role: components["schemas"]["JobRole"];
+            /** People */
+            people: string[];
+            /** Project Number */
+            project_number: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
+        /** OfficePersonOut */
+        OfficePersonOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+        };
         /** OpenDaysOut */
         OpenDaysOut: {
             /** Weekdays */
@@ -3841,6 +4096,16 @@ export interface components {
          * @enum {string}
          */
         PermissionRole: "manager" | "employee";
+        /** Person */
+        Person: {
+            /**
+             * Confirm Unavailable
+             * @default false
+             */
+            confirm_unavailable: boolean;
+            /** Employee Id */
+            employee_id: number;
+        };
         /** PersonNotOnDayIn */
         PersonNotOnDayIn: {
             /**
@@ -3906,6 +4171,8 @@ export interface components {
         /** PositionOut */
         PositionOut: {
             job_role: components["schemas"]["JobRole"];
+            /** Lodging */
+            lodging: boolean;
             /** Missing */
             missing: boolean;
             person: components["schemas"]["PersonOut"] | null;
@@ -4132,6 +4399,13 @@ export interface components {
             /** Public Key */
             public_key: string | null;
         };
+        /** Ranked */
+        Ranked: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+        };
         /** ReadUpTo */
         ReadUpTo: {
             /** Up To Id */
@@ -4161,6 +4435,42 @@ export interface components {
          * @enum {string}
          */
         Reason: "asked_for_fewer" | "not_available" | "position_free" | "no_position_left";
+        /** Recap */
+        Recap: {
+            /** Cancelled */
+            cancelled: components["schemas"]["CancelledShift"][];
+            /** Flight Minutes By Platform */
+            flight_minutes_by_platform: components["schemas"]["Slice"][];
+            /** Lodging */
+            lodging: components["schemas"]["LodgingEntry"][];
+            /** Office */
+            office: components["schemas"]["OfficeEntry"][];
+            /** Scrambles */
+            scrambles: components["schemas"]["ScrambleShift"][];
+            /** Shifts By Platform */
+            shifts_by_platform: components["schemas"]["Slice"][];
+            /** Shifts By Project */
+            shifts_by_project: components["schemas"]["Slice"][];
+            /** Shifts Out */
+            shifts_out: number;
+            /** Top Flight Hours */
+            top_flight_hours: components["schemas"]["Ranked"][];
+            /** Top Landings */
+            top_landings: components["schemas"]["Ranked"][];
+            /** Top Operators */
+            top_operators: components["schemas"]["Ranked"][];
+            /** Top Shift Managers */
+            top_shift_managers: components["schemas"]["Ranked"][];
+            /** Top Takeoffs */
+            top_takeoffs: components["schemas"]["Ranked"][];
+            /** Top Technicians */
+            top_technicians: components["schemas"]["Ranked"][];
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /** RemovedFrom */
         RemovedFrom: {
             /**
@@ -4235,6 +4545,20 @@ export interface components {
             fingerprint: string;
             /** Seed */
             seed: number;
+        };
+        /** ScrambleShift */
+        ScrambleShift: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Project Number */
+            project_number: string | null;
+            /** Shift Id */
+            shift_id: number;
+            /** Tool Name */
+            tool_name: string;
         };
         /**
          * SequenceType
@@ -4489,6 +4813,18 @@ export interface components {
             to_takeoff_minutes: number;
             /** Version */
             version: number;
+        };
+        /**
+         * Slice
+         * @description One part of a donut chart. `key` is a tool name, or a project number ("" for none).
+         */
+        Slice: {
+            /** Color */
+            color: string | null;
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
         };
         /** SortieDefaults */
         SortieDefaults: {
@@ -7030,6 +7366,182 @@ export interface operations {
             };
         };
     };
+    create_duty_office_duties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DutyFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_duty_office_duties__duty_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedDuty"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_duty_office_duties__duty_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_person_office_duties__duty_id__people_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Person"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_person_office_duties__duty_id__people__employee_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duty_id: number;
+                employee_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_preference_preferences_post: {
         parameters: {
             query?: never;
@@ -7569,6 +8081,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_lodging_shifts__shift_id__positions__slot_id__lodging_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+                slot_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LodgingChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -9443,6 +9993,39 @@ export interface operations {
             };
         };
     };
+    list_duties_weeks__week_start__office_duties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeDutyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_options_weeks__week_start__options_post: {
         parameters: {
             query?: never;
@@ -9771,6 +10354,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    week_recap_weeks__week_start__recap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recap"];
                 };
             };
             /** @description Validation Error */

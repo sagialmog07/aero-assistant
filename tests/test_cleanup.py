@@ -19,8 +19,11 @@ from app.models import (
     Employee,
     EmployeeConstraint,
     Job,
+    JobRole,
     JointMission,
     Notification,
+    OfficeAssignment,
+    OfficeDuty,
     PermissionRole,
     PriorityKind,
     RosterPublication,
@@ -37,7 +40,7 @@ from app.services import calendar, cleanup, jobs
 from app.services.messaging import notifications
 from app.services.people import sessions
 from app.services.planning import priorities, publication, scheduling, submissions
-from app.services.rostering import assignments, missions, shifts
+from app.services.rostering import assignments, missions, office, shifts
 from tests.approvals import approve_all
 from tests.factories import TOOL_2C, TOOL_3B
 from tests.test_missions import make_shift, slot_of
@@ -50,6 +53,8 @@ LATER = THEN.replace(year=2030)
 SetNow = Callable[[datetime], None]
 
 RECORDS = [
+    OfficeAssignment,
+    OfficeDuty,
     Sortie,
     ShiftDemand,
     Assignment,
@@ -101,6 +106,16 @@ def history(session: Session, set_now: SetNow) -> Employee:
             created_by_id=dana.id,
         )
     )
+    # Office work on the Saturday, when nothing else is planned.
+    saturday = SUNDAY + timedelta(days=6)
+    duty = office.create_duty(
+        session,
+        boss,
+        office.Details(
+            JobRole.OPERATOR, 1, "P1", saturday.replace(hour=9), saturday.replace(hour=18)
+        ),
+    )
+    office.assign(session, boss, duty, dana)
     cancelled = make_shift(session, boss, TOOL_2C, SUNDAY + timedelta(days=2))
     assignments.assign(session, boss, slot_of(cancelled), dana)
     shifts.cancel_shift(session, boss, cancelled, shifts.CancelLabel.CANCELLED, "סיבה")

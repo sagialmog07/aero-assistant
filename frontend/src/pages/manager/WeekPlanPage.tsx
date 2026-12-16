@@ -15,7 +15,7 @@ import {
 import { IconSend, IconUserMinus, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -28,6 +28,7 @@ import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
+import { LodgingBadge, LodgingToggle } from "../../weeks/LodgingControls";
 import { PrioritiesPanel } from "../../weeks/Priorities";
 import { PublicationVersionsButton } from "../../weeks/PublicationVersions";
 import { RunSchedulerButton } from "../../weeks/RunScheduler";
@@ -38,8 +39,9 @@ import { WarningsPanel } from "../../weeks/WarningsPanel";
 import { WeekNav } from "../../weeks/WeekNav";
 import { useWeekView } from "../../weeks/weekView";
 import { WeekViewSwitch } from "../../weeks/WeekViewSwitch";
-import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
+import { formatDayHeader, formatWeekRange, isPastWeek, israelDay, toLocalDate, weekDays, weekFrom, weekSegment } from "../../weeks/weekDates";
 import { formatTime, roleName } from "../../weeks/shiftText";
+import { OfficePlanBox, OfficeWeek } from "../../weeks/OfficeDuties";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
 type PositionOut = components["schemas"]["PositionOut"];
@@ -137,6 +139,28 @@ export function WeekPlanPage() {
     },
   });
 
+  // A paid room for the person on a position (לינה), or taking it back.
+  const lodgingMutation = useMutation({
+    mutationFn: ({
+      shift,
+      slot,
+      lodging,
+    }: {
+      shift: ShiftOut;
+      slot: PositionOut;
+      lodging: boolean;
+    }) =>
+      unwrap(
+        api.PUT("/shifts/{shift_id}/positions/{slot_id}/lodging", {
+          params: { path: { shift_id: shift.id, slot_id: slot.slot_id } },
+          body: { employee_id: slot.person!.employee_id, lodging },
+        }),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["shifts", weekStart] }),
+  });
+  const changeLodging = (shift: ShiftOut, slot: PositionOut, lodging: boolean) =>
+    lodgingMutation.mutate({ shift, slot, lodging });
+
   const days = weekDays(weekStart);
   const shifts = shiftsQuery.data ?? [];
 
@@ -183,6 +207,9 @@ export function WeekPlanPage() {
         <Group gap="xs">
           <WeekViewSwitch view={view} onChange={setView} />
           {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
+          <Button component={Link} to={`/weeks/${weekSegment(weekStart)}/recap`} variant="default" size="compact-sm">
+            סיכום שבועי
+          </Button>
         </Group>
       </Group>
       {past && (
@@ -200,6 +227,7 @@ export function WeekPlanPage() {
           shifts={shifts}
           onAssign={past ? undefined : (shift, slot) => setAssignTarget({ shift, slot })}
           onRemove={past ? undefined : (shift, slot) => setRemoveTarget({ shift, slot })}
+          onLodging={past ? undefined : changeLodging}
           onCancel={past ? undefined : setCancelTarget}
           onHide={setHideTarget}
           onFree={past ? undefined : setFreeTarget}
@@ -226,6 +254,7 @@ export function WeekPlanPage() {
                     shift={shift}
                     onAssign={(slot) => setAssignTarget({ shift, slot })}
                     onRemove={(slot) => setRemoveTarget({ shift, slot })}
+                    onLodging={(slot, lodging) => changeLodging(shift, slot, lodging)}
                     onCancel={() => setCancelTarget(shift)}
                     onHide={() => setHideTarget(shift)}
                     onFree={() => setFreeTarget(shift)}
@@ -233,9 +262,14 @@ export function WeekPlanPage() {
                 ))}
               </Stack>
             )}
+            <OfficePlanBox weekStart={weekStart} day={day} readOnly={past} />
           </div>
         );
       })}
+
+      {view === "columns" && (
+        <OfficeWeek weekStart={weekStart} days={days} readOnly={past} />
+      )}
 
       {me.data && !past && <PrioritiesPanel weekStart={weekStart} shifts={shifts} />}
 
@@ -338,6 +372,7 @@ function ShiftPlanCard({
   readOnly,
   onAssign,
   onRemove,
+  onLodging,
   onCancel,
   onHide,
   onFree,
@@ -346,6 +381,7 @@ function ShiftPlanCard({
   readOnly: boolean;
   onAssign: (slot: PositionOut) => void;
   onRemove: (slot: PositionOut) => void;
+  onLodging: (slot: PositionOut, lodging: boolean) => void;
   onCancel: () => void;
   onHide: () => void;
   onFree: () => void;
@@ -360,7 +396,7 @@ function ShiftPlanCard({
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
           <Text fw={600} size="sm">
-            {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
+            <span dir="ltr">{formatTime(shift.report_at)}–{formatTime(shift.end_at)}</span>
           </Text>
           <Badge size="sm" variant="light">
             {shift.tool_name}
@@ -417,6 +453,7 @@ function ShiftPlanCard({
               readOnly={readOnly}
               onAssign={() => onAssign(pos)}
               onRemove={() => onRemove(pos)}
+              onLodging={(lodging) => onLodging(pos, lodging)}
             />
           ),
         )}
@@ -430,11 +467,13 @@ function PositionRow({
   readOnly,
   onAssign,
   onRemove,
+  onLodging,
 }: {
   pos: PositionOut;
   readOnly: boolean;
   onAssign: () => void;
   onRemove: () => void;
+  onLodging: (lodging: boolean) => void;
 }) {
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap" ps="xs">
@@ -444,8 +483,9 @@ function PositionRow({
       {pos.person ? (
         <Group gap={4} wrap="nowrap" style={{ flex: 1 }}>
           <Text size="sm" style={{ flex: 1 }}>
-            {pos.person.first_name} {pos.person.last_name}
+            {pos.person.first_name} {pos.person.last_name} <LodgingBadge position={pos} />
           </Text>
+          {!readOnly && <LodgingToggle position={pos} onToggle={onLodging} />}
           {!readOnly && (
             <Tooltip label="הסר מהמשמרת">
               <ActionIcon

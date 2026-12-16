@@ -8,14 +8,14 @@ const labels = (manager: boolean) =>
 describe("menuFor", () => {
   it("gives managers the management screens", () => {
     expect(labels(true)).toEqual(
-      expect.arrayContaining(["מסך הבית", "דרישות לקוח", "בקשות הרשמה", "משתמשים"]),
+      expect.arrayContaining(["מסך הבית", "דרישות מחלקה", "בקשות הרשמה", "משתמשים"]),
     );
   });
 
   it("gives workers their own screens only", () => {
     expect(labels(false)).toContain("האילוצים שלי");
     expect(labels(false)).not.toContain("בקשות הרשמה");
-    expect(labels(false)).not.toContain("דרישות לקוח");
+    expect(labels(false)).not.toContain("דרישות מחלקה");
   });
 
   it("leaves out the agent approvals when agents are switched off", () => {
@@ -39,7 +39,7 @@ describe("menuFor", () => {
       menuFor(true)
         .find((g) => g.title === title)
         ?.items.map((item) => item.label);
-    expect(group("שבוע הבא")).toEqual(["דרישות לקוח", "תכנון שבועי", "אילוצי עובדים", "המשמרות שלי"]);
+    expect(group("שבוע הבא")).toEqual(["דרישות מחלקה", "תכנון שבועי", "אילוצי עובדים", "המשמרות שלי"]);
     expect(group("כלים נוספים")).toEqual(["רכבים", "לוח שנה", "היסטוריה", "בקשות חילוף"]);
     expect(group("ניהול פעילות")).toEqual(["מטוסים", "תיעודי גיחה", "דוח משמרת", "אירוע חריג"]);
     expect(group("ניהול")).toContain("ניהול מטוסים");

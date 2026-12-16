@@ -34,6 +34,7 @@ import { VehiclesPage } from "./pages/shared/VehiclesPage";
 import { WeekConstraintsPage } from "./pages/manager/WeekConstraintsPage";
 import { WeekDemandPage } from "./pages/manager/WeekDemandPage";
 import { WeekPlanPage } from "./pages/manager/WeekPlanPage";
+import { WeekRecapPage } from "./pages/manager/WeekRecapPage";
 
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
           { path: "profile", element: <ProfilePage /> },
           { path: "weeks/:which/plan", element: <WeekPlanPage /> },
           { path: "weeks/next/demand", element: <WeekDemandPage /> },
+          { path: "weeks/:which/recap", element: <WeekRecapPage /> },
           { path: "weeks/:which/constraints", element: <WeekConstraintsPage /> },
           { path: "weeks/:which/constraints/:employeeId", element: <EmployeeConstraintsPage /> },
           { path: "me/weeks/:which", element: <MyWeekPage /> },

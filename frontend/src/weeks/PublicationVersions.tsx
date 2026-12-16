@@ -100,7 +100,7 @@ function Version({
         <Card key={shift.shift_id} withBorder p="sm">
           <Group gap="xs" mb={4}>
             <Text size="sm" fw={600}>
-              {formatDateTime(shift.report_at)}–{formatTime(shift.end_at)}
+              <span dir="ltr">{formatDateTime(shift.report_at)}–{formatTime(shift.end_at)}</span>
             </Text>
             <Badge size="sm" variant="light">
               {shift.tool}

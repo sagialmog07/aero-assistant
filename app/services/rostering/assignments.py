@@ -13,7 +13,7 @@ Functions flush but do not commit.
 """
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -23,7 +23,7 @@ from app import local_time
 from app.local_time import weeks_touched
 from app.models import (
     LEAD_POSITION,
-    NO_OVERLAP_CONSTRAINT,
+    OVERLAP_CONSTRAINTS,
     Absence,
     Assignment,
     Employee,
@@ -104,16 +104,23 @@ def is_qualified(employee: Qualifications, slot: RosterSlot, tool_id: int) -> bo
 def find_conflicts(
     session: Session, employee: Employee, shift: ShiftDemand
 ) -> list[EmployeeConstraint | Absence]:
-    """The constraints and approved absences that overlap the shift.
+    """The constraints and approved absences that overlap the shift."""
+    return find_conflicts_between(session, employee, shift.report_at, shift.end_at)
+
+
+def find_conflicts_between(
+    session: Session, employee: Employee, start: datetime, end: datetime
+) -> list[EmployeeConstraint | Absence]:
+    """The constraints and approved absences that overlap the hours (a shift's, or office work's).
 
     Constraints follow the submission rules of the week (see `week_entries`).
     """
     conflicts: dict[tuple[type, int], EmployeeConstraint | Absence] = {}
-    for week_start in weeks_touched(shift.report_at, shift.end_at):
+    for week_start in weeks_touched(start, end):
         entries = week_entries(session, employee, week_start)
         blocking: list[EmployeeConstraint | Absence] = [*entries.constraints, *entries.absences]
         for entry in blocking:
-            if entry.start_at < shift.end_at and entry.end_at > shift.report_at:
+            if entry.start_at < end and entry.end_at > start:
                 # A long entry appears in two weeks, so it is keyed to be listed once.
                 conflicts[type(entry), entry.id] = entry
     return list(conflicts.values())
@@ -208,7 +215,7 @@ def assign(
         with session.begin_nested():
             session.add(assignment)
     except IntegrityError as error:
-        if NO_OVERLAP_CONSTRAINT in str(error.orig):
+        if any(name in str(error.orig) for name in OVERLAP_CONSTRAINTS):
             raise OverlapError from error
         if "uq_assignment_roster_slot_id" in str(error.orig):
             raise SlotTakenError from error
@@ -270,6 +277,25 @@ def record_roster_change(
         subject_name=f"{day.isoformat()} {person.first_name} {person.last_name}",
         before=place if removed else None,
         after=None if removed else {**place, **(after or {})},
+    )
+
+
+def set_lodging(session: Session, manager: Employee, assignment: Assignment, lodging: bool) -> None:
+    """Mark a person as given a room (or take it back). Managers only; audited.
+
+    It is not a change of the schedule, so nobody is notified and nothing is checked.
+    """
+    require_manager(manager)
+    if assignment.lodging == lodging:
+        return
+    assignment.lodging = lodging
+    session.flush()
+    record_roster_change(
+        session,
+        audit.Action.ROSTER_LODGING_CHANGED,
+        manager,
+        assignment,
+        after={"lodging": lodging},
     )
 
 

@@ -506,3 +506,37 @@ Tracked in section 4 of `docs/spec.md`.
 - **Everyone signed in reads it,** as with the aircraft list. It holds names of crew and times, nothing else, and is covered by D36.
 - **The other tabs (history, specifications, component fitness) say "feature to come".** The owner has not yet said what goes in them; building them is a later slice.
 
+## D38. Lodging belongs to the assignment, and only the person and managers see it
+
+**Decided:** 2026-12-16, with the owner's request; the visibility rule is the developer's choice, easy to change.
+
+- **A flag on the assignment** (`assignment.lodging`, off by default). It is the company paying a room so a person can make two close shifts, and is compensation. Removing the person from the position removes the assignment, so the room goes with it; a cancelled shift's assignments are removed too. A shared lead has an assignment per shift, so each is marked on its own.
+- **Managers only change it** (`PUT /shifts/{id}/positions/{slot}/lodging`, with the employee shown on the position, so that someone put there since is not changed). An unchanged value writes nothing. It does not notify anyone and does not re-check the schedule.
+- **Audit:** `roster_lodging_changed`, with who, which position and the new value. It never holds free text.
+- **Who sees it:** the managers' week views show every room. In the published roster a worker sees **only their own**: others' rooms are compensation, which the owner did not say should be shown to everyone. `shifts_out` shows all unless a worker-facing caller passes `lodging_only_of`; the only such caller is `public-shifts`, and a test covers it.
+- **Kept in the published copy** of the week (`roster[].positions[].lodging`) so a stored version says who had a room. Older stored versions have no such key and read as no room.
+- **Not decided:** a price or a place for the room, and who gets it automatically. The weekly recap will list who had a room, per day and site.
+
+## D39. Office work is its own record, staffed by hand, and counts as busy time
+
+**Decided:** 2026-12-16, from the owner's answers; the counting rule below is the developer's safe choice and needs the owner's confirmation.
+
+- **Separate tables** (`office_duty`, `office_assignment`), not a shift without a tool. Making `shift_demand.tool_id` optional would have touched about 48 files that assume a tool, a site and vehicles. An office duty is a day, a job role (operator or technician), a number of people, an optional project number and hours (09:00 to 18:00 unless the manager changes them in the screen).
+- **Staffed by hand only.** The automatic run does not fill office posts. Managers only write them (`/office-duties`), each write audited, and a worker cannot read them yet.
+- **One person is never on two things at once.** An exclusion constraint covers two office duties. A shift and an office duty are different tables, so a trigger (`office_shift_overlap_check`) takes the person's advisory lock and refuses the overlap either way, and the services read it as the same "overlap" refusal as for two shifts. The office assignment holds a copy of the duty's hours, kept true by a composite foreign key that cascades a change of hours.
+- **Same rules as a shift for the rest:** a person of the other role, a deactivated person and a full duty are refused. A constraint or approved absence warns and can be confirmed. A short break before or after a shift is **not** asked for by hand (the owner did not ask for it); the automatic run keeps its 12 hours.
+- **For the automatic run it is busy time:** `as_people` adds the office hours to the person's booked periods, so the run never overlaps it and keeps the 12 hours of rest around it. **Open question:** the owner's answer and the option text disagreed on whether it also counts toward the number of shifts the person asked for. The safe version does **not** count it (the person may still get all the shifts they asked for). Changing this means adding it to `already` in `as_people`.
+- **Removed with the old data** after two years, with the nightly cleanup.
+- **Not built yet:** showing a worker their office posts in "my shifts" and in the published roster, and a copy of office posts in the published week.
+
+## D40. The weekly recap is a read computed on request, with these definitions
+
+**Decided:** 2026-12-16, from the owner's drawing; the definitions are the developer's, easy to change in `app/services/planning/recap.py`.
+
+- **Nothing is stored.** `GET /weeks/{week_start}/recap` (managers only) reads shifts, assignments, flights, rooms and office work each time, so a correction to a flight or an assignment shows at once. A week has a few dozen shifts, so no cache is needed.
+- **"Went out"** means: not cancelled, and somebody was on it. A shift nobody was on is neither out nor cancelled, and is not listed. A cancelled shift is listed with its kind and reason whether or not it is hidden from the plan.
+- **The week** of a shift is the week of its report time, in local time (a Saturday night shift that ends on Sunday belongs to its Saturday). The week of a flight is the week of its takeoff.
+- **Flight hours** are the sortie records, summed per platform of the aircraft, in minutes (the screen shows hours). The top flight hours are per the operator of the record.
+- **Top three** lists: hours on shifts that went out for shift managers (operator position 1), other operators and technicians; flight hours; takeoffs and landings by who took off and landed. Ties go by name, then id, so the order does not change between requests.
+- **Not built:** the faults and unusual events section (waits for the unusual event record), and the pink note in the owner's drawing, which is not known.
+- **Office work** of the week is listed with who is on it, as entered (D39).

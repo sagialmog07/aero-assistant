@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -17,6 +18,9 @@ from app.db import Base
 from app.models.common import JobRole, text_enum
 
 NO_OVERLAP_CONSTRAINT = "ex_assignment_no_overlap"
+# Two shifts at once, or a shift at the same time as office work (a trigger, D39). Code that
+# turns an overlap into a refusal must treat both alike.
+OVERLAP_CONSTRAINTS = (NO_OVERLAP_CONSTRAINT, "ex_office_shift_no_overlap")
 
 
 class Assignment(Base):
@@ -54,6 +58,10 @@ class Assignment(Base):
     # `is_shared`. Without this, two shared rows could point at each other.
     is_shared: Mapped[bool] = mapped_column(Computed("shared_with_id IS NOT NULL", persisted=True))
     target_is_shared: Mapped[bool] = mapped_column(Computed("false", persisted=True))
+
+    # The company pays for a room, so the person can make two shifts close together (לינה).
+    # Set by a manager, usually before publishing; shown next to the name and in the recap.
+    lodging: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     version: Mapped[int] = mapped_column()
 

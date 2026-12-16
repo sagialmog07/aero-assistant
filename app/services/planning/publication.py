@@ -101,8 +101,11 @@ def week_copy(session: Session, week_start: date) -> list[dict[str, Any]]:
     shifts: list[ShiftDemand] = week_shifts_public(session, week_start)
     query = select(Assignment).where(Assignment.shift_demand_id.in_([s.id for s in shifts]))
     on_shift: defaultdict[int, dict[int, int]] = defaultdict(dict)
+    with_lodging: set[int] = set()
     for assignment in session.scalars(query):
         on_shift[assignment.shift_demand_id][assignment.roster_slot_id] = assignment.employee_id
+        if assignment.lodging:
+            with_lodging.add(assignment.roster_slot_id)
     return [
         {
             "shift_id": shift.id,
@@ -116,6 +119,7 @@ def week_copy(session: Session, week_start: date) -> list[dict[str, Any]]:
                     "job_role": slot.job_role,
                     "position": slot.position,
                     "employee_id": on_shift[shift.id].get(slot.id),
+                    "lodging": slot.id in with_lodging,
                 }
                 for slot in shift.slots
             ],

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
 import { SwapBadge } from "../swaps/SwapBadge";
+import { LodgingBadge } from "./LodgingControls";
 import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { ShiftExtras } from "./ShiftExtras";
@@ -41,7 +42,7 @@ export function ShiftReadCard({
       <Group justify="space-between" mb="sm" wrap="nowrap">
         <Group gap="xs">
           <Text fw={600} size="sm">
-            {formatTime(shift.report_at)}–{formatTime(shift.end_at)}
+            <span dir="ltr">{formatTime(shift.report_at)}–{formatTime(shift.end_at)}</span>
           </Text>
           <Badge size="sm" variant="light">
             {shift.tool_name}
@@ -121,7 +122,7 @@ function ReadPositionRow({
       ) : pos.person ? (
         <Text size="sm" fw={own ? 700 : 400} style={{ flex: 1 }}>
           {pos.person.first_name} {pos.person.last_name}{" "}
-          <SwapBadge position={pos} />
+          <LodgingBadge position={pos} /> <SwapBadge position={pos} />
         </Text>
       ) : pos.missing ? (
         <Badge color="red" variant="light" style={{ flex: 1 }}>

@@ -69,7 +69,12 @@ Done means:
 - [x] Coordinator endpoints: edit client shift demand (platform, location, times, crew), change a shift's vehicles, and remove a person from a position (tested)
 - [x] Cancelling a shift with people on it keeps it, marked cancelled, and records for each worker how long before the report time it was cancelled (for compensation); the workers are freed for other shifts. A shift with nobody on it can be deleted (tested)
 - [x] Aircraft (D35): a manager adds, renames, retires and restores aircraft by tail number and tool type; everyone reads the list and each aircraft's page (start of the logbook) (tested)
-- [x] Aircraft screen grouped by type and the aircraft logbook: four flights a page, oldest first, page hours and accumulated hours, `GET /aircraft/{id}/logbook` (tested)
+- [x] Office work, backend (D39): a manager adds office requirements for a day and staffs them by hand; never beside a shift or another duty (checked by the database); the automatic run treats them as busy time with the 12 hours of rest (tested)
+- [x] Office work, screens (D39): "דרישות לקוח" is now "דרישות מחלקה" with a "דרישת משרד" form per day (role, number, project, hours 09:00 to 18:00), and a light orange office box under each day of the weekly plan to staff it by hand (tested)
+- [x] Weekly recap, backend (D40): `GET /weeks/{week_start}/recap` gives a week's flight hours by platform, shifts that went out by project and platform, cancellations, scrambles, rooms, top-three lists and office work (tested)
+- [x] Weekly recap, screen (D40): three donuts, cancellations, scrambles, rooms, top three lists, office work and print to PDF; opened from the month calendar and the weekly plan; faults section says "feature to come" (tested)
+- [x] Lodging (D38): a manager marks a person on a shift as given a paid room; shown as "(לינה)" next to the name for managers and for the person themselves, kept in the published copy, audited (tested)
+- [x] Aircraft screen grouped by type and the aircraft logbook: four flights a page, oldest first, page hours and accumulated hours, `GET /aircraft/{id}/logbook`; the "כשירות רכיבים" tab shows the vehicles list (tested)
 - [x] Sortie records (D36): any worker writes, corrects, deletes and reads flights (shift, aircraft, crew, who took off and landed, payload, antenna); one aircraft is never in two flights at once; a cancelled shift gets none; removed with the shift after two years (tested)
 - [x] A cancelled shift is marked in red on the week, the published roster and "my shifts": "ביטול 12", "ביטול 24" or "מבוטלת", decided by the server. A manager can take it off the weekly plan; it is kept for compensation (D25, tested)
 - [x] Cancelling asks for the kind (ביטול 12, ביטול 24 or other, pre-selected by the notice) and a description of up to 100 letters, and takes the shift off the plan and the workers' screens at once; both are kept for the weekly recap (D34, tested)
@@ -202,7 +207,7 @@ Done means:
 
 Done means:
 - [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch (staging only for now, D21). No production database yet; staging answers `/api/health/db`
-- [x] Made-up demonstration data, filled only into an empty database (tested)
+- [x] Made-up demonstration data, filled only into an empty database (tested). It has two finished weeks with flights, a cancellation, a scramble, rooms and office work for the weekly recap, the current week published, and next week open
 - [ ] Each release goes to staging first; the smoke test passes there before production. Staging deploys from `main` after CI, and `scripts/smoke.py` is in the release steps; the "before production" half waits for production
 - [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler. Code done and tested (`app/release.py`, `tests/test_release.py`, no prepared statements for the pooler); the owner still checks staging's connection strings (runbook, "Waiting for the owner")
 - [x] Production config only through environment variables

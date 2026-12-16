@@ -15,7 +15,7 @@ from app.models.agent import (
     AgentToken,
 )
 from app.models.aircraft import TAIL_NUMBER_LENGTH, Aircraft
-from app.models.assignment import NO_OVERLAP_CONSTRAINT, Assignment
+from app.models.assignment import NO_OVERLAP_CONSTRAINT, OVERLAP_CONSTRAINTS, Assignment
 from app.models.audit import AuditEntry
 from app.models.availability import DayPreference, EmployeeConstraint
 from app.models.calendar import Absence, CalendarEvent
@@ -25,6 +25,14 @@ from app.models.employee import Certification, DriverLicense, Employee, Permissi
 from app.models.jobs import Job, Notification
 from app.models.limits import AddressAttempt, LoginAttempt, SignupDay
 from app.models.login_record import LoginRecord
+from app.models.office import (
+    MAX_OFFICE_HEADCOUNT,
+    OFFICE_NO_OVERLAP_CONSTRAINT,
+    OFFICE_PROJECT_LENGTH,
+    OFFICE_SHIFT_OVERLAP_CONSTRAINT,
+    OfficeAssignment,
+    OfficeDuty,
+)
 from app.models.priority import MAX_CERTIFIED_COUNT, PriorityKind, SchedulePriority
 from app.models.publication import RosterPublication, RosterPublicationVersion
 from app.models.push import PushSubscription
@@ -77,6 +85,13 @@ __all__ = [
     "NO_OVERLAP_CONSTRAINT",
     "Absence",
     "Aircraft",
+    "OVERLAP_CONSTRAINTS",
+    "OfficeAssignment",
+    "OfficeDuty",
+    "MAX_OFFICE_HEADCOUNT",
+    "OFFICE_NO_OVERLAP_CONSTRAINT",
+    "OFFICE_PROJECT_LENGTH",
+    "OFFICE_SHIFT_OVERLAP_CONSTRAINT",
     "TAIL_NUMBER_LENGTH",
     "Algorithm",
     "ApprovalStatus",

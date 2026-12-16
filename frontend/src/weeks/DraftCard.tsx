@@ -71,7 +71,7 @@ export function DraftCard({
             {preview.unavailable.map((u) => (
               <Text key={`${u.shift_id}-${u.person.employee_id}-${u.start_at}`} size="xs">
                 {name(u.person)}: {u.kind === "absence" ? "היעדרות" : "אילוץ"}{" "}
-                {formatDateTime(u.start_at)} – {formatDateTime(u.end_at)}
+                <span dir="ltr">{formatDateTime(u.start_at)} – {formatDateTime(u.end_at)}</span>
               </Text>
             ))}
             <Checkbox

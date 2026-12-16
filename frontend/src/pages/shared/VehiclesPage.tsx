@@ -206,7 +206,8 @@ function KmModal({
   );
 }
 
-export function VehiclesPage() {
+/** The vehicles list. `embedded` leaves out the page title, for use inside the aircraft logbook. */
+export function VehiclesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { data: me } = useMe();
   const manager = me ? isManager(me) : false;
   const queryClient = useQueryClient();
@@ -271,8 +272,8 @@ export function VehiclesPage() {
 
   return (
     <Stack maw={800}>
-      <Group justify="space-between">
-        <Title order={2}>רכבים</Title>
+      <Group justify={embedded ? "flex-end" : "space-between"}>
+        {!embedded && <Title order={2}>רכבים</Title>}
         {manager && (
           <Button leftSection={<IconPlus size={16} />} size="sm" onClick={() => setAddOpen(true)}>
             רכב חדש
