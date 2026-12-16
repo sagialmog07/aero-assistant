@@ -11,7 +11,7 @@ Screens that managers and employees both open, and the small helpers used by scr
 | `CalendarPage.tsx` | The calendar: managers' events, absences and shifts, month by month. |
 | `ComingSoon.tsx` | A placeholder for a menu entry whose screen does not exist yet. |
 | `HistoryPage.tsx` | Looking back: past published rosters, and one's own shifts. |
-| `TodayBoard.tsx` | Today only, large, at the top of the home screen: each shift with who is on it, and office workers with their hours. |
+| `TodayBoard.tsx` | Today only, large, at the top of the home screen: each shift with all its details, lodging included, and each office post as a card built like a shift's. |
 | `HomePage.tsx` | This week's roster, what is missing in it, and who has sent next week. |
 | `IncidentPage.tsx`        | "אירוע חריג": a placeholder, "feature to come", until it is planned.                   |
 | `PublishedRosterPage.tsx` | The published roster of a week, for every employee. |
