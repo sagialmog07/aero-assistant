@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { fakeServer, MANAGER, openApp } from "../test/render";
-import { nextWeekStart } from "./weekDates";
+import { currentWeekStart, nextWeekStart } from "./weekDates";
 
 const weekStart = nextWeekStart();
 
@@ -44,6 +44,22 @@ describe("WeekDemandPage", () => {
       expect(screen.getByText("תל נוף")).toBeInTheDocument();
     });
     expect(screen.getByText(/2C/)).toBeInTheDocument();
+  });
+
+  it("opens for the current week too, and asks for that week's shifts", async () => {
+    const sent = fakeServer({
+      "GET /auth/me": { body: MANAGER },
+      [`GET /weeks/${currentWeekStart()}/shifts`]: { body: [] },
+      "GET /shift-types": { body: [] },
+    });
+
+    openApp("/weeks/current/demand");
+
+    expect(await screen.findByRole("heading", { name: /דרישות מחלקה/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(sent.some((r) => r.path === `/weeks/${currentWeekStart()}/shifts`)).toBe(true),
+    );
+    expect(sent.some((r) => r.path === `/weeks/${nextWeekStart()}/shifts`)).toBe(false);
   });
 
   it("shows empty state when no shifts", async () => {

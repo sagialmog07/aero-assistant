@@ -51,7 +51,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: "profile", element: <ProfilePage /> },
           { path: "weeks/:which/plan", element: <WeekPlanPage /> },
-          { path: "weeks/next/demand", element: <WeekDemandPage /> },
+          { path: "weeks/:which/demand", element: <WeekDemandPage /> },
           { path: "weeks/:which/recap", element: <WeekRecapPage /> },
           { path: "weeks/:which/constraints", element: <WeekConstraintsPage /> },
           { path: "weeks/:which/constraints/:employeeId", element: <EmployeeConstraintsPage /> },

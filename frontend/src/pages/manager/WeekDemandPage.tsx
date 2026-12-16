@@ -14,7 +14,7 @@ import {
 import { IconEdit, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -27,7 +27,7 @@ import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
 import { ShiftFormModal } from "../../weeks/ShiftFormModal";
-import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../../weeks/weekDates";
+import { formatDayHeader, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
 import { formatWeekRange } from "../../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -50,7 +50,9 @@ function neverAssigned(shift: ShiftOut) {
 
 export function WeekDemandPage() {
   const me = useMe();
-  const weekStart = nextWeekStart();
+  const { which } = useParams<{ which: string }>();
+  // The department's demand is for the coming week, and now also for the week in progress.
+  const weekStart = weekFrom(which, "next");
   const days = weekDays(weekStart);
   const queryClient = useQueryClient();
 
