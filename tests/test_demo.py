@@ -1,6 +1,6 @@
 """Made-up demonstration data: whole, by the rules, and never on a database with people."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -11,7 +11,7 @@ from app import cli, demo
 from app.config import get_settings
 from app.models import Employee, RosterPublication
 from app.services.people import auth
-from app.services.planning import scheduling
+from app.services.planning import recap, scheduling
 from tests.test_users_api import new_user
 
 PASSWORD = "Demo-Password-1"
@@ -30,13 +30,34 @@ def test_an_empty_database_gets_people_and_two_weeks(session: Session) -> None:
 
     assert (created.published_week, created.open_week) == (THIS_WEEK, NEXT_WEEK)
     assert session.scalar(select(func.count()).select_from(Employee)) == len(demo.PEOPLE) + 1
-    [published] = session.scalars(select(RosterPublication))
-    assert published.week_start == THIS_WEEK
+    assert created.finished_weeks == (THIS_WEEK - timedelta(days=14), THIS_WEEK - timedelta(days=7))
+    published = {row.week_start for row in session.scalars(select(RosterPublication))}
+    assert published == {*created.finished_weeks, THIS_WEEK}
     # Everyone can log in with the one password, and nobody is asked to change it.
     for username in created.usernames:
         account, _ = auth.login(session, username, PASSWORD)
         assert not account.must_change_password
     assert all("@example.com" in person.work_email for person in session.scalars(select(Employee)))
+
+
+def test_both_finished_weeks_have_a_full_recap(session: Session) -> None:
+    created = demo.create(session, PASSWORD)
+    session.commit()
+    boss = session.scalars(select(Employee).where(Employee.first_name == "רכזת")).one()
+
+    for week in created.finished_weeks:
+        week_recap = recap.week_recap(session, boss, week)
+
+        assert week_recap.shifts_out > 0
+        assert sum(s.value for s in week_recap.flight_minutes_by_platform) > 0
+        assert len(week_recap.cancelled) == 1
+        assert len(week_recap.scrambles) == 1
+        assert len(week_recap.lodging) == 3
+        assert week_recap.top_flight_hours and week_recap.top_takeoffs
+        # Office posts, one of them with fewer people than it asks for, and some filled.
+        assert len(week_recap.office) == 3
+        assert any(len(duty.people) < duty.headcount for duty in week_recap.office)
+        assert any(duty.people for duty in week_recap.office)
 
 
 def test_the_open_week_can_be_planned(session: Session) -> None:
