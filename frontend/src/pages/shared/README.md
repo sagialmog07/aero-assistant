@@ -4,6 +4,7 @@ Screens that managers and employees both open, and the small helpers used by scr
 
 | File | What it is |
 |---|---|
+| `SortieForm.tsx`          | The sortie record form (new flight or a correction), used by the sorties screen and by the logbook's "עריכה". |
 | `AircraftGroups.tsx`      | Aircraft grouped by type ("מטוסי 2C"): the type's drawing, dark-gray outline or red when not serviceable, tail number, "תקין"/"לא שמיש"; each links to its logbook. Shared by the aircraft and management screens. |
 | `AircraftPage.tsx`        | The aircraft in use, grouped by type (`AircraftGroups`). |
 | `AircraftLogbook.tsx`     | One aircraft's logbook (ספר מטוס): tabs, and the flights tab laid out like the paper book, four flights a page; the components tab shows the vehicles list. |

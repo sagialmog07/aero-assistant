@@ -242,6 +242,12 @@ def list_sorties(
     )
 
 
+@router.get("/sorties/{sortie_id}")
+def read_sortie(sortie_id: int, login: ReadyLogin, database: DatabaseSession) -> SortieOut:
+    """One record in full, for the logbook's edit form."""
+    return _one(database, _find(database, sortie_id))
+
+
 @router.post("/sorties", status_code=status.HTTP_201_CREATED)
 def create_sortie(body: SortieFields, login: ReadyLogin, database: DatabaseSession) -> SortieOut:
     try:
