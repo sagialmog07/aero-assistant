@@ -73,7 +73,7 @@ describe("WeekDemandPage", () => {
 
     // The redirect to "/" should render the home page instead
     await waitFor(() => {
-      expect(screen.queryByText("דרישות לקוח")).not.toBeInTheDocument();
+      expect(screen.queryByText("דרישות מחלקה")).not.toBeInTheDocument();
     });
   });
 

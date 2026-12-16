@@ -22,6 +22,7 @@ import { ErrorNote } from "../../layout/ErrorNote";
 import { useMe } from "../../auth/session";
 import { CancelBadge, CancelShiftModal, HideShiftModal } from "../../weeks/Cancellation";
 import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
+import { OfficeDemandDay } from "../../weeks/OfficeDuties";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
@@ -96,7 +97,7 @@ export function WeekDemandPage() {
   return (
     <Stack maw={800}>
       <Group justify="space-between" wrap="nowrap">
-        <Title order={2}>דרישות לקוח — {formatWeekRange(weekStart)}</Title>
+        <Title order={2}>דרישות מחלקה — {formatWeekRange(weekStart)}</Title>
         <Button
           leftSection={<IconPlus size={16} />}
           onClick={() => setCreateOpen(true)}
@@ -135,6 +136,7 @@ export function WeekDemandPage() {
                 ))}
               </Stack>
             )}
+            <OfficeDemandDay weekStart={weekStart} day={day} />
           </div>
         );
       })}
