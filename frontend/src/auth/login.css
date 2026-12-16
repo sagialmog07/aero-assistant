@@ -1,0 +1,180 @@
+/* The login screen. One unit is 1/1600 of the window's width, or 1/900 of its height if
+   that is smaller: the approved preview was drawn on a 1600 x 900 canvas. */
+.login-root {
+  --u: calc(min(100vw, 100dvh * 16 / 9) / 1600);
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+  direction: ltr;
+  background: #050c19;
+  color: #fff;
+}
+.login-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.login-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+.login-flat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-title-clip {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.login-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  direction: ltr;
+}
+.login-wipe {
+  position: absolute;
+  inset: 0;
+}
+.login-panel {
+  background: #fff;
+}
+.login-form-wrap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  direction: rtl;
+}
+
+/* Narrow or tall windows: the logo above, the form below. */
+.login-compact {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  direction: rtl;
+}
+.login-compact-top {
+  flex: 0 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px 20px;
+  background: radial-gradient(circle at 50% 40%, #1b3146 0%, #0b192a 53%, #050c19 100%);
+}
+.login-compact-logo {
+  position: relative;
+  width: 150px;
+  height: 150px;
+}
+.login-compact-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #fff;
+  direction: ltr;
+}
+.login-compact-form {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px 40px;
+  background: #fff;
+}
+
+.login-form {
+  width: clamp(300px, calc(460 * var(--u)), 560px);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: max(18px, calc(46 * var(--u)));
+}
+.login-compact .login-form {
+  width: 100%;
+  max-width: 460px;
+  gap: 24px;
+}
+.login-fields {
+  display: flex;
+  flex-direction: column;
+  gap: max(14px, calc(46 * var(--u)));
+}
+.login-label {
+  margin-bottom: max(6px, calc(4 * var(--u)));
+  font-size: max(16px, calc(23 * var(--u)));
+  font-weight: 600;
+  color: #2f3b44;
+  text-align: right;
+}
+.login-input {
+  height: max(52px, calc(68 * var(--u)));
+  border-radius: max(10px, calc(13 * var(--u)));
+  border: 1.7px solid #c9d1d8;
+  background: #f5f7f9;
+  color: #2f3b44;
+  font-size: max(16px, calc(24 * var(--u)));
+  font-weight: 500;
+  text-align: right;
+}
+.login-input:focus,
+.login-input:focus-within {
+  border-color: #f07a3c;
+}
+.login-input::placeholder {
+  color: #8795a1;
+}
+.login-section {
+  color: #5b6b77;
+}
+.login-section svg {
+  width: 24px;
+  height: 24px;
+}
+.login-toggle {
+  color: #5b6b77;
+}
+.login-toggle:hover {
+  background: transparent;
+  color: #f07a3c;
+}
+.login-submit {
+  height: max(52px, calc(69 * var(--u)));
+  border-radius: max(10px, calc(14 * var(--u)));
+  border: 0;
+  background: #f07a3c;
+  color: #fff;
+  font-size: max(18px, calc(26 * var(--u)));
+  font-weight: 700;
+}
+.login-submit:hover {
+  background: #e56d2d;
+}
+.login-submit[data-loading] {
+  background: #f07a3c;
+}
+.login-form [role="alert"] {
+  text-align: right;
+}
