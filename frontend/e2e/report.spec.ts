@@ -12,7 +12,7 @@ test.describe("Shift report", () => {
     await page.getByLabel("אתר", { exact: true }).fill("אתר לדוגמה");
     await page.getByLabel("הנדסה").fill("הערה ארוכה לדוגמה עם מספר 12 ומילה in English. ".repeat(8));
     await checkAxe(page);
-    await page.getByRole("button", { name: "סיום" }).click();
+    await page.getByRole("button", { name: "סיום", exact: true }).click();
 
     const waiting = page.waitForEvent("download");
     await page.getByRole("button", { name: "הורדת הדוח (PDF)" }).click();
