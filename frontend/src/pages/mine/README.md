@@ -10,4 +10,4 @@ The screens about the signed-in person's own data, for employees and managers al
 | `MyWeekPage.tsx` | "My constraints": an employee's own week, constraints and preferred days, and sending it. |
 | `NotificationsPage.tsx` | The person's messages, newest first. |
 | `ProfilePage.tsx` | The person's own details, password, phone notifications and connected agents. |
-| `ShiftReportPage.tsx` | Writing a shift report and downloading it as a PDF. |
+| `ShiftReportPage.tsx` | Writing a shift report and downloading it as a PDF: "סיום", or "סיום והורדת PDF" at once. |
