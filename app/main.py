@@ -31,6 +31,7 @@ from app.api.planning import (
     recap,
     scheduling,
     today,
+    week_notes,
 )
 from app.api.protection import RequestProtection
 from app.api.rostering import office, shift_types, shifts, sites, swaps
@@ -69,6 +70,8 @@ app.include_router(shifts.router)
 app.include_router(sites.router)
 app.include_router(recap.router)
 app.include_router(today.router)
+app.include_router(week_notes.router)
+app.include_router(week_notes.managers_router)
 app.include_router(office.router)
 app.include_router(tools.router)
 app.include_router(aircraft.router)

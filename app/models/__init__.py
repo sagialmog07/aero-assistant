@@ -58,6 +58,7 @@ from app.models.submission import WeekDeadline, WeeklySubmission
 from app.models.swap import SWAP_NOTE_LENGTH, SwapRequest, SwapVolunteer
 from app.models.tool import TOOL_NAME_LENGTH, Tool
 from app.models.vehicle import Vehicle, VehicleKmUpdate, VehicleLicense
+from app.models.week_note import WEEK_NOTE_LENGTH, WeekNote
 
 __all__ = [
     "SWAP_NOTE_LENGTH",
@@ -139,5 +140,7 @@ __all__ = [
     "VehicleKmUpdate",
     "VehicleLicense",
     "WeekDeadline",
+    "WeekNote",
+    "WEEK_NOTE_LENGTH",
     "WeeklySubmission",
 ]

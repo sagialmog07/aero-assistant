@@ -9,6 +9,7 @@ import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { RosterGrid } from "../../weeks/RosterGrid";
 import { TodayBoard } from "./TodayBoard";
+import { WeekNotes } from "./WeekNotes";
 import { formatTime, roleName } from "../../weeks/shiftText";
 import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../../weeks/weekDates";
 
@@ -22,6 +23,7 @@ export function HomePage() {
         <Title order={2}>שלום {me.first_name}</Title>
       </Group>
       <TodayBoard />
+      <WeekNotes manager={isManager(me)} />
       {isManager(me) ? <ManagerHome /> : <WorkerHome />}
     </Stack>
   );
