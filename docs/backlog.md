@@ -77,6 +77,7 @@ Done means:
 - [x] Aircraft screen grouped by type and the aircraft logbook: four flights a page, oldest first, page hours and accumulated hours, `GET /aircraft/{id}/logbook`; the "כשירות רכיבים" tab shows the vehicles list (tested)
 - [x] Aircraft drawings (Orbiter 2 / 3) and a temporary serviceable status a manager sets (information only), management screen grouped by type (tested)
 - [x] The logbook flights tab edits a flight in place with the sortie form (any worker; stale write refused); `GET /sorties/{id}`; every sortie is in its aircraft's book (tested)
+- [x] The logbook's "כשירות רכיבים" tab says "פיצ׳ר להמשך"; a sortie card in the list opens to show all its details (tested)
 - [x] Sortie records (D36): any worker writes, corrects, deletes and reads flights (shift, aircraft, crew, who took off and landed, payload, antenna); one aircraft is never in two flights at once; a cancelled shift gets none; removed with the shift after two years (tested)
 - [x] A cancelled shift is marked in red on the week, the published roster and "my shifts": "ביטול 12", "ביטול 24" or "מבוטלת", decided by the server. A manager can take it off the weekly plan; it is kept for compensation (D25, tested)
 - [x] Cancelling asks for the kind (ביטול 12, ביטול 24 or other, pre-selected by the notice) and a description of up to 100 letters, and takes the shift off the plan and the workers' screens at once; both are kept for the weekly recap (D34, tested)

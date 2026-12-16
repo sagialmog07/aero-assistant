@@ -19,7 +19,6 @@ import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { SortieForm } from "./SortieForm";
-import { VehiclesPage } from "./VehiclesPage";
 
 type Flight = components["schemas"]["LogbookFlight"];
 
@@ -219,8 +218,8 @@ export function AircraftLogbookPage() {
             <Tabs.Panel value="flights">
               <FlightsTab aircraftId={id} />
             </Tabs.Panel>
-            <Tabs.Panel value="components" pt="md">
-              <VehiclesPage embedded />
+            <Tabs.Panel value="components">
+              <Soon />
             </Tabs.Panel>
           </Tabs>
         </>
