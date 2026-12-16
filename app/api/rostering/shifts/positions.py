@@ -126,6 +126,39 @@ def assign_person(
     return result
 
 
+class LodgingChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Who the screen showed on the position, so that a person put there since is not changed.
+    employee_id: int
+    lodging: bool
+
+
+@router.put("/shifts/{shift_id}/positions/{slot_id}/lodging")
+def change_lodging(
+    shift_id: int,
+    slot_id: int,
+    body: LodgingChange,
+    login: ManagerLogin,
+    database: DatabaseSession,
+) -> ShiftOut:
+    """Give the person on a position a paid room (לינה), or take it back."""
+    shift = find_shift(database, shift_id)
+    assignment = database.scalars(
+        select(Assignment).where(
+            Assignment.shift_demand_id == shift.id, Assignment.roster_slot_id == slot_id
+        )
+    ).first()
+    if assignment is None:
+        raise not_found()
+    if assignment.employee_id != body.employee_id:
+        raise ApiError(status.HTTP_409_CONFLICT, "stale_data")
+    assignments.set_lodging(database, login.employee, assignment, body.lodging)
+    [result] = shifts_out(database, [shift])
+    database.commit()
+    return result
+
+
 class SharedLead(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

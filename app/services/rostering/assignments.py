@@ -273,6 +273,25 @@ def record_roster_change(
     )
 
 
+def set_lodging(session: Session, manager: Employee, assignment: Assignment, lodging: bool) -> None:
+    """Mark a person as given a room (or take it back). Managers only; audited.
+
+    It is not a change of the schedule, so nobody is notified and nothing is checked.
+    """
+    require_manager(manager)
+    if assignment.lodging == lodging:
+        return
+    assignment.lodging = lodging
+    session.flush()
+    record_roster_change(
+        session,
+        audit.Action.ROSTER_LODGING_CHANGED,
+        manager,
+        assignment,
+        after={"lodging": lodging},
+    )
+
+
 def unassign(session: Session, manager: Employee, assignment: Assignment) -> None:
     require_manager(manager)
     # The lock `check_person` takes, so that a publish in progress finishes first.

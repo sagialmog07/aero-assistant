@@ -1,4 +1,5 @@
 import { SwapBadge } from "../swaps/SwapBadge";
+import { LodgingBadge, LodgingToggle } from "./LodgingControls";
 import { ActionIcon, Badge, Box, Button, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
 import { IconUserMinus } from "@tabler/icons-react";
 
@@ -22,6 +23,8 @@ export interface ColumnActions {
   /** Absent when the week is only for reading. */
   onAssign?: (shift: ShiftOut, position: PositionOut) => void;
   onRemove?: (shift: ShiftOut, position: PositionOut) => void;
+  /** A manager's: give the person on a position a paid room, or take it back. */
+  onLodging?: (shift: ShiftOut, position: PositionOut, lodging: boolean) => void;
   /** A manager's: cancel a shift, and take a cancelled one off the weekly plan. */
   onCancel?: (shift: ShiftOut) => void;
   onHide?: (shift: ShiftOut) => void;
@@ -211,6 +214,7 @@ function PositionCell({
   position,
   onAssign,
   onRemove,
+  onLodging,
   highlight,
 }: { shift: ShiftOut; position: PositionOut | undefined } & ColumnActions) {
   const height = 40;
@@ -238,8 +242,15 @@ function PositionCell({
       ) : person ? (
         <Group gap={4} wrap="nowrap" justify="space-between">
           <Text size="sm" fw={position.position === 1 ? 700 : 400}>
-            {person.first_name} {person.last_name} <SwapBadge position={position} />
+            {person.first_name} {person.last_name} <LodgingBadge position={position} />{" "}
+            <SwapBadge position={position} />
           </Text>
+          {onLodging && (
+            <LodgingToggle
+              position={position}
+              onToggle={(lodging) => onLodging(shift, position, lodging)}
+            />
+          )}
           {onRemove && (
             <Tooltip label="הסר מהמשמרת">
               <ActionIcon

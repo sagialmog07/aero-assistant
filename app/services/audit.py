@@ -56,6 +56,7 @@ class Action(StrEnum):
     ROSTER_ASSIGNED = "roster_assigned"
     ROSTER_REMOVED = "roster_removed"
     ROSTER_LEAD_SHARED = "roster_lead_shared"
+    ROSTER_LODGING_CHANGED = "roster_lodging_changed"
     SHORTFALL_APPROVED = "shortfall_approved"
     SHORTFALL_APPROVAL_REMOVED = "shortfall_approval_removed"
     DRAFT_APPLIED = "draft_applied"

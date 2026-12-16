@@ -2284,6 +2284,25 @@
         "title": "LimitingEmployeeOut",
         "type": "object"
       },
+      "LodgingChange": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "title": "Employee Id",
+            "type": "integer"
+          },
+          "lodging": {
+            "title": "Lodging",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id",
+          "lodging"
+        ],
+        "title": "LodgingChange",
+        "type": "object"
+      },
       "LogEntry": {
         "properties": {
           "action": {
@@ -3895,6 +3914,10 @@
           "job_role": {
             "$ref": "#/components/schemas/JobRole"
           },
+          "lodging": {
+            "title": "Lodging",
+            "type": "boolean"
+          },
           "missing": {
             "title": "Missing",
             "type": "boolean"
@@ -3928,7 +3951,8 @@
           "position",
           "person",
           "missing",
-          "swap_requested"
+          "swap_requested",
+          "lodging"
         ],
         "title": "PositionOut",
         "type": "object"
@@ -11831,6 +11855,84 @@
           }
         },
         "summary": "Hide Shift",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/shifts/{shift_id}/positions/{slot_id}/lodging": {
+      "put": {
+        "description": "Give the person on a position a paid room (לינה), or take it back.",
+        "operationId": "change_lodging_shifts__shift_id__positions__slot_id__lodging_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot_id",
+            "required": true,
+            "schema": {
+              "title": "Slot Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LodgingChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Lodging",
         "tags": [
           "managers"
         ]

@@ -506,3 +506,14 @@ Tracked in section 4 of `docs/spec.md`.
 - **Everyone signed in reads it,** as with the aircraft list. It holds names of crew and times, nothing else, and is covered by D36.
 - **The other tabs (history, specifications, component fitness) say "feature to come".** The owner has not yet said what goes in them; building them is a later slice.
 
+## D38. Lodging belongs to the assignment, and only the person and managers see it
+
+**Decided:** 2026-12-16, with the owner's request; the visibility rule is the developer's choice, easy to change.
+
+- **A flag on the assignment** (`assignment.lodging`, off by default). It is the company paying a room so a person can make two close shifts, and is compensation. Removing the person from the position removes the assignment, so the room goes with it; a cancelled shift's assignments are removed too. A shared lead has an assignment per shift, so each is marked on its own.
+- **Managers only change it** (`PUT /shifts/{id}/positions/{slot}/lodging`, with the employee shown on the position, so that someone put there since is not changed). An unchanged value writes nothing. It does not notify anyone and does not re-check the schedule.
+- **Audit:** `roster_lodging_changed`, with who, which position and the new value. It never holds free text.
+- **Who sees it:** the managers' week views show every room. In the published roster a worker sees **only their own**: others' rooms are compensation, which the owner did not say should be shown to everyone. `shifts_out` shows all unless a worker-facing caller passes `lodging_only_of`; the only such caller is `public-shifts`, and a test covers it.
+- **Kept in the published copy** of the week (`roster[].positions[].lodging`) so a stored version says who had a room. Older stored versions have no such key and read as no room.
+- **Not decided:** a price or a place for the room, and who gets it automatically. The weekly recap will list who had a room, per day and site.
+
