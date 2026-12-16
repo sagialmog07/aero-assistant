@@ -6,8 +6,8 @@ The logo, flat and as a turning 3D solid, and the loader and screen transition b
 |---|---|
 | `AeroLoader.tsx` | The loader: the logo with a line turning around it. |
 | `Logo.tsx` | The flat logo mark. Decorative unless given a label. |
-| `LogoScene.tsx` | The logo as a solid that turns and leans toward the pointer. |
-| `SpinningLogo.tsx` | Decides whether to draw the 3D logo: the browser can, and the person did not ask for less motion. |
+| `LogoScene.tsx` | The logo as a solid that turns about its vertical axis, at the angle and time the login screen gives it. |
+| `logoModel.ts` | The two faces of the 3D logo, with the orange arc on each. |
 | `logoShape.ts` | The logo's geometry in one place, used by the flat SVG and the 3D model. |
 | `aircraft/` | The aircraft drawings (`icons.tsx`): Orbiter 2 (tool 2C) and Orbiter 3 (tool 3B), the small plane and take-off icons, and `AircraftIcon` that picks one by tool name. |
 | `brand.css` | Styles for the logo and loader. |
