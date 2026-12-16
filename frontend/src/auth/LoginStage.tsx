@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 
 import { LogoMark } from "../brand/Logo";
 import { LOGO_COLORS } from "../brand/logoShape";
+import { canAnimate } from "./canAnimate";
 import { drawMark } from "./loginMark";
 import { SETTLED_SECONDS, loginTimeline, turnAngle } from "./loginTimeline";
 
@@ -12,18 +13,6 @@ const LogoScene = lazy(() => import("../brand/LogoScene"));
 const MAX_ZOOM = 2.32;
 const LOGO_UNITS = 237.4; // how much of the preview the 3D render covers
 const TITLE = "Aero-Assistant.";
-
-/** Whether to play the entrance: the browser can draw it, and the person did not ask for less motion. */
-function canAnimate(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") ?? canvas.getContext("webgl")) && !!canvas.getContext("2d");
-  } catch {
-    return false;
-  }
-}
 
 /**
  * A clock that starts when the screen opens and can be moved forward to the settled

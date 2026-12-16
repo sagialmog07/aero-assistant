@@ -5,6 +5,7 @@ Logging in and who is logged in. The session itself is an httpOnly cookie the pa
 | File | What it is |
 |---|---|
 | `AuthCard.tsx` | The narrow card the login, sign-up and password screens sit in. |
+| `canAnimate.ts` | Whether the login entrance can play: WebGL and 2D drawing exist, and the person did not ask for less motion. |
 | `ChangePasswordPage.tsx` | Changing the password; also where a temporary or old password leads, since nothing else works until it is replaced. |
 | `ConnectAgentPage.tsx` | The approval screen an agent sends its user to (D22). Nothing is connected until a button is pressed. |
 | `LoginForm.tsx` | The login form: user name, password and the button, styled for the dark screen. |

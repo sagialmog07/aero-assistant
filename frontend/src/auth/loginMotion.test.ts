@@ -1,6 +1,7 @@
 import { Box3, Mesh, TubeGeometry, Vector3 } from "three";
-import { expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { canAnimate } from "./canAnimate";
 import { SETTLED_SECONDS, loginTimeline, turnAngle } from "./loginTimeline";
 import { buildLogo } from "../brand/logoModel";
 
@@ -45,4 +46,28 @@ it("shows the arc on the left after half a turn", () => {
   } finally {
     logo.dispose();
   }
+});
+
+describe("canAnimate", () => {
+  const matchMedia = window.matchMedia;
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.matchMedia = matchMedia;
+  });
+
+  it("is true when the browser has both WebGL and 2D, each on its own canvas", () => {
+    // A real canvas never gives a 2D context after a WebGL one: the fake does the same.
+    vi.spyOn(document, "createElement").mockImplementation(() => {
+      let kind: string | null = null;
+      return {
+        getContext: (type: string) => {
+          if (kind && kind !== type && !(kind.startsWith("webgl") && type.startsWith("webgl"))) return null;
+          kind = type;
+          return {};
+        },
+      } as unknown as HTMLElement;
+    });
+    window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia;
+    expect(canAnimate()).toBe(true);
+  });
 });
