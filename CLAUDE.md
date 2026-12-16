@@ -74,6 +74,7 @@ npm audit --audit-level=high               # known vulnerabilities
 14. **Keep the code map honest.** A new file in `app/services`, `app/api`, `app/models`, `app/scheduler`, `frontend/src/pages` or `frontend/src/weeks` gets a line in that folder's `README.md`, and a new topic a row in `docs/feature-map.md`. `tests/test_docs_map.py` fails otherwise.
 15. **Explain non-obvious code.** The owner must be able to explain every design choice in an interview, especially the scheduler, locking and authorization. Prefer clear code over clever code.
 16. **Agents get no shortcuts (D22).** An MCP tool (`app/agents/tools.py`) reaches data only through `as_person` and a service, so it has exactly the person's permissions. Add a test for what it refuses. Publishing, deleting and permission changes never happen without the person's approval in the app.
+17. **Keep the Notion roadmap current.** The Roadmap database of the Notion project "Aero-Assistant" is the plan and the timeline. Whenever work starts, a PR opens, merges, or a new task appears, update its row in the same session: Status (Next, In progress, In review, Done), PR number, Area and the "When" dates. Add every new planned task with a date so it shows on the Timeline, and refresh the status paragraph on the project's top page. Never put customer names or real staff data in Notion. Say in the closing message what was updated.
 
 ## Domain glossary
 
