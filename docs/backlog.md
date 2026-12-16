@@ -207,7 +207,7 @@ Done means:
 
 Done means:
 - [ ] Neon database for production, separate from development and test databases, plus a staging database as a Neon branch (staging only for now, D21). No production database yet; staging answers `/api/health/db`
-- [x] Made-up demonstration data, filled only into an empty database (tested)
+- [x] Made-up demonstration data, filled only into an empty database (tested). It has two finished weeks with flights, a cancellation, a scramble, rooms and office work for the weekly recap, the current week published, and next week open
 - [ ] Each release goes to staging first; the smoke test passes there before production. Staging deploys from `main` after CI, and `scripts/smoke.py` is in the release steps; the "before production" half waits for production
 - [ ] Two database roles: one runs migrations and can change the schema; the app's role can only read and write data. Connections use TLS and the Neon connection pooler. Code done and tested (`app/release.py`, `tests/test_release.py`, no prepared statements for the pooler); the owner still checks staging's connection strings (runbook, "Waiting for the owner")
 - [x] Production config only through environment variables
