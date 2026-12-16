@@ -18,6 +18,7 @@ export function WeekNav({
       {/* The app is right-to-left: earlier weeks are to the right. */}
       <Button
         component={Link}
+        viewTransition
         to={link(addWeeks(weekStart, -1))}
         variant="default"
         size="compact-sm"
@@ -26,12 +27,13 @@ export function WeekNav({
         לשבוע הקודם
       </Button>
       {weekStart !== currentWeekStart() && (
-        <Button component={Link} to={to("current")} variant="subtle" size="compact-sm">
+        <Button component={Link} viewTransition to={to("current")} variant="subtle" size="compact-sm">
           לשבוע הנוכחי
         </Button>
       )}
       <Button
         component={Link}
+        viewTransition
         to={link(addWeeks(weekStart, 1))}
         variant="default"
         size="compact-sm"

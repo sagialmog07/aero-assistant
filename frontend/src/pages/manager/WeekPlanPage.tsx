@@ -209,7 +209,7 @@ export function WeekPlanPage() {
         <Group gap="xs">
           <WeekViewSwitch view={view} onChange={setView} />
           {publicationQuery.data != null && <PublicationVersionsButton weekStart={weekStart} />}
-          <Button component={Link} to={`/weeks/${weekSegment(weekStart)}/recap`} variant="default" size="compact-sm">
+          <Button component={Link} viewTransition to={`/weeks/${weekSegment(weekStart)}/recap`} variant="default" size="compact-sm">
             סיכום שבועי
           </Button>
         </Group>
