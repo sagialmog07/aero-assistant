@@ -68,7 +68,12 @@ function menuWithAgents(manager: boolean): MenuGroup[] {
     ];
   }
   return [
-    { items: [{ label: "הפרופיל שלי", path: "/profile" }] },
+    {
+      items: [
+        { label: "מסך הבית", path: "/" },
+        { label: "הפרופיל שלי", path: "/profile" },
+      ],
+    },
     {
       title: "שבוע נוכחי",
       items: [

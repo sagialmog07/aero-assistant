@@ -13,6 +13,7 @@ describe("menuFor", () => {
   });
 
   it("gives workers their own screens only", () => {
+    expect(labels(false)).toContain("מסך הבית");
     expect(labels(false)).toContain("האילוצים שלי");
     expect(labels(false)).not.toContain("בקשות הרשמה");
     expect(labels(false)).not.toContain("דרישות מחלקה");
