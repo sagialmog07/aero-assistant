@@ -14,7 +14,7 @@ import {
 import { IconEdit, IconPlus, IconTrash, IconX } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useParams } from "react-router";
 
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -23,11 +23,12 @@ import { useMe } from "../../auth/session";
 import { CancelBadge, CancelShiftModal, HideShiftModal } from "../../weeks/Cancellation";
 import { NoVehicleBadge } from "../../weeks/NoVehicleBadge";
 import { OfficeDemandDay } from "../../weeks/OfficeDuties";
+import { DraftBadge } from "../../weeks/DraftShift";
 import { ScrambleBadge } from "../../weeks/ScrambleBadge";
 import { ScrambleFreeModal } from "../../weeks/ScrambleFree";
 import { SequenceBadge } from "../../weeks/SequenceBadge";
 import { ShiftFormModal } from "../../weeks/ShiftFormModal";
-import { formatDayHeader, israelDay, nextWeekStart, toLocalDate, weekDays } from "../../weeks/weekDates";
+import { formatDayHeader, israelDay, toLocalDate, weekDays, weekFrom } from "../../weeks/weekDates";
 import { formatWeekRange } from "../../weeks/weekDates";
 
 type ShiftOut = components["schemas"]["ShiftOut"];
@@ -44,13 +45,16 @@ function assignedCount(shift: ShiftOut) {
   return shift.positions.filter((p) => p.person !== null).length;
 }
 
+// A draft was never told to anyone, so it is deleted like a shift nobody was on.
 function neverAssigned(shift: ShiftOut) {
-  return shift.cancellation === null && assignedCount(shift) === 0;
+  return shift.is_draft || (shift.cancellation === null && assignedCount(shift) === 0);
 }
 
 export function WeekDemandPage() {
   const me = useMe();
-  const weekStart = nextWeekStart();
+  const { which } = useParams<{ which: string }>();
+  // The department's demand is for the coming week, and now also for the week in progress.
+  const weekStart = weekFrom(which, "next");
   const days = weekDays(weekStart);
   const queryClient = useQueryClient();
 
@@ -226,6 +230,7 @@ function ShiftCard({
             </Badge>
             <SequenceBadge shift={shift} />
             <ScrambleBadge shift={shift} />
+            <DraftBadge shift={shift} />
             <CancelBadge shift={shift} />
             {!cancelled && <NoVehicleBadge shift={shift} />}
           </Group>

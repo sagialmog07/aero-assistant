@@ -11,6 +11,7 @@ from app.models import (
     SWAP_NOTE_LENGTH,
     TAIL_NUMBER_LENGTH,
     TOOL_NAME_LENGTH,
+    WEEK_NOTE_LENGTH,
     VehicleLicense,
 )
 from app.services.inputs import EmptyIsNone, Moment
@@ -94,6 +95,14 @@ class AircraftFields(BaseModel):
 
 class ChangedAircraft(AircraftFields):
     version: int
+
+
+class WeekNotesIn(_Strict):
+    """A manager's notes for a week (דגשים לשבוע). Empty text clears them."""
+
+    text: Annotated[str, Field(max_length=WEEK_NOTE_LENGTH)]
+    # The version the screen showed: 0 when the week had no notes.
+    version: Annotated[int, Field(ge=0)]
 
 
 class AircraftServiceable(BaseModel):

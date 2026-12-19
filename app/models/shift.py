@@ -79,6 +79,10 @@ class ShiftDemand(Base):
     # A shift that was not in the weekly plan and came up suddenly: everyone certified for
     # the tool is told at once, and the coordinator rings the people who are free.
     is_scramble: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # A shift added after its week was published starts as a draft (טיוטה): only managers see
+    # it and nobody is told about it, until a manager adds it to the plan (`confirm_draft`).
+    draft_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    draft_by_id: Mapped[int | None] = mapped_column(ForeignKey("employee.id"))
     version: Mapped[int] = mapped_column()
 
     vehicles: Mapped[list["ShiftVehicle"]] = relationship(
@@ -107,6 +111,11 @@ class ShiftDemand(Base):
         CheckConstraint(
             "(hidden_at IS NULL) = (hidden_by_id IS NULL)", name="hiding_records_who_and_when"
         ),
+        CheckConstraint(
+            "(draft_at IS NULL) = (draft_by_id IS NULL)", name="draft_records_who_and_when"
+        ),
+        # A scramble is announced at once, so it is never held back as a draft.
+        CheckConstraint("NOT (is_scramble AND draft_at IS NOT NULL)", name="scramble_is_not_draft"),
         CheckConstraint(
             "cancel_kind IS NULL OR cancelled_at IS NOT NULL", name="cancel_kind_only_if_cancelled"
         ),

@@ -14,7 +14,7 @@ import {
   Title,
 } from "@mantine/core";
 import { IconDownload, IconFileText, IconShare } from "@tabler/icons-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useMe } from "../../auth/session";
 import { clearDrafts, loadDraft, saveDraft } from "../../reports/draft";
@@ -41,6 +41,9 @@ function Editor({ owner }: { owner: number }) {
   const [report, setReport] = useState(() => loadDraft(owner));
   const [finished, setFinished] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
+  const file = useReportFile(report);
+  // Set by "סיום והורדת PDF" just before the form submits, so the browser's checks still run.
+  const andDownload = useRef(false);
 
   const change = (values: Partial<Report>) => {
     const next = { ...report, ...values };
@@ -64,12 +67,14 @@ function Editor({ owner }: { owner: number }) {
       </Alert>
 
       {finished ? (
-        <Finished report={report} onEdit={() => setFinished(false)} />
+        <Finished report={report} file={file} onEdit={() => setFinished(false)} />
       ) : (
         <form
           onSubmit={(event) => {
             event.preventDefault();
             setFinished(true);
+            if (andDownload.current) void file.download();
+            andDownload.current = false;
           }}
         >
           <Stack gap="sm">
@@ -88,9 +93,29 @@ function Editor({ owner }: { owner: number }) {
             {FIELDS.filter((field) => field.kind === "text").map((field) => (
               <Input key={field.key} field={field} report={report} change={change} />
             ))}
-            <Button type="submit" size="md">
-              סיום
-            </Button>
+            <Group grow>
+              <Button
+                type="submit"
+                size="md"
+                variant="light"
+                onClick={() => {
+                  // A blocked "סיום והורדת PDF" before must not download now.
+                  andDownload.current = false;
+                }}
+              >
+                סיום
+              </Button>
+              <Button
+                type="submit"
+                size="md"
+                leftSection={<IconDownload size={16} />}
+                onClick={() => {
+                  andDownload.current = true;
+                }}
+              >
+                סיום והורדת PDF
+              </Button>
+            </Group>
           </Stack>
         </form>
       )}
@@ -169,7 +194,10 @@ function Input({
   );
 }
 
-function Finished({ report, onEdit }: { report: Report; onEdit: () => void }) {
+type ReportFile = ReturnType<typeof useReportFile>;
+
+/** Making the report's PDF and handing it over: downloaded, or shared from a phone. */
+function useReportFile(report: Report) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const canShare = typeof navigator.canShare === "function";
@@ -187,7 +215,7 @@ function Finished({ report, onEdit }: { report: Report; onEdit: () => void }) {
     }
   };
 
-  const download = (blob: Blob) => {
+  const save = (blob: Blob) => {
     const address = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = address;
@@ -200,9 +228,27 @@ function Finished({ report, onEdit }: { report: Report; onEdit: () => void }) {
   const share = async (blob: Blob) => {
     const files = [new File([blob], fileName(report), { type: "application/pdf" })];
     if (navigator.canShare({ files })) await navigator.share({ files });
-    else download(blob);
+    else save(blob);
   };
 
+  return {
+    busy,
+    failed,
+    canShare,
+    download: () => make(save),
+    share: () => make(share),
+  };
+}
+
+function Finished({
+  report,
+  file,
+  onEdit,
+}: {
+  report: Report;
+  file: ReportFile;
+  onEdit: () => void;
+}) {
   return (
     <Stack>
       <Card withBorder p="sm">
@@ -222,7 +268,7 @@ function Finished({ report, onEdit }: { report: Report; onEdit: () => void }) {
           </Table.Tbody>
         </Table>
       </Card>
-      {failed && (
+      {file.failed && (
         <Alert color="red" variant="light">
           לא הצלחנו ליצור את הקובץ. נסו שוב.
         </Alert>
@@ -230,17 +276,17 @@ function Finished({ report, onEdit }: { report: Report; onEdit: () => void }) {
       <Group>
         <Button
           leftSection={<IconDownload size={16} />}
-          loading={busy}
-          onClick={() => make(download)}
+          loading={file.busy}
+          onClick={() => void file.download()}
         >
           הורדת הדוח (PDF)
         </Button>
-        {canShare && (
+        {file.canShare && (
           <Button
             variant="light"
             leftSection={<IconShare size={16} />}
-            disabled={busy}
-            onClick={() => make(share)}
+            disabled={file.busy}
+            onClick={() => void file.share()}
           >
             שיתוף
           </Button>

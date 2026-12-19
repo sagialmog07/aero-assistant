@@ -15,6 +15,7 @@ from app.api.inputs import Day
 from app.models import Algorithm, Employee, JobRole, ScheduleRun, VehicleLicense
 from app.services.planning import roster_options, roster_warnings, scheduling, shortfalls
 from app.services.planning.weeks import NotAWeekStartError
+from app.services.rostering.draft_errors import ShiftNotDraftError
 
 router = APIRouter(tags=["managers"])
 
@@ -106,6 +107,28 @@ def run_scheduler(
         raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
     except NotAWeekStartError:
         raise ApiError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_week_start") from None
+    return _new_run(database, outcome)
+
+
+@router.post("/shifts/{shift_id}/schedule", status_code=status.HTTP_201_CREATED)
+def run_scheduler_on_shift(
+    shift_id: int, body: RunRequest, login: ManagerLogin, database: DatabaseSession
+) -> NewRunOut:
+    """Fill the empty positions of one draft shift from the people who are free for it.
+
+    Nobody is told. A shift that is already in the plan is refused (409 `shift_not_draft`):
+    changes to it would reach the workers.
+    """
+    try:
+        outcome = scheduling.run_shift(database, login.employee, shift_id, body.seed)
+    except scheduling.ShiftNotFoundError:
+        raise ApiError(status.HTTP_404_NOT_FOUND, "not_found") from None
+    except ShiftNotDraftError:
+        raise ApiError(status.HTTP_409_CONFLICT, "shift_not_draft") from None
+    except scheduling.SchedulerBusyError:
+        raise ApiError(status.HTTP_409_CONFLICT, "schedule_running") from None
+    except scheduling.RosterChangedError:
+        raise ApiError(status.HTTP_409_CONFLICT, "roster_changed") from None
     return _new_run(database, outcome)
 
 

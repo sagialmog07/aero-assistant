@@ -5,6 +5,7 @@ import { IconUserMinus } from "@tabler/icons-react";
 
 import type { components } from "../api/schema";
 import { CancelBadge, CancelledName } from "./Cancellation";
+import { DraftActions, DraftBadge } from "./DraftShift";
 import { ScrambleBadge } from "./ScrambleBadge";
 import { cancelledWorker } from "./cancelText";
 import { formatTime, roleName, SEQUENCE, textOn } from "./shiftText";
@@ -142,6 +143,7 @@ function ShiftColumn({
       </Box>
       <Stack gap={4} p={6}>
         <ScrambleBadge shift={shift} fullWidth />
+        <DraftBadge shift={shift} fullWidth />
         <CancelBadge shift={shift} fullWidth />
         {rows.map(({ role, count }) => {
           const people = crew(shift, role);
@@ -199,7 +201,8 @@ function ShiftColumn({
             הורד מהשבועית
           </Button>
         )}
-        {!cancelled && onCancel && (
+        {onCancel && <DraftActions shift={shift} />}
+        {!cancelled && !shift.is_draft && onCancel && (
           <Button size="compact-xs" variant="subtle" color="orange" onClick={() => onCancel(shift)}>
             בטל משמרת
           </Button>

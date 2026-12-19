@@ -70,7 +70,7 @@ export function NotificationsPage() {
               )}
             </Group>
             {shown.to && (
-              <Button component={Link} to={shown.to} size="compact-sm" variant="subtle" mt={4}>
+              <Button component={Link} viewTransition to={shown.to} size="compact-sm" variant="subtle" mt={4}>
                 למעבר
               </Button>
             )}

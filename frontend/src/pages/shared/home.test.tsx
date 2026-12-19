@@ -37,8 +37,14 @@ const TODAY_SHIFT = {
       position: 1,
       person: { employee_id: 3, first_name: "דנה", last_name: "לוי" },
       missing: false,
+      lodging: true,
     },
     { slot_id: 11, job_role: "technician", position: 2, person: null, missing: true },
+  ],
+  project_number: "P9",
+  notes: "להביא מטען",
+  vehicles: [
+    { id: 1, license_required: "regular", note: null, vehicle_id: 4, vehicle_name: "טנדר 1" },
   ],
 };
 
@@ -71,12 +77,21 @@ describe("today on the home screen", () => {
 
     const shift = await screen.findByLabelText("משמרת 3B חצור");
     expect(within(shift).getByText("08:00–16:00")).toBeInTheDocument();
-    expect(within(shift).getByText("דנה לוי")).toBeInTheDocument();
+    expect(within(shift).getByText(/דנה לוי/)).toBeInTheDocument();
     expect(within(shift).getByText("חסר")).toBeInTheDocument();
-    const office = screen.getByLabelText("עובדי משרד היום");
+    // Every detail of the shift, as in the weekly plan.
+    expect(within(shift).getByText("(לינה)")).toBeInTheDocument();
+    expect(within(shift).getByText(/המראה/)).toHaveTextContent(formatTime(TODAY_SHIFT.takeoff_at));
+    expect(within(shift).getByText("רכבים: טנדר 1")).toBeInTheDocument();
+    expect(within(shift).getByText("פרויקט: P9")).toBeInTheDocument();
+    expect(within(shift).getByText("הערות: להביא מטען")).toBeInTheDocument();
+    expect(within(shift).getByText(`מס״ד ${TODAY_SHIFT.id}`)).toBeInTheDocument();
+    // An office post is a card of its own, built like a shift's: one row a place.
+    const office = screen.getByLabelText("עובדי משרד 09:00–18:00");
     expect(within(office).getByText("09:00–18:00")).toBeInTheDocument();
-    expect(within(office).getByText(/טל אור/)).toBeInTheDocument();
-    expect(within(office).getByText("(1/2)")).toBeInTheDocument();
+    expect(within(office).getByText("טל אור")).toBeInTheDocument();
+    expect(within(office).getByText("פרויקט P7")).toBeInTheDocument();
+    expect(within(office).getByText("טכנאי 2").nextSibling).toHaveTextContent("חסר");
   });
 
   it("tells a worker the week is not out yet", async () => {

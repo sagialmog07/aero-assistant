@@ -1274,7 +1274,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Shift
-         * @description Only for a shift nobody was ever on, such as one entered by mistake.
+         * @description Only for a shift nobody was ever on, such as one entered by mistake. A draft goes with
+         *     whoever was put on it, and nobody is told.
          */
         delete: operations["delete_shift_shifts__shift_id__delete"];
         options?: never;
@@ -1298,6 +1299,27 @@ export interface paths {
          *     cancelled, and who was on it.
          */
         post: operations["cancel_shift_shifts__shift_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Draft
+         * @description Adds a draft shift to the weekly plan: workers see it from now on, and the people on
+         *     it are told.
+         */
+        post: operations["confirm_draft_shifts__shift_id__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1411,6 +1433,29 @@ export interface paths {
          * @description Approve the person leading the other shift of a mission to lead this one too.
          */
         post: operations["share_lead_shifts__shift_id__positions__slot_id__shared_lead_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shifts/{shift_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Scheduler On Shift
+         * @description Fill the empty positions of one draft shift from the people who are free for it.
+         *
+         *     Nobody is told. A shift that is already in the plan is refused (409 `shift_not_draft`):
+         *     changes to it would reach the workers.
+         */
+        post: operations["run_scheduler_on_shift_shifts__shift_id__schedule_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2229,6 +2274,30 @@ export interface paths {
          */
         get: operations["week_limiting_employees_weeks__week_start__limiting_employees_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/weeks/{week_start}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Week Notes
+         * @description The week's notes, for everyone signed in. Empty, with version 0, if none were written.
+         */
+        get: operations["read_week_notes_weeks__week_start__notes_get"];
+        /**
+         * Write Week Notes
+         * @description Replace the week's notes. Managers only; a stale `version` gets 409.
+         */
+        put: operations["write_week_notes_weeks__week_start__notes_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4665,6 +4734,8 @@ export interface components {
             end_at: string;
             /** Id */
             id: number;
+            /** Is Draft */
+            is_draft: boolean;
             /** Is Scramble */
             is_scramble: boolean;
             /** Joint Mission Id */
@@ -5448,6 +5519,30 @@ export interface components {
              * Format: date-time
              */
             start_at: string;
+        };
+        /**
+         * WeekNotesIn
+         * @description A manager's notes for a week (דגשים לשבוע). Empty text clears them.
+         */
+        WeekNotesIn: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
+        /** WeekNotesOut */
+        WeekNotesOut: {
+            /** Text */
+            text: string;
+            /** Updated At */
+            updated_at: string | null;
+            /** Version */
+            version: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** WeekOut */
         WeekOut: {
@@ -8179,6 +8274,41 @@ export interface operations {
             };
         };
     };
+    confirm_draft_shifts__shift_id__confirm_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     free_for_shift_shifts__shift_id__free_get: {
         parameters: {
             query?: never;
@@ -8382,6 +8512,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShiftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_scheduler_on_shift_shifts__shift_id__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shift_id: number;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewRunOut"];
                 };
             };
             /** @description Validation Error */
@@ -10196,6 +10363,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LimitingEmployeeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_week_notes_weeks__week_start__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekNotesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_week_notes_weeks__week_start__notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: {
+                aero_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekNotesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekNotesOut"];
                 };
             };
             /** @description Validation Error */

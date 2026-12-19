@@ -79,6 +79,8 @@ class ShiftOut(BaseModel):
     tool_color: str
     sequence_type: SequenceType
     is_scramble: bool
+    # Added after the week was published and not in the plan yet: only managers see it.
+    is_draft: bool
     site_id: int | None
     location: str
     project_number: str | None
@@ -237,6 +239,7 @@ def shifts_out(
                 tool_color=shift.tool.color,
                 sequence_type=shift.sequence_type,
                 is_scramble=shift.is_scramble,
+                is_draft=shift.draft_at is not None,
                 site_id=shift.site_id,
                 location=shift.location,
                 project_number=shift.project_number,

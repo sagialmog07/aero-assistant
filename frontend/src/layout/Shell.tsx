@@ -9,6 +9,7 @@ import { LogoMark } from "../brand/Logo";
 import { useLogout } from "../auth/useLogout";
 import { NotificationBell } from "../notifications/NotificationBell";
 import { type MenuGroup, menuFor } from "./menu";
+import { markTransition } from "../brand/transition";
 
 /** The frame around every screen after logging in: a header and the side menu. */
 export function Shell() {
@@ -109,7 +110,10 @@ function MenuLink({
       viewTransition
       label={item.label}
       active={active}
-      onClick={onChoose}
+      onClick={() => {
+        markTransition("menu");
+        onChoose();
+      }}
     />
   );
 }

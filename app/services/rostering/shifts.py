@@ -21,6 +21,7 @@ from app.models import (
     Employee,
     JobRole,
     JointMission,
+    RosterPublication,
     RosterSlot,
     SequenceType,
     ShiftDemand,
@@ -34,10 +35,11 @@ from app.models import (
 from app.services import audit, tools
 from app.services import vehicles as fleet
 from app.services.messaging.notifications import notify
-from app.services.messaging.roster_notices import shift_values
+from app.services.messaging.roster_notices import people_on, shift_values
 from app.services.people.permissions import require_manager
 from app.services.rostering import scramble, sites, swap_close
 from app.services.rostering.assignments import new_assignment
+from app.services.rostering.draft_errors import ShiftIsDraftError, ShiftNotDraftError
 
 DEFAULT_VEHICLES = (VehicleLicense.REGULAR, VehicleLicense.C1)
 
@@ -198,11 +200,25 @@ def create_shift(
         ],
         vehicles=vehicle_rows(chosen, vehicle_notes),
     )
+    # A shift added to a week that is already published is held back as a draft, so that nobody
+    # sees it or is told about it before the coordinator has called the people. A scramble is
+    # the exception: it is announced at once.
+    if not is_scramble and _touches_published_week(session, shift):
+        shift.draft_at = local_time.now()
+        shift.draft_by_id = manager.id
     session.add(shift)
     session.flush()
     if is_scramble:
         scramble.announce(session, manager, shift)
     return shift
+
+
+def _touches_published_week(session: Session, shift: ShiftDemand) -> bool:
+    weeks = local_time.weeks_touched(shift.report_at, shift.end_at)
+    found = session.scalar(
+        select(RosterPublication.week_start).where(RosterPublication.week_start.in_(weeks)).limit(1)
+    )
+    return found is not None
 
 
 def choose_vehicle(
@@ -219,14 +235,22 @@ def choose_vehicle(
 def week_shifts(session: Session, manager: Employee, week_start: date) -> list[ShiftDemand]:
     """The shifts touching a week, by report time, with their positions and vehicles.
 
-    A shift taken off the weekly plan is left out; a cancelled one stays, marked.
+    A shift taken off the weekly plan is left out; a cancelled one stays, marked. Drafts
+    are included: only managers read this.
     """
     require_manager(manager)
-    return week_shifts_public(session, week_start)
+    return week_shifts_public(session, week_start, drafts=True)
 
 
-def week_shifts_public(session: Session, week_start: date) -> list[ShiftDemand]:
-    """Like week_shifts but requires no manager role — for a published roster."""
+def week_shifts_public(
+    session: Session, week_start: date, *, drafts: bool = False
+) -> list[ShiftDemand]:
+    """Like week_shifts but requires no manager role: for a published roster.
+
+    Drafts (shifts a manager added after publication and has not added to the plan yet) are
+    left out unless `drafts` is set. Every read for workers goes through here, so none of them
+    can show one.
+    """
     begins = local_time.start_of_day(week_start)
     ends = local_time.start_of_day(week_start + timedelta(days=7))
     query = (
@@ -239,6 +263,8 @@ def week_shifts_public(session: Session, week_start: date) -> list[ShiftDemand]:
         .options(selectinload(ShiftDemand.slots), selectinload(ShiftDemand.vehicles))
         .order_by(ShiftDemand.report_at, ShiftDemand.id)
     )
+    if not drafts:
+        query = query.where(ShiftDemand.draft_at.is_(None))
     return list(session.scalars(query))
 
 
@@ -285,6 +311,8 @@ def cancel_shift(
         raise InvalidCancelNoteError
     # Held until the transaction ends, so that nobody is assigned while it is cancelled.
     session.refresh(shift, with_for_update=True)
+    if shift.draft_at is not None:
+        raise ShiftIsDraftError
     if shift.cancelled_at is not None:
         found = cancellation_of(session, shift)
         assert found is not None
@@ -387,8 +415,14 @@ def hide_shift(session: Session, manager: Employee, shift: ShiftDemand) -> None:
 
 
 def delete_shift(session: Session, manager: Employee, shift: ShiftDemand) -> None:
-    """For a shift entered by mistake. One that has or had people must be cancelled."""
+    """For a shift entered by mistake. One that has or had people must be cancelled.
+
+    A draft is the exception: nobody was ever told about it, so it goes with whoever was put
+    on it, and no notice is sent (`remove_draft`).
+    """
     require_manager(manager)
+    if shift.draft_at is not None:
+        return remove_draft(session, manager, shift)
     had_people = session.scalar(
         select(
             exists().where(Assignment.shift_demand_id == shift.id)
@@ -409,3 +443,53 @@ def delete_shift(session: Session, manager: Employee, shift: ShiftDemand) -> Non
         session.flush()
         session.delete(session.get_one(JointMission, mission_id))
         session.flush()
+
+
+def remove_draft(session: Session, manager: Employee, shift: ShiftDemand) -> None:
+    """Delete a draft with whoever was put on it. Nobody is told: they never saw it."""
+    require_manager(manager)
+    session.refresh(shift, with_for_update=True)
+    if shift.draft_at is None:
+        raise ShiftNotDraftError
+    audit.record(
+        session,
+        audit.Action.SHIFT_DRAFT_REMOVED,
+        manager,
+        audit.Subject.SHIFT,
+        subject_id=shift.id,
+    )
+    mission_id = shift.joint_mission_id
+    session.delete(shift)
+    session.flush()
+    if mission_id is not None:
+        for other in session.scalars(
+            select(ShiftDemand).where(ShiftDemand.joint_mission_id == mission_id)
+        ):
+            other.joint_mission_id = None
+        session.flush()
+        session.delete(session.get_one(JointMission, mission_id))
+        session.flush()
+
+
+def confirm_draft(session: Session, manager: Employee, shift: ShiftDemand) -> list[int]:
+    """Add a draft to the weekly plan. From now on workers see it, and the people on it are
+    told (`shift_added`). Returns who was told.
+    """
+    require_manager(manager)
+    session.refresh(shift, with_for_update=True)
+    if shift.draft_at is None:
+        raise ShiftNotDraftError
+    shift.draft_at = None
+    shift.draft_by_id = None
+    session.flush()
+    audit.record(
+        session,
+        audit.Action.SHIFT_DRAFT_CONFIRMED,
+        manager,
+        audit.Subject.SHIFT,
+        subject_id=shift.id,
+    )
+    told = people_on(session, shift.id)
+    if shift.end_at > local_time.now():
+        notify(session, told, "shift_added", shift_values(shift))
+    return told

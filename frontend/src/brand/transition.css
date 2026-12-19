@@ -1,10 +1,17 @@
 /*
- * Moving between screens from the side menu: the screen you leave slides into the menu and
- * shrinks, then the new one comes out of the menu and grows into place. Uses the browser's
- * view transitions (`viewTransition` on the menu links); a browser without them, or a person
- * who asked for less motion, just gets the new screen at once.
+ * Moving between screens, with the browser's view transitions (`viewTransition` on links).
+ * `transition.ts` puts the kind on the page root as `data-transition`:
  *
- * The menu is on the right (the app is right-to-left), so "toward the menu" is to the right.
+ * - menu: the screen you leave slides into the side menu and shrinks, then the new one comes
+ *   out of the menu and grows into place. The menu is on the right (the app is right-to-left),
+ *   so "toward the menu" is to the right.
+ * - open (the default, any other link): the old screen fades and shrinks a little, the new
+ *   one rises into place.
+ * - zoom (an aircraft opens its logbook): the aircraft's drawing flies to the middle of the
+ *   screen and grows as if coming toward you, then the logbook comes in.
+ *
+ * A browser without view transitions, or a person who asked for less motion, just gets the
+ * new screen at once.
  */
 :root {
   --toward-menu: 55%;
@@ -51,17 +58,42 @@
   mix-blend-mode: normal;
 }
 
+/* open: the default for any link that is not in the menu. */
 ::view-transition-old(aero-screen) {
+  animation: aero-screen-fade 200ms ease-in both;
+}
+::view-transition-new(aero-screen) {
+  animation: aero-screen-rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+/* menu */
+:root[data-transition="menu"]::view-transition-old(aero-screen) {
   transform-origin: right center;
   animation: aero-screen-leave 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both;
 }
-::view-transition-new(aero-screen) {
+:root[data-transition="menu"]::view-transition-new(aero-screen) {
   transform-origin: right center;
   animation: aero-screen-enter 380ms cubic-bezier(0.1, 0.7, 0.2, 1) 180ms both;
 }
-:root[dir="ltr"]::view-transition-old(aero-screen),
-:root[dir="ltr"]::view-transition-new(aero-screen) {
+:root[dir="ltr"][data-transition="menu"]::view-transition-old(aero-screen),
+:root[dir="ltr"][data-transition="menu"]::view-transition-new(aero-screen) {
   transform-origin: left center;
+}
+
+/* zoom: the drawing is above everything, the menu included, while it flies. */
+::view-transition-group(aero-plane) {
+  z-index: 20;
+  animation: none;
+}
+::view-transition-old(aero-plane) {
+  animation: aero-plane-zoom 480ms cubic-bezier(0.55, 0, 0.75, 0.3) both;
+}
+:root[data-transition="zoom"]::view-transition-old(aero-screen) {
+  animation: aero-screen-fade-out 320ms ease-in both;
+}
+:root[data-transition="zoom"]::view-transition-new(aero-screen) {
+  transform-origin: center 30%;
+  animation: aero-screen-arrive 420ms cubic-bezier(0.15, 0.8, 0.25, 1) 340ms both;
 }
 
 @keyframes aero-screen-leave {
@@ -73,6 +105,39 @@
 @keyframes aero-screen-enter {
   from {
     transform: translateX(var(--toward-menu)) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes aero-screen-fade {
+  to {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+@keyframes aero-screen-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes aero-screen-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes aero-screen-arrive {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+@keyframes aero-plane-zoom {
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--plane-dx, 0), var(--plane-dy, 0)) scale(5);
     opacity: 0;
   }
 }

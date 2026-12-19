@@ -9,6 +9,7 @@ import { isManager, useMe } from "../../auth/session";
 import { ErrorNote } from "../../layout/ErrorNote";
 import { RosterGrid } from "../../weeks/RosterGrid";
 import { TodayBoard } from "./TodayBoard";
+import { WeekNotes } from "./WeekNotes";
 import { formatTime, roleName } from "../../weeks/shiftText";
 import { currentWeekStart, formatDayHeader, formatWeekRange, israelDay, localDay, nextWeekStart } from "../../weeks/weekDates";
 
@@ -22,6 +23,7 @@ export function HomePage() {
         <Title order={2}>שלום {me.first_name}</Title>
       </Group>
       <TodayBoard />
+      <WeekNotes manager={isManager(me)} />
       {isManager(me) ? <ManagerHome /> : <WorkerHome />}
     </Stack>
   );
@@ -49,7 +51,7 @@ function ManagerHome() {
     <Stack>
       <Group justify="space-between">
         <Title order={3}>שבוע נוכחי: {formatWeekRange(week)}</Title>
-        <Button component={Link} to="/weeks/current/plan" variant="light" size="compact-sm">
+        <Button component={Link} viewTransition to="/weeks/current/plan" variant="light" size="compact-sm">
           לתכנון השבוע
         </Button>
       </Group>
@@ -64,6 +66,7 @@ function ManagerHome() {
             size="lg"
             variant="light"
             component={Link}
+            viewTransition
             to="/weeks/next/constraints"
             style={{ cursor: "pointer" }}
           >
@@ -119,10 +122,10 @@ function WorkerHome() {
         </Card>
       ))}
       <Group gap="xs">
-        <Button component={Link} to="/weeks/current/roster" variant="light" size="compact-sm">
+        <Button component={Link} viewTransition to="/weeks/current/roster" variant="light" size="compact-sm">
           הסידור של השבוע
         </Button>
-        <Button component={Link} to="/me/weeks/next" variant="subtle" size="compact-sm">
+        <Button component={Link} viewTransition to="/me/weeks/next" variant="subtle" size="compact-sm">
           האילוצים לשבוע הבא
         </Button>
       </Group>

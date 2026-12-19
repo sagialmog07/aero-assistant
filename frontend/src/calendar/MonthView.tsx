@@ -64,6 +64,7 @@ export function MonthView({
         <Group>
           <Button
             component={Link}
+            viewTransition
             to={`/weeks/${weekSegment(weekOf(chosen))}/recap`}
             variant="light"
             size="compact-sm"

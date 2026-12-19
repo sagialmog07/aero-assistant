@@ -97,6 +97,42 @@ describe("shift report screen", () => {
     click.mockRestore();
   });
 
+  it("finishes and downloads at once with the second button; the first only finishes", async () => {
+    const user = userEvent.setup();
+    fakeServer({ "GET /auth/me": { body: WORKER } });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    URL.createObjectURL = vi.fn(() => "blob:report");
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(reportPdf).mockClear();
+    openApp("/report");
+
+    await user.type(await screen.findByLabelText(/^תאריך/), "2027-01-09");
+    await user.click(screen.getByRole("button", { name: "סיום" }));
+    expect(await screen.findByRole("button", { name: "הורדת הדוח (PDF)" })).toBeInTheDocument();
+    expect(reportPdf).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "חזרה לעריכה" }));
+    await user.click(screen.getByRole("button", { name: "סיום והורדת PDF" }));
+
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(reportPdf).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "הורדת הדוח (PDF)" })).toBeInTheDocument();
+    click.mockRestore();
+  });
+
+  it("a report without its date is not finished by either button", async () => {
+    const user = userEvent.setup();
+    fakeServer({ "GET /auth/me": { body: WORKER } });
+    vi.mocked(reportPdf).mockClear();
+    openApp("/report");
+
+    await user.click(await screen.findByRole("button", { name: "סיום והורדת PDF" }));
+    await user.click(screen.getByRole("button", { name: "סיום" }));
+
+    expect(screen.queryByRole("button", { name: "הורדת הדוח (PDF)" })).not.toBeInTheDocument();
+    expect(reportPdf).not.toHaveBeenCalled();
+  });
+
   it("removes the draft when logging out", async () => {
     const user = userEvent.setup();
     localStorage.setItem(`shift-report-draft:${WORKER.employee_id}`, '{"site":"x"}');
