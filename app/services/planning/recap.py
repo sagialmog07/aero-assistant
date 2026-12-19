@@ -127,7 +127,11 @@ def week_recap(session: Session, manager: Employee, week_start: date) -> Recap:
     shifts = list(
         session.scalars(
             select(ShiftDemand)
-            .where(ShiftDemand.report_at >= begins, ShiftDemand.report_at < ends)
+            .where(
+                ShiftDemand.report_at >= begins,
+                ShiftDemand.report_at < ends,
+                ShiftDemand.draft_at.is_(None),
+            )
             .order_by(ShiftDemand.report_at, ShiftDemand.id)
         )
     )

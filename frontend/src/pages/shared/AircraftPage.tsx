@@ -29,7 +29,7 @@ export function AircraftPage() {
         </Text>
       )}
       <AircraftGroups aircraft={aircraft} />
-      <Anchor component={Link} to="/sorties" size="sm">
+      <Anchor component={Link} viewTransition to="/sorties" size="sm">
         תיעוד גיחה חדשה
       </Anchor>
     </Stack>

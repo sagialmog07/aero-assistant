@@ -540,3 +540,15 @@ Tracked in section 4 of `docs/spec.md`.
 - **Top three** lists: hours on shifts that went out for shift managers (operator position 1), other operators and technicians; flight hours; takeoffs and landings by who took off and landed. Ties go by name, then id, so the order does not change between requests.
 - **Not built:** the faults and unusual events section (waits for the unusual event record), and the pink note in the owner's drawing, which is not known.
 - **Office work** of the week is listed with who is on it, as entered (D39).
+
+
+## D41. A shift added after publication is a draft, with its own run
+
+**Decided:** 2026-12-17, from the owner's request: a shift can pop up after the week is out; the coordinator rings people in the background, and the app should hint who to ring.
+
+- **A draft is a column, not a copy.** `shift_demand.draft_at` (and who). A shift created in a week that already has a publication gets it set. A scramble never does (a database check), because a scramble is announced at once.
+- **Workers cannot see a draft.** Every read for workers already goes through `week_shifts_public`, `own_assignments` and the swap check; each leaves drafts out, and the week recap and "needed days" do too. Managers read them with `week_shifts(drafts=True)`. Not a flag on each screen: one place decides.
+- **Nobody is told while it is a draft.** `rosters_changed` and the time-change notice skip drafts, so assigning, removing and running the scheduler send nothing.
+- **The run is the same scheduler on one shift** (`run_shift`): the same rules, the stored seed and the one advisory lock. People on other shifts, drafts included, still count for overlap and rest. A run of the whole week skips drafts. A normal shift is refused (`shift_not_draft`): changing it would tell the workers.
+- **Adding it to the plan clears `draft_at`** and tells the people on it (`shift_added`). Workers see it from then on, because the published roster reads the live plan. **Removing it** deletes it with its people and sends nothing; it is a draft, so nobody was told. Both write an audit row with the shift's number only.
+- **Not chosen:** assigning directly with notices (the coordinator has not yet rung anyone); a separate table of "proposals" (a second copy of a shift to keep in step).

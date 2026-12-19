@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import type { components } from "../../api/schema";
 import { AircraftIcon } from "../../brand/aircraft/icons";
+import { markTransition } from "../../brand/transition";
 
 type AircraftOut = components["schemas"]["AircraftOut"];
 
@@ -45,14 +46,23 @@ export function AircraftGroups({
                 <UnstyledButton
                   component={Link}
                   to={`/aircraft/${one.id}`}
+                  viewTransition
                   aria-label={`מטוס ${one.tail_number}`}
+                  onClick={(event: React.MouseEvent<HTMLElement>) =>
+                    markTransition(
+                      "zoom",
+                      event.currentTarget.querySelector<HTMLElement>("[data-drawing]"),
+                    )
+                  }
                 >
                   <Stack gap={2} align="center">
-                    <AircraftIcon
-                      tool={one.tool_name}
-                      size={96}
-                      color={one.serviceable ? OUTLINE : FAULT}
-                    />
+                    <div data-drawing style={{ display: "inline-flex" }}>
+                      <AircraftIcon
+                        tool={one.tool_name}
+                        size={96}
+                        color={one.serviceable ? OUTLINE : FAULT}
+                      />
+                    </div>
                     <Text fw={600} size="sm" dir="ltr">
                       {one.tail_number}
                     </Text>

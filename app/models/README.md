@@ -26,6 +26,7 @@ The tables, and the rules the database enforces itself: unique keys, foreign key
 | `shortfall.py` | `ContractShortfallApproval`: a manager's approval of a person below their contract (D17). |
 | `site.py` | `Site`: a place the department works from, with default times. |
 | `office.py` | `OfficeDuty` and `OfficeAssignment`: office work for a day and the people on it. A person is never on two at once, nor on a shift at the same time (a trigger). |
+| `week_note.py` | `WeekNote`: a manager's notes for one week (דגשים לשבוע), one row a week. |
 | `submission.py` | `WeekDeadline` and `WeeklySubmission`: when constraints are due, and who sent theirs. |
 | `swap.py` | `SwapRequest` and `SwapVolunteer` (D28): a worker asks to be replaced, others volunteer. |
 | `aircraft.py` | `Aircraft`: one machine of a tool type, by tail number (unique ignoring case, retired ones too). |

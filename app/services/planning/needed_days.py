@@ -89,6 +89,8 @@ def needed_days(session: Session, viewer: Employee, week_start: date) -> list[Ne
             ShiftDemand.report_at >= local_time.start_of_day(week_start),
             ShiftDemand.report_at < local_time.start_of_day(week_start + timedelta(days=7)),
             ShiftDemand.cancelled_at.is_(None),
+            # A draft is not in the plan yet: workers are not asked to keep a day for it.
+            ShiftDemand.draft_at.is_(None),
         )
         .order_by(ShiftDemand.report_at, ShiftDemand.id)
         .options(selectinload(ShiftDemand.slots))

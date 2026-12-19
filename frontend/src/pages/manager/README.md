@@ -18,6 +18,6 @@ The screens only a general manager reaches, and the pieces used by them alone. R
 | `ToolsPage.tsx` | Tools and their colors: the manager's list and form. |
 | `UsersPage.tsx` | Everyone who works here: a manager's list, with block, deactivate and edit. |
 | `WeekConstraintsPage.tsx` | The manager's view of a week's constraints: who sent, who blocks what. |
-| `WeekDemandPage.tsx` | The client shifts of a week: create and change them. |
+| `WeekDemandPage.tsx` | The client shifts of the current or the next week (from the address): create and change them. |
 | `WeekPlanPage.tsx` | The weekly plan: roster, scheduler runs, drafts, warnings and publishing. The manager's main screen. |
 | `EmployeeFields.tsx` | Roles, certifications, license, shifts and system role: the sign-up approval and the user editor. |

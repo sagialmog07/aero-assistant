@@ -45,7 +45,7 @@ def get_today(login: ReadyLogin, database: DatabaseSession) -> TodayOut:
     # As on the published roster: a worker sees only their own room.
     shifts = shifts_out(
         database,
-        today.shifts_of_day(database, day),
+        today.shifts_of_day(database, day, drafts=manager),
         lodging_only_of=None if manager else login.employee.id,
     )
     office = [

@@ -46,6 +46,7 @@ export function LimitingEmployees({ weekStart }: { weekStart: string }) {
                 <Table.Td>
                   <Anchor
                     component={Link}
+                    viewTransition
                     to={`/weeks/${weekSegment(weekStart)}/constraints/${row.employee_id}`}
                   >
                     {row.first_name} {row.last_name}

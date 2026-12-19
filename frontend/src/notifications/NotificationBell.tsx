@@ -21,6 +21,7 @@ export function NotificationBell() {
     <Indicator label={count > 99 ? "99+" : count} size={16} disabled={count === 0} color="red">
       <ActionIcon
         component={Link}
+        viewTransition
         to="/notifications"
         variant="subtle"
         aria-label={count === 0 ? "הודעות" : `הודעות, ${count} חדשות`}

@@ -5512,6 +5512,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_draft": {
+            "title": "Is Draft",
+            "type": "boolean"
+          },
           "is_scramble": {
             "title": "Is Scramble",
             "type": "boolean"
@@ -5643,6 +5647,7 @@
           "tool_color",
           "sequence_type",
           "is_scramble",
+          "is_draft",
           "site_id",
           "location",
           "project_number",
@@ -7754,6 +7759,65 @@
           "reason"
         ],
         "title": "WeekAbsenceOut",
+        "type": "object"
+      },
+      "WeekNotesIn": {
+        "additionalProperties": false,
+        "description": "A manager's notes for a week (דגשים לשבוע). Empty text clears them.",
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "version"
+        ],
+        "title": "WeekNotesIn",
+        "type": "object"
+      },
+      "WeekNotesOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "text",
+          "version",
+          "updated_at"
+        ],
+        "title": "WeekNotesOut",
         "type": "object"
       },
       "WeekOut": {
@@ -12570,7 +12634,7 @@
     },
     "/shifts/{shift_id}": {
       "delete": {
-        "description": "Only for a shift nobody was ever on, such as one entered by mistake.",
+        "description": "Only for a shift nobody was ever on, such as one entered by mistake. A draft goes with\nwhoever was put on it, and nobody is told.",
         "operationId": "delete_shift_shifts__shift_id__delete",
         "parameters": [
           {
@@ -12825,6 +12889,74 @@
           }
         },
         "summary": "Cancel Shift",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/shifts/{shift_id}/confirm": {
+      "post": {
+        "description": "Adds a draft shift to the weekly plan: workers see it from now on, and the people on\nit are told.",
+        "operationId": "confirm_draft_shifts__shift_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Draft",
         "tags": [
           "managers"
         ]
@@ -13262,6 +13394,75 @@
           }
         },
         "summary": "Share Lead",
+        "tags": [
+          "managers"
+        ]
+      }
+    },
+    "/shifts/{shift_id}/schedule": {
+      "post": {
+        "description": "Fill the empty positions of one draft shift from the people who are free for it.\n\nNobody is told. A shift that is already in the plan is refused (409 `shift_not_draft`):\nchanges to it would reach the workers.",
+        "operationId": "run_scheduler_on_shift_shifts__shift_id__schedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shift_id",
+            "required": true,
+            "schema": {
+              "title": "Shift Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Scheduler On Shift",
         "tags": [
           "managers"
         ]
@@ -16654,6 +16855,134 @@
         "summary": "Week Limiting Employees",
         "tags": [
           "availability",
+          "managers"
+        ]
+      }
+    },
+    "/weeks/{week_start}/notes": {
+      "get": {
+        "description": "The week's notes, for everyone signed in. Empty, with version 0, if none were written.",
+        "operationId": "read_week_notes_weeks__week_start__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekNotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Week Notes",
+        "tags": [
+          "roster"
+        ]
+      },
+      "put": {
+        "description": "Replace the week's notes. Managers only; a stale `version` gets 409.",
+        "operationId": "write_week_notes_weeks__week_start__notes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "aero_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Aero Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeekNotesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekNotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Week Notes",
+        "tags": [
           "managers"
         ]
       }

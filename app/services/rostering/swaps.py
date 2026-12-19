@@ -126,6 +126,8 @@ def people_to_tell(session: Session, request: SwapRequest) -> list[int]:
 
 
 def is_published(session: Session, shift: ShiftDemand) -> bool:
+    if shift.draft_at is not None:
+        return False
     weeks = local_time.weeks_touched(shift.report_at, shift.end_at)
     found = session.scalar(
         select(RosterPublication.week_start).where(RosterPublication.week_start.in_(weeks)).limit(1)

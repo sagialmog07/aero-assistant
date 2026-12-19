@@ -252,6 +252,7 @@ Done means:
 - [x] A screen with the form's rubrics, a draft kept on the device, and a finished view
 - [x] The report downloads as a PDF with correct Hebrew, and can be shared from a phone
 - [x] Nothing about a report is sent to the server (tested)
+- [x] Two buttons: "סיום", and "סיום והורדת PDF" that also downloads at once (tested)
 
 ## 15. Weekly plan like the department's sheet
 
@@ -271,6 +272,7 @@ Done means:
 - [x] The login screen shows the logo turning in 3D, leaning toward the pointer; flat without WebGL or with reduced motion (tested)
 - [x] Every loading spinner is the logo with a line turning around it (tested)
 - [x] Moving between screens: the old screen leaves toward the side menu and the new one comes out of it
+- [x] Every in-app link animates too (fade and rise), and an aircraft zooms toward the screen before its logbook comes in (tested)
 
 ## 16. Tools beyond 2C and 3B
 
@@ -325,3 +327,7 @@ Done means:
 - [x] The week's first publication tells everyone "יצאה שבועית", once, also when two managers press at the same moment (tested)
 - [x] Pressing "חסר" lists everyone who fits: the free first, then the rest with why (constraint title, another shift, short rest, over the contract), for the coordinator to ring (tested)
 - [x] The home screen starts with today, large: each shift with who is on it and the office workers with their hours; a worker sees it once the week is published (tested)
+- [x] Today's shift cards show every detail of the weekly plan, lodging included; each office post is a card like a shift's, with "חסר" for an empty place (tested)
+- [x] A shift added after publication is a manager-only draft: its own scheduler run, "הוסף לתכנון שבועי" (tells the people on it) and "הסר" (tells nobody), D41 (tested)
+- [x] "דרישות מחלקה" for the current week too, first under "שבוע נוכחי" (tested)
+- [x] "דגשים לשבוע" under today: managers write the week's notes (2000 characters, stale write refused), workers read them as text (tested)
